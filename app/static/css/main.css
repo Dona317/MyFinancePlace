@@ -2052,7 +2052,7 @@ html.focus .page-content { padding: 24px 16px 40px; }
 .fc-editing .fc-widget { outline: 1px dashed color-mix(in srgb, var(--clr-primary) 55%, transparent); outline-offset: 3px; border-radius: var(--border-radius-sm); }
 /* a page with a box in the middle of the top bar (the dashboard period): the actions take the rest of the bar */
 .topbar-actions:has(.dash-period-box) { flex: 1; min-width: 0; }
-/* a window narrower than the bar: «Periodo», the presets and «Modifica» go into a menu opened by the hamburger on the right */
+/* a window narrower than the bar: «Periodo», «Confronta» and «Modifica» go into a menu opened by the hamburger on the right */
 .topbar-menu-btn { display: none; }
 .topbar-tools { display: contents; }
 @media (max-width: 1200px) {
@@ -2068,7 +2068,7 @@ html.focus .page-content { padding: 24px 16px 40px; }
   .topbar-tools .dash-center::before { display: none; }
   .topbar-tools .dash-presets { flex-wrap: wrap; justify-content: flex-start; }
   .topbar-tools .topbar-right-actions { justify-content: flex-end; }
-  .topbar-tools .dash-period-word, .topbar-tools .preset-save-word { display: inline; }
+  .topbar-tools .dash-period-word { display: inline; }
 }
 .topbar:has(.dash-period-box) .topbar-title { flex: 0 1 auto; }
 .kpi-strip { grid-auto-columns: minmax(230px, 1fr); }
@@ -2282,8 +2282,8 @@ button.toast-link { background: none; border: 0; padding: 0; font: inherit; curs
 .col-resizer-off { cursor: default; }
 .col-resizer-off:hover::after { background: var(--clr-border); width: 1px; }
 
-/* the period box in the middle of the top bar, the presets halfway between it and the buttons on the right: an
-   empty space on the left as wide as the presets' one */
+/* the period box in the middle of the top bar, then the pill switches of the page (Confronta, the scenarios of
+   Previsioni) */
 .dash-center { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .dash-presets { display: flex; align-items: center; gap: 4px; }
 .preset-btn { padding: 4px 10px; border: 1px solid var(--clr-border); border-radius: 999px; background: var(--clr-bg-card);
@@ -2291,13 +2291,10 @@ button.toast-link { background: none; border: 0; padding: 0; font: inherit; curs
   overflow: hidden; text-overflow: ellipsis; }
 .preset-btn:hover { border-color: var(--clr-primary); color: var(--clr-text-primary); }
 .preset-btn.is-active { background: var(--clr-primary); border-color: var(--clr-primary); color: var(--clr-on-primary); }
-.preset-name-input { width: 110px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; outline: none; }
-.preset-save[hidden] { display: none; }
 .dash-presets .preset-btn { padding: 4px 9px; max-width: 110px; min-width: 0; flex: 0 1 auto; }
-/* a narrower window: the words «Periodo» and «Salva preset» go (the icons and the «i» stay), so the presets stay on
-   the same line as the period */
+/* a narrower window: the word «Periodo» goes (the icon stays), so the switches stay on the same line as the period */
 @media (max-width: 1600px) {
-  .dash-period-word, .preset-save-word { display: none; }
+  .dash-period-word { display: none; }
   .dash-center { gap: 8px; }
   .dash-presets .preset-btn { max-width: 100px; }
   #dash-part { max-width: 130px; }
@@ -2672,7 +2669,7 @@ html.privacy .privacy-peek { background: var(--clr-warning-bg); border-radius: v
 .flows-chip.is-off { opacity: .45; text-decoration: line-through; }
 
 /* ── The top bar of every page: one order, anchored right (decided 16 Nov) ──────────────────────────────────────
-   Periodo → Preset / Viste / Scenari / Orizzonte → Confronta → the other actions (PDF, CSV, Nuovo…) → Modifica → Gestisci.
+   Periodo → Viste / Scenari / Orizzonte → Confronta → the other actions (PDF, CSV, Nuovo…) → Modifica → Gestisci.
    The pages put their controls in any order: the order is given here, so every page (and every new one) follows it. */
 .topbar-actions { justify-content: flex-end; flex: 1; min-width: 0; }
 .topbar-actions > * { order: 40; }

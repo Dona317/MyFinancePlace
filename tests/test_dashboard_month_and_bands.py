@@ -41,12 +41,9 @@ def test_blocks_hidden_before_are_shown_once(client, db):
     saved = [dict(w, visible=False) if w["id"] in ("period_totals", "cashflow", "expense_pie") else w
              for w in dashboard_prefs.default_layout()]
     settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
-    settings_store.set_json(dashboard_prefs.PRESETS_SETTING, {"active": 1, "items": [{"name": "P", "layout": saved}]})
     assert dashboard_prefs.reveal() == ["period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49"]
     shown = {w["id"]: w["visible"] for w in dashboard_prefs.layout()}
     assert shown["period_totals"] and shown["cashflow"] and shown["sankey"] and not shown["expense_pie"]
-    preset = settings_store.get_json(dashboard_prefs.PRESETS_SETTING)["items"][0]["layout"]
-    assert all(w["visible"] for w in preset if w["id"] in ("period_totals", "cashflow"))
     hidden_again = [dict(w, visible=False) if w["id"] == "cashflow" else w for w in dashboard_prefs.layout()]
     dashboard_prefs.save_layout(hidden_again)
     assert dashboard_prefs.reveal() == []  # once: hidden afterwards, it stays hidden

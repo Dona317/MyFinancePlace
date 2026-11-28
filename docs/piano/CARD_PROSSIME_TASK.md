@@ -36,7 +36,7 @@ stesso ordine (giri 0–6, più il giro D di design aggiunto il 18 nov). Ogni Ca
 
 **Card T10 — Menu a hamburger su tutte le pagine**
 - **Area:** Periodo e barra · **Giro:** 1 · **Priorità:** Media · **Sforzo:** M
-- **Descrizione:** Su finestre strette solo la Dashboard raccoglie i comandi della barra in un menu a destra. Va esteso a tutte le pagine, con le voci nello stesso ordine della barra (Periodo, preset o viste, Confronta, altre azioni, Modifica, Gestisci).
+- **Descrizione:** Su finestre strette solo la Dashboard raccoglie i comandi della barra in un menu a destra. Va esteso a tutte le pagine, con le voci nello stesso ordine della barra (Periodo, viste o scenari, Confronta, altre azioni, Modifica, Gestisci).
 - **Dipende da:** niente.
 - **Origine:** Card 10.
 - **Fatto quando:** sotto i 1200 px nessuna barra va a capo o esce dallo schermo.

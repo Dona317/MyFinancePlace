@@ -82,7 +82,7 @@ def default(today: date | None = None) -> Period:
 
 
 def clean(year, year_to=None, part=None, today: date | None = None) -> Period | None:
-    """A period from loose values (the address, the saved setting, a preset); None when the years are not years."""
+    """A period from loose values (the address, the saved setting); None when the years are not years."""
     if part == LAST_12:
         today = today or date.today()
         return Period(today.year, today.year, LAST_12)

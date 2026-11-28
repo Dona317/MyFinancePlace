@@ -212,11 +212,8 @@ def dashboard():
     kpis = analytics.dashboard_kpis(today)
     last_12 = analytics.last_12_months(today)  # the financial health is about the last 12 months, whatever the period
     # One period for the whole page, cards and charts — the shared one (F101): chosen here or on Entrate, Uscite,
-    # Transazioni, Report, Budget. A preset applied puts its period in the address, so it becomes the shared one.
-    # Any year can be chosen, from three before the first with data to the next one.
+    # Transazioni, Report, Budget. Any year can be chosen, from three before the first with data to the next one.
     years = shared_period.years(analytics.available_years(), today)
-    presets = dashboard_prefs.presets()
-    preset = presets["items"][presets["active"] - 1]
     period = shared_period.current(today)
     pie_start, pie_end = period.bounds(today)
     year, year_to, part = pie_start.year, (pie_end - timedelta(days=1)).year, period.part
@@ -301,8 +298,6 @@ def dashboard():
         layout=layout,
         widgets=dashboard_prefs.WIDGETS,
         kpi_layout=dashboard_prefs.kpi_layout(), kpi_titles=dashboard_prefs.KPI_CARDS,
-        presets=presets,
-        preset_changed=dashboard_prefs.preset_changed(preset, period.as_dict(), today),
     )
 
 
@@ -333,42 +328,3 @@ def save_layout():
     if isinstance(data.get("kpis"), list):
         saved["kpis"] = dashboard_prefs.save_kpis(data["kpis"])
     return jsonify(**saved)
-
-
-@dashboard_bp.route("/dashboard/presets/<int:number>/use", methods=["POST"])
-def use_preset(number: int):
-    """A preset becomes the one in use: its blocks, cards and period on the page."""
-    try:
-        preset = dashboard_prefs.use_preset(number)
-    except ValueError as exc:
-        return jsonify(error=str(exc)), 400
-    # F101: its period becomes the shared one (a preset without one: the current year, whole)
-    kept = dashboard_prefs.preset_period(preset)
-    shared_period.save(shared_period.clean(kept["year"], kept["year_to"], kept["part"]) or shared_period.default())
-    return jsonify(url=url_for("dashboard.dashboard"))
-
-
-@dashboard_bp.route("/dashboard/presets/<int:number>/save", methods=["POST"])
-def save_preset(number: int):
-    """The page as it is now saved on a preset: {"period": {"year": 2026, "year_to": 2026, "part": "Q1"}}."""
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify(error=_("Atteso un oggetto JSON.")), 400
-    try:
-        preset = dashboard_prefs.save_preset(number, data.get("period"))
-    except ValueError as exc:
-        return jsonify(error=str(exc)), 400
-    return jsonify(name=preset["name"], period=preset["period"])
-
-
-@dashboard_bp.route("/dashboard/presets/<int:number>/rename", methods=["POST"])
-def rename_preset(number: int):
-    """A preset's name: {"name": "Mensile"}; empty: back to «Preset N»."""
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify(error=_("Atteso un oggetto JSON.")), 400
-    try:
-        preset = dashboard_prefs.rename_preset(number, data.get("name"))
-    except ValueError as exc:
-        return jsonify(error=str(exc)), 400
-    return jsonify(name=preset["name"])

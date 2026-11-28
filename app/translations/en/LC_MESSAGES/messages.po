@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-26 00:09+0100\n"
+"POT-Creation-Date: 2026-11-28 17:20+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -618,12 +618,6 @@ msgstr[0] "%(num)d group of possible duplicates to review."
 msgstr[1] "%(num)d groups of possible duplicates to review."
 
 #, python-format
-msgid "%(num)d mese"
-msgid_plural "%(num)d mesi"
-msgstr[0] "%(num)d month"
-msgstr[1] "%(num)d months"
-
-#, python-format
 msgid "%(num)d movimento"
 msgid_plural "%(num)d movimenti"
 msgstr[0] "%(num)d movement"
@@ -1074,9 +1068,6 @@ msgstr "26%%, government bonds 12.5%%, crypto 33%% from 2026"
 msgid "3 giorni prima"
 msgstr "3 days before"
 
-msgid "30 giorni"
-msgstr "30 days"
-
 msgid "30/70 conservativo"
 msgstr "30/70 conservative"
 
@@ -1191,8 +1182,8 @@ msgstr ""
 msgid "A questo ritmo chiudi a %(amount)s"
 msgstr "At this pace you end at %(amount)s"
 
-msgid "A — Attività Operative"
-msgstr "A — Operating Activities"
+msgid "A — Attività operative"
+msgstr "A — operating activities"
 
 msgid "A — Flusso operativo"
 msgstr "A — Operating cash flow"
@@ -1238,14 +1229,11 @@ msgstr "Turn on prices from the internet in Settings to download it."
 msgid "Account"
 msgstr "Account"
 
-msgid "Account Personale"
-msgstr "Personal Account"
-
-msgid "Account e Utenti"
-msgstr "Account and Users"
-
 msgid "Account e utenti"
 msgstr "Account and users"
+
+msgid "Account personale"
+msgstr "Personal account"
 
 msgid "Accumulato"
 msgstr "Accumulated"
@@ -1303,9 +1291,6 @@ msgstr "Rent of students living away from home"
 msgid "Aggiorna"
 msgstr "Update"
 
-msgid "Aggiorna Prezzi"
-msgstr "Update Prices"
-
 msgid "Aggiorna da internet"
 msgstr "Update from the internet"
 
@@ -1353,26 +1338,11 @@ msgstr "Add"
 msgid "Aggiungi (usa il meno per togliere)"
 msgstr "Add (use minus to take away)"
 
-msgid "Aggiungi Conto"
-msgstr "Add Account"
-
-msgid "Aggiungi Debito"
-msgstr "Add Debt"
-
-msgid "Aggiungi Polizza"
-msgstr "Add Policy"
-
-msgid "Aggiungi Posizione"
-msgstr "Add Holding"
-
-msgid "Aggiungi Posizione al Portafoglio"
-msgstr "Add Holding to Portfolio"
-
 msgid "Aggiungi a Google Calendar"
 msgstr "Add to Google Calendar"
 
-msgid "Aggiungi al Portafoglio"
-msgstr "Add to Portfolio"
+msgid "Aggiungi al portafoglio"
+msgstr "Add to portfolio"
 
 msgid "Aggiungi all'elenco"
 msgstr "Add to the list"
@@ -1397,6 +1367,12 @@ msgstr ""
 " balance, import statements into the right account and reconcile them "
 "with the bank."
 
+msgid "Aggiungi conto"
+msgstr "Add account"
+
+msgid "Aggiungi debito"
+msgstr "Add debt"
+
 msgid "Aggiungi i tuoi conti"
 msgstr "Add your accounts"
 
@@ -1416,6 +1392,15 @@ msgstr ""
 "Add mortgages, loans and credit cards: the app works out the installment,"
 " the amortization plan and the remaining debt, and subtracts them from "
 "your net worth."
+
+msgid "Aggiungi polizza"
+msgstr "Add policy"
+
+msgid "Aggiungi posizione"
+msgstr "Add holding"
+
+msgid "Aggiungi posizione al portafoglio"
+msgstr "Add holding to portfolio"
 
 msgid "Aggiungi prezzi"
 msgstr "Add prices"
@@ -1657,27 +1642,27 @@ msgstr "Still empty."
 msgid "Andamento"
 msgstr "Trend"
 
-msgid "Andamento Mensile"
-msgstr "Monthly Trend"
-
-msgid "Andamento Mensile per Categoria"
-msgstr "Monthly Trend by Category"
-
-msgid "Andamento Patrimonio Netto"
-msgstr "Net Worth Trend"
-
 msgid "Andamento dei mercati"
 msgstr "Market performance"
 
-msgid "Andamento del Portafoglio"
-msgstr "Portfolio Trend"
-
 msgid "Andamento del patrimonio"
+msgstr "Net worth trend"
+
+msgid "Andamento del patrimonio netto"
 msgstr "Net worth trend"
 
 #, python-format
 msgid "Andamento del patrimonio — %(period)s"
 msgstr "Net worth trend — %(period)s"
+
+msgid "Andamento del portafoglio"
+msgstr "Portfolio trend"
+
+msgid "Andamento mensile"
+msgstr "Monthly trend"
+
+msgid "Andamento mensile per categoria"
+msgstr "Monthly trend by category"
 
 msgid "Anni"
 msgstr "Years"
@@ -1769,8 +1754,8 @@ msgstr "Yearly"
 msgid "Anteprima"
 msgstr "Preview"
 
-msgid "Anteprima Importazione"
-msgstr "Import Preview"
+msgid "Anteprima dell’importazione"
+msgstr "Import preview"
 
 msgid "Anteprima non valida o scaduta: carica di nuovo il file."
 msgstr "Preview invalid or expired: upload the file again."
@@ -1862,8 +1847,8 @@ msgstr "Open the Dashboard"
 msgid "Apri le previsioni"
 msgstr "Open the forecast"
 
-msgid "Apri lo Stato Patrimoniale"
-msgstr "Open the Balance Sheet"
+msgid "Apri lo stato patrimoniale"
+msgstr "Open the balance sheet"
 
 msgid "Apri «Controlla» sui conti per vedere i movimenti in attesa e salvarli."
 msgstr ""
@@ -1884,9 +1869,6 @@ msgstr "Archived (hidden from the switcher, data kept)"
 
 msgid "Archivio"
 msgstr "Archive"
-
-msgid "Archivio Documenti"
-msgstr "Document Archive"
 
 #, python-format
 msgid "Archivio aperto: «%(name)s». Clicca per cambiarlo"
@@ -1971,8 +1953,8 @@ msgstr "Sports for children (5-18)"
 msgid "Attività → Transazioni → Esporta (CSV)."
 msgstr "Activity → Transactions → Export (CSV)."
 
-msgid "Attività − Passività"
-msgstr "Assets − Liabilities"
+msgid "Attività − passività"
+msgstr "Assets − liabilities"
 
 #, python-format
 msgid "Attività − passività, al %(date)s"
@@ -2106,8 +2088,8 @@ msgstr "Reset"
 msgid "Azzera filtri"
 msgstr "Clear filters"
 
-msgid "B — Attività di Investimento"
-msgstr "B — Investing Activities"
+msgid "B — Attività di investimento"
+msgstr "B — investing activities"
 
 msgid "B — Flusso di investimento"
 msgstr "B — Investing cash flow"
@@ -2135,9 +2117,6 @@ msgstr "BTP€i"
 msgid "Backtest"
 msgstr "Backtest"
 
-msgid "Backup Completo e Ripristino"
-msgstr "Full Backup and Restore"
-
 msgid "Backup automatico cifrato"
 msgstr "Automatic encrypted backup"
 
@@ -2157,6 +2136,9 @@ msgid ""
 msgstr ""
 "Full backup (.zip), encrypted backup (.mfpbackup) or JSON export of the "
 "transactions (.json, added to the existing ones)."
+
+msgid "Backup completo e ripristino"
+msgstr "Full backup and restore"
 
 msgid "Backup incompleto: mancano le tabelle."
 msgstr "Incomplete backup: tables are missing."
@@ -2351,23 +2333,14 @@ msgstr "Budgets closest to the limit"
 msgid "Budget salvati."
 msgstr "Budgets saved."
 
-msgid "C — Attività Finanziarie"
-msgstr "C — Financing Activities"
+msgid "C — Attività finanziarie"
+msgstr "C — financing activities"
 
 msgid "C — Flusso finanziario"
 msgstr "C — Financing cash flow"
 
 msgid "CCT"
 msgstr "CCT"
-
-msgid "CF Finanziario"
-msgstr "Financing CF"
-
-msgid "CF Investimenti"
-msgstr "Investing CF"
-
-msgid "CF Operativo"
-msgstr "Operating CF"
 
 msgid "CSV"
 msgstr "CSV"
@@ -2447,9 +2420,6 @@ msgstr "Change columns"
 
 msgid "Cambia i budget"
 msgstr "Change the budgets"
-
-msgid "Cambia i campi"
-msgstr "Change the fields"
 
 msgid "Cambia icona"
 msgstr "Change icon"
@@ -2533,8 +2503,8 @@ msgstr "Option terms"
 msgid "Carica"
 msgstr "Upload"
 
-msgid "Carica Documenti"
-msgstr "Upload Documents"
+msgid "Carica documenti"
+msgstr "Upload documents"
 
 msgid ""
 "Carica fatture, scontrini, estratti conto e contratti per tenerli a "
@@ -2957,9 +2927,6 @@ msgstr "Closing of the current month"
 msgid "Chiusure"
 msgstr "Closes"
 
-msgid "Chiusure d’anno"
-msgstr "Year closes"
-
 msgid "Ciambella"
 msgstr "Doughnut"
 
@@ -3174,22 +3141,22 @@ msgstr ""
 msgid "Collegato"
 msgstr "Linked"
 
-msgid "Colonna Categoria"
+msgid "Colonna categoria"
 msgstr "Category column"
 
-msgid "Colonna Controparte (diventa un tag)"
+msgid "Colonna controparte (diventa un tag)"
 msgstr "Counterparty column (becomes a tag)"
 
-msgid "Colonna Data"
+msgid "Colonna data"
 msgstr "Date column"
 
-msgid "Colonna Descrizione"
+msgid "Colonna descrizione"
 msgstr "Description column"
 
-msgid "Colonna Importo (con segno)"
+msgid "Colonna importo (con segno)"
 msgstr "Amount column (signed)"
 
-msgid "Colonna Tipo (income/expense/transfer)"
+msgid "Colonna tipo (income/expense/transfer)"
 msgstr "Type column (income/expense/transfer)"
 
 msgid "Colonne"
@@ -3580,9 +3547,6 @@ msgstr "We set up preferences and accounts together, in a few minutes."
 msgid "Confronta"
 msgstr "Compare"
 
-msgid "Confronta Istantanee"
-msgstr "Compare Snapshots"
-
 #, python-format
 msgid "Confronta con il %(year)s"
 msgstr "Compare with %(year)s"
@@ -3590,11 +3554,11 @@ msgstr "Compare with %(year)s"
 msgid "Confronta con oggi"
 msgstr "Compare with today"
 
+msgid "Confronta istantanee"
+msgstr "Compare snapshots"
+
 msgid "Confronto"
 msgstr "Comparison"
-
-msgid "Confronto Istantanee"
-msgstr "Snapshot Comparison"
 
 #, python-format
 msgid "Confronto con la media degli ultimi %(n)s mesi"
@@ -3602,6 +3566,9 @@ msgstr "Compared with the average of the last %(n)s months"
 
 msgid "Confronto dei metodi"
 msgstr "Method comparison"
+
+msgid "Confronto delle istantanee"
+msgstr "Snapshot comparison"
 
 msgid ""
 "Confronto tra due modelli e tra ribilanciare o no (mensile, annuale, a "
@@ -3720,8 +3687,8 @@ msgstr "Accounts to reconcile"
 msgid "Conti deposito e risparmio"
 msgstr "Savings and deposit accounts"
 
-msgid "Conti e Carte"
-msgstr "Accounts and Cards"
+msgid "Conti e carte"
+msgstr "Accounts and cards"
 
 msgid ""
 "Conti e carte con il saldo di oggi: il punto di partenza di liquidità e "
@@ -3751,9 +3718,6 @@ msgstr ""
 
 msgid "Conto"
 msgstr "Account"
-
-msgid "Conto Economico"
-msgstr "Income Statement"
 
 msgid "Conto Risparmio"
 msgstr "Savings Account"
@@ -3960,8 +3924,8 @@ msgstr "Covered until %(day)s"
 msgid "Copertura"
 msgstr "Coverage"
 
-msgid "Copertura Totale"
-msgstr "Total Coverage"
+msgid "Copertura totale"
+msgstr "Total coverage"
 
 msgid "Copia"
 msgstr "Copy"
@@ -4050,12 +4014,6 @@ msgstr "Cost per %(unit)s"
 msgid "Crea"
 msgstr "Create"
 
-msgid "Crea Istantanea"
-msgstr "Take Snapshot"
-
-msgid "Crea Obiettivo"
-msgstr "Create Goal"
-
 msgid "Crea account e entra"
 msgstr "Create account and sign in"
 
@@ -4078,6 +4036,9 @@ msgid ""
 "Crea il tuo primo obiettivo finanziario, oppure parti da uno dei "
 "suggerimenti."
 msgstr "Create your first financial goal, or start from one of the suggestions."
+
+msgid "Crea istantanea"
+msgstr "Take snapshot"
 
 msgid ""
 "Crea la prima istantanea per iniziare a tracciare l'evoluzione del tuo "
@@ -4129,9 +4090,6 @@ msgstr ""
 
 msgid "Crediti verso persone"
 msgstr "Owed to me by people"
-
-msgid "Crescita"
-msgstr "Growth"
 
 msgid "Crescita del patrimonio"
 msgstr "Net worth growth"
@@ -4436,14 +4394,14 @@ msgstr "From… to…"
 msgid "Dashboard"
 msgstr "Dashboard"
 
-msgid "Dashboard — Previsioni delle schede"
-msgstr "Dashboard — Card forecasts"
+msgid "Dashboard — previsioni delle schede"
+msgstr "Dashboard — card forecasts"
 
-msgid "Dashboard — Schede KPI"
+msgid "Dashboard — schede dei numeri"
 msgstr "Dashboard — KPI cards"
 
-msgid "Dashboard — Sezioni"
-msgstr "Dashboard — Sections"
+msgid "Dashboard — sezioni"
+msgstr "Dashboard — sections"
 
 msgid "Data"
 msgstr "Date"
@@ -4560,14 +4518,11 @@ msgstr "Debts: when I finish"
 msgid "Debito"
 msgstr "Debt"
 
-msgid "Debito Residuo nei Prossimi Anni"
-msgstr "Remaining Debt in the Coming Years"
-
-msgid "Debito Totale"
-msgstr "Total Debt"
-
 msgid "Debito residuo"
 msgstr "Remaining debt"
+
+msgid "Debito residuo nei prossimi anni"
+msgstr "Remaining debt in the coming years"
 
 msgid "Debito rimborsato"
 msgstr "Debt repaid"
@@ -4628,11 +4583,11 @@ msgstr "Details"
 msgid "Dettaglio (tag)"
 msgstr "Detail (tag)"
 
-msgid "Dettaglio Spese"
-msgstr "Spending Details"
+msgid "Dettaglio per categoria"
+msgstr "Details by category"
 
-msgid "Dettaglio per Categoria"
-msgstr "Details by Category"
+msgid "Dettaglio spese"
+msgstr "Spending details"
 
 msgid "Devi"
 msgstr "You owe"
@@ -4711,8 +4666,8 @@ msgstr "Date distance"
 msgid "Distribuzione"
 msgstr "Distributing"
 
-msgid "Distribuzione per Tipo"
-msgstr "Split by Type"
+msgid "Distribuzione per tipo"
+msgstr "Split by type"
 
 msgid "Diventa un giroconto con Contanti"
 msgstr "Becomes a transfer with Cash"
@@ -4822,9 +4777,6 @@ msgstr[0] "After that date there is %(num)d movement: today's balance includes i
 msgstr[1] ""
 "After that date there are %(num)d movements: today's balance includes "
 "them."
-
-msgid "Doppio clic per rinominare"
-msgstr "Double-click to rename"
 
 msgid "Dove"
 msgstr "Where"
@@ -5465,8 +5417,8 @@ msgstr "Export the selected"
 msgid "Esporta il database"
 msgstr "Export the database"
 
-msgid "Esportazione Fiscale per Anno"
-msgstr "Tax Export by Year"
+msgid "Esportazione fiscale per anno"
+msgstr "Tax export by year"
 
 msgid "Espressione regolare non valida."
 msgstr "Invalid regular expression."
@@ -5667,6 +5619,9 @@ msgstr "Filters"
 msgid "Fin dove arriva la previsione. La scelta viene ricordata."
 msgstr "How far the forecast goes. The choice is remembered."
 
+msgid "Fin dove guardare «cosa arriva». La scelta viene ricordata."
+msgstr "How far to look at «what is coming». The choice is remembered."
+
 msgid "Finanza"
 msgstr "Financials"
 
@@ -5775,14 +5730,8 @@ msgstr "Operating, investing and financing flows"
 msgid "Flussi tra i conti"
 msgstr "Flows between the accounts"
 
-msgid "Flusso Finanziario Netto"
-msgstr "Net Financing Flow"
-
-msgid "Flusso Netto"
-msgstr "Net Flow"
-
-msgid "Flusso Operativo Netto"
-msgstr "Net Operating Flow"
+msgid "Flusso degli investimenti"
+msgstr "Investing CF"
 
 msgid "Flusso del denaro"
 msgstr "Money flow"
@@ -5794,15 +5743,6 @@ msgstr "Money flow (Sankey)"
 msgid "Flusso del denaro — %(month)s"
 msgstr "Money flow — %(month)s"
 
-msgid "Flusso di Cassa"
-msgstr "Cash Flow"
-
-msgid "Flusso di Cassa Mensile"
-msgstr "Monthly Cash Flow"
-
-msgid "Flusso di Investimento Netto"
-msgstr "Net Investing Flow"
-
 msgid "Flusso di cassa"
 msgstr "Cash flow"
 
@@ -5813,8 +5753,26 @@ msgstr "Cash flow and savings"
 msgid "Flusso di cassa e risparmio — %(period)s"
 msgstr "Cash flow and savings — %(period)s"
 
+msgid "Flusso di cassa mensile"
+msgstr "Monthly cash flow"
+
+msgid "Flusso di investimento netto"
+msgstr "Net investing flow"
+
+msgid "Flusso finanziario"
+msgstr "Financing CF"
+
+msgid "Flusso finanziario netto"
+msgstr "Net financing flow"
+
 msgid "Flusso netto"
 msgstr "Net flow"
+
+msgid "Flusso operativo"
+msgstr "Operating CF"
+
+msgid "Flusso operativo netto"
+msgstr "Net operating flow"
 
 msgid "Fondo"
 msgstr "Fund"
@@ -5966,20 +5924,14 @@ msgstr "Jan"
 msgid "Gestione"
 msgstr "Manage"
 
-msgid "Gestione Assicurazioni"
-msgstr "Insurance Management"
-
-msgid "Gestione Debiti"
-msgstr "Debt Management"
-
-msgid "Gestione Finanze Personali"
-msgstr "Personal Finance Management"
-
 msgid "Gestione PSD2"
 msgstr "PSD2 management"
 
 msgid "Gestione attiva"
 msgstr "Actively managed"
+
+msgid "Gestione delle finanze personali"
+msgstr "Personal finance management"
 
 msgid "Gestisci"
 msgstr "Manage"
@@ -6124,11 +6076,11 @@ msgstr "The last 12 months with a budget"
 msgid "Globale"
 msgstr "Global"
 
-msgid "Grafico Entrate per Categoria"
-msgstr "Income by Category Chart"
+msgid "Grafico delle entrate per categoria"
+msgstr "Income by category chart"
 
-msgid "Grafico Spese per Categoria"
-msgstr "Spending by Category Chart"
+msgid "Grafico delle spese per categoria"
+msgstr "Spending by category chart"
 
 msgid "Grafico per categoria"
 msgstr "Chart by category"
@@ -6365,13 +6317,6 @@ msgstr "The weights exceed 100 %%."
 
 msgid "I più pesanti"
 msgstr "The heaviest"
-
-msgid ""
-"I preset della dashboard servono a salvare una configurazione dei grafici"
-" e delle schede. Doppio clic per rinominarlo."
-msgstr ""
-"Dashboard presets save a configuration of the charts and the cards. "
-"Double-click to rename one."
 
 msgid ""
 "I prezzi da internet sono spenti: accendili in Impostazioni → Dati da "
@@ -7200,12 +7145,6 @@ msgstr "Import"
 msgid "Importa CSV o Excel con mappatura manuale"
 msgstr "Import CSV or Excel with manual mapping"
 
-msgid "Importa Estratto Conto Bancario"
-msgstr "Import Bank Statement"
-
-msgid "Importa Transazioni"
-msgstr "Import Transactions"
-
 msgid "Importa da file"
 msgstr "Import from file"
 
@@ -7230,11 +7169,17 @@ msgstr "Import the chosen positions"
 msgid "Importa le righe"
 msgstr "Import the lines"
 
+msgid "Importa l’estratto conto"
+msgstr "Import bank statement"
+
 msgid "Importa movimenti"
 msgstr "Import movements"
 
 msgid "Importa operazioni dal broker"
 msgstr "Import operations from the broker"
+
+msgid "Importa transazioni"
+msgstr "Import transactions"
 
 msgid "Importa tutte le scadenze future"
 msgstr "Import every future deadline"
@@ -7620,9 +7565,6 @@ msgstr "Start"
 msgid "Inizio"
 msgstr "Start"
 
-msgid "Inserisci Nuovo Debito"
-msgstr "Enter New Debt"
-
 msgid "Inserisci una singola entrata o uscita."
 msgstr "Enter a single income or expense."
 
@@ -7655,8 +7597,8 @@ msgstr "Installed"
 msgid "Interessi"
 msgstr "Interest"
 
-msgid "Interessi Ancora da Pagare"
-msgstr "Interest Still to Pay"
+msgid "Interessi ancora da pagare"
+msgstr "Interest still to pay"
 
 #, python-format
 msgid "Interessi ancora da pagare: %(amount)s"
@@ -7812,9 +7754,6 @@ msgstr "Snapshot deleted."
 
 msgid "Istantanee"
 msgstr "Snapshots"
-
-msgid "Istantanee Finanziarie"
-msgstr "Financial Snapshots"
 
 msgid "Istituto / descrizione"
 msgstr "Lender / description"
@@ -9027,9 +8966,6 @@ msgstr "Emerging markets"
 msgid "Mese"
 msgstr "Month"
 
-msgid "Mese Scorso"
-msgstr "Last Month"
-
 msgid "Mese corrente"
 msgstr "This month"
 
@@ -9046,17 +8982,11 @@ msgstr "Month by month"
 msgid "Mese per mese, in euro, per categoria"
 msgstr "Month by month, in euro, by category"
 
-msgid "Mese precedente"
-msgstr "Previous month"
-
 msgid "Mese prima"
 msgstr "Previous month"
 
 msgid "Mese scorso"
 msgstr "Last month"
-
-msgid "Mese successivo"
-msgstr "Next month"
 
 msgid "Mesi"
 msgstr "Months"
@@ -9082,9 +9012,6 @@ msgstr "Method: %(method)s"
 
 msgid "Metti nell'evento"
 msgstr "Put in the event"
-
-msgid "Mezza riga / riga intera"
-msgstr "Half row / full row"
 
 msgid "Mezzo di pagamento (conto, carta o contanti)"
 msgstr "Means of payment (account, card or cash)"
@@ -9122,8 +9049,8 @@ msgstr "Mixed"
 msgid "Modalità"
 msgstr "Mode"
 
-msgid "Modalità Scura"
-msgstr "Dark Mode"
+msgid "Modalità scura"
+msgstr "Dark mode"
 
 msgid "Modelli"
 msgstr "Models"
@@ -9187,32 +9114,23 @@ msgstr "Edit"
 msgid "Modifica %(name)s"
 msgstr "Edit %(name)s"
 
-msgid "Modifica Conto"
-msgstr "Edit Account"
-
-msgid "Modifica Debito"
-msgstr "Edit Debt"
-
-msgid "Modifica Documento"
-msgstr "Edit Document"
-
-msgid "Modifica Obiettivo"
-msgstr "Edit Goal"
-
-msgid "Modifica Polizza"
-msgstr "Edit Policy"
-
-msgid "Modifica Transazione"
-msgstr "Edit Transaction"
-
 msgid "Modifica annullata."
 msgstr "Change undone."
+
+msgid "Modifica campi"
+msgstr "Edit fields"
 
 msgid "Modifica completa"
 msgstr "Full edit"
 
+msgid "Modifica conto"
+msgstr "Edit account"
+
 msgid "Modifica conto titoli"
 msgstr "Edit securities account"
+
+msgid "Modifica debito"
+msgstr "Edit debt"
 
 msgid "Modifica dei promemoria"
 msgstr "Editing the reminders"
@@ -9220,9 +9138,15 @@ msgstr "Editing the reminders"
 msgid "Modifica della dashboard"
 msgstr "Editing the dashboard"
 
+msgid "Modifica delle previsioni"
+msgstr "Editing the forecast"
+
 #, python-format
 msgid "Modifica di %(page)s"
 msgstr "Edit %(page)s"
+
+msgid "Modifica documento"
+msgstr "Edit document"
 
 msgid "Modifica e collega"
 msgstr "Edit and link"
@@ -9274,8 +9198,8 @@ msgstr "Unsaved changes"
 msgid "Moduli"
 msgstr "Modules"
 
-msgid "Moduli — Visibilità nella Navigazione"
-msgstr "Modules — Visibility in the Navigation"
+msgid "Moduli — visibilità nel menu"
+msgstr "Modules — visibility in the navigation"
 
 msgid "Moltiplicatore"
 msgstr "Multiplier"
@@ -10420,15 +10344,6 @@ msgstr "Policy number"
 msgid "Nuova"
 msgstr "New"
 
-msgid "Nuova Polizza"
-msgstr "New Policy"
-
-msgid "Nuova Polizza Assicurativa"
-msgstr "New Insurance Policy"
-
-msgid "Nuova Transazione"
-msgstr "New Transaction"
-
 msgid "Nuova bolletta"
 msgstr "New bill"
 
@@ -10483,26 +10398,23 @@ msgstr "New holdings: %(names)s."
 msgid "Nuovo"
 msgstr "New"
 
-msgid "Nuovo Conto"
-msgstr "New Account"
-
-msgid "Nuovo Debito"
-msgstr "New Debt"
-
-msgid "Nuovo Obiettivo di Risparmio"
-msgstr "New Savings Goal"
-
 msgid "Nuovo PAC"
 msgstr "New PAC"
 
 msgid "Nuovo cliente"
 msgstr "New client"
 
+msgid "Nuovo conto"
+msgstr "New account"
+
 msgid "Nuovo conto o carta"
 msgstr "New account or card"
 
 msgid "Nuovo conto titoli"
 msgstr "New securities account"
+
+msgid "Nuovo debito"
+msgstr "Enter new debt"
 
 msgid "Nuovo evento"
 msgstr "New event"
@@ -10518,6 +10430,9 @@ msgstr "New model"
 
 msgid "Nuovo obiettivo"
 msgstr "New goal"
+
+msgid "Nuovo obiettivo di risparmio"
+msgstr "New savings goal"
 
 msgid "Nuovo piano d'accumulo"
 msgstr "New investment plan"
@@ -10588,9 +10503,6 @@ msgstr "Corporate bonds"
 
 msgid "Obiettivi"
 msgstr "Goals"
-
-msgid "Obiettivi Personali"
-msgstr "Personal Goals"
 
 msgid "Obiettivi attivi"
 msgstr "Active goals"
@@ -10948,9 +10860,6 @@ msgstr "Hours and expenses cannot be negative."
 msgid "Origine"
 msgstr "Origin"
 
-msgid "Orizzonte"
-msgstr "Horizon"
-
 msgid "Oro"
 msgstr "Gold"
 
@@ -11028,23 +10937,20 @@ msgstr "Page"
 msgid "Pagine"
 msgstr "Pages"
 
+msgid "Pagine della sezione"
+msgstr "Pages of the section"
+
 msgid "Pallini mostrati"
 msgstr "Nodes shown"
-
-msgid "Pannelli nascosti:"
-msgstr "Hidden panels:"
 
 msgid "Panoramica"
 msgstr "Overview"
 
-msgid "Panoramica Finanziaria"
+msgid "Panoramica finanziaria"
 msgstr "Financial overview"
 
-msgid "Panoramica Finanziaria — Sotto-sezioni"
-msgstr "Financial overview — Sub-sections"
-
-msgid "Panoramica e posizioni"
-msgstr "Overview and positions"
+msgid "Panoramica finanziaria — sottosezioni"
+msgstr "Financial overview — sub-sections"
 
 msgid "Panoramica investimenti"
 msgstr "Investments overview"
@@ -11158,9 +11064,6 @@ msgstr "Password: at least %(count)s characters."
 
 msgid "Patrimonio"
 msgstr "Net worth"
-
-msgid "Patrimonio Netto"
-msgstr "Net Worth"
 
 #, python-format
 msgid "Patrimonio a %(age)s anni"
@@ -11582,21 +11485,14 @@ msgid "Periodo condiviso"
 msgstr "Shared period"
 
 msgid ""
-"Periodo condiviso: cambiando mese qui cambia anche in Dashboard, Entrate,"
-" Uscite, Transazioni e Report"
-msgstr ""
-"Shared period: changing the month here changes it on Dashboard, Income, "
-"Expenses, Transactions and Report too"
-
-msgid ""
 "Periodo condiviso: vale anche per Dashboard, Entrate, Uscite, "
 "Transazioni, Report e Budget"
 msgstr ""
 "Shared period: it also holds for Dashboard, Income, Expenses, "
 "Transactions, Report and Budget"
 
-msgid "Periodo, preset e modifica"
-msgstr "Period, presets and edit"
+msgid "Periodo e modifica"
+msgstr "Period and edit"
 
 #, python-format
 msgid "Periodo: %(label)s"
@@ -11607,12 +11503,6 @@ msgstr "Permanent Portfolio"
 
 msgid "Persona"
 msgstr "Person"
-
-msgid "Personalizza"
-msgstr "Customize"
-
-msgid "Personalizza la pagina."
-msgstr "Customize the page."
 
 msgid "Personalizzato"
 msgstr "Custom"
@@ -11645,9 +11535,6 @@ msgstr "Investment plan saved."
 #, python-format
 msgid "Piano di %(name)s"
 msgstr "%(name)s plan"
-
-msgid "Piano di Ammortamento"
-msgstr "Amortization Plan"
 
 msgid "Piano di ammortamento"
 msgstr "Amortization plan"
@@ -11726,8 +11613,8 @@ msgstr "%(type)s policy · %(company)s"
 msgid "Polizze"
 msgstr "Policies"
 
-msgid "Polizze Attive"
-msgstr "Active Policies"
+msgid "Polizze attive"
+msgstr "Active policies"
 
 msgid "Polizze attive, premi e scadenze"
 msgstr "Active policies, premiums and expiry dates"
@@ -11755,9 +11642,6 @@ msgstr "Portfolios"
 msgid "Portafogli e conti titoli"
 msgstr "Portfolios and securities accounts"
 
-msgid "Portafogli e rendimenti"
-msgstr "Portfolios and returns"
-
 msgid "Portafogli modello"
 msgstr "Model portfolios"
 
@@ -11766,9 +11650,6 @@ msgstr "Portfolio"
 
 msgid "Portafoglio (TWR)"
 msgstr "Portfolio (TWR)"
-
-msgid "Portafoglio Investimenti"
-msgstr "Investment Portfolio"
 
 #, python-format
 msgid "Portafoglio al %(date)s"
@@ -11807,9 +11688,6 @@ msgstr "Portfolio «%(name)s» deleted."
 #, python-format
 msgid "Portafoglio «%(name)s» salvato."
 msgstr "Portfolio «%(name)s» saved."
-
-msgid "Portfolio"
-msgstr "Portfolio"
 
 #, python-format
 msgid "Posizione iniziale: %(units)s quote a %(price)s%(when)s"
@@ -11879,17 +11757,17 @@ msgstr "Safe withdrawal (%%)"
 msgid "Prelievo sostenibile"
 msgstr "Sustainable withdrawal"
 
-msgid "Premi per Tipo"
-msgstr "Premiums by Type"
+msgid "Premi per tipo"
+msgstr "Premiums by type"
 
 msgid "Premio"
 msgstr "Premium"
 
-msgid "Premio Annuo Totale"
-msgstr "Total Yearly Premium"
-
 msgid "Premio annuo delle polizze attive"
 msgstr "Yearly premium of the active policies"
+
+msgid "Premio annuo totale"
+msgstr "Total yearly premium"
 
 msgid "Premio incassato"
 msgstr "Premium cashed in"
@@ -11906,13 +11784,6 @@ msgstr "Prepare the app"
 msgid "Preset"
 msgstr "Preset"
 
-#, python-format
-msgid "Preset %(num)d"
-msgstr "Preset %(num)d"
-
-msgid "Preset della dashboard"
-msgstr "Dashboard presets"
-
 msgid "Preset di importazione"
 msgstr "Import presets"
 
@@ -11925,12 +11796,6 @@ msgstr "Preset not saved: write a name."
 #, python-format
 msgid "Preset rinominato in «%(name)s»."
 msgstr "Preset renamed to «%(name)s»."
-
-msgid "Preset salvato."
-msgstr "Preset saved."
-
-msgid "Preset sconosciuto."
-msgstr "Unknown preset."
 
 #, python-format
 msgid "Preset «%(name)s» applicato"
@@ -12065,12 +11930,6 @@ msgstr "Price %(price)s, average price %(avg)s"
 msgid "Prezzo (€)"
 msgstr "Price (€)"
 
-msgid "Prezzo Attuale"
-msgstr "Current Price"
-
-msgid "Prezzo Medio"
-msgstr "Average Price"
-
 msgid "Prezzo attuale"
 msgstr "Current price"
 
@@ -12110,6 +11969,9 @@ msgstr "Executed price €"
 #, python-format
 msgid "Prezzo in %% del nominale (obbligazioni): dividi per 100"
 msgstr "Price in %% of face value (bonds): divide by 100"
+
+msgid "Prezzo medio"
+msgstr "Average price"
 
 msgid "Prezzo medio d'acquisto (€)"
 msgstr "Average purchase price (€)"
@@ -12290,15 +12152,15 @@ msgstr "Suggested: %(day)s, two years from the linked receipt."
 msgid "Prospetti"
 msgstr "Statements"
 
-msgid "Prossima Scadenza"
-msgstr "Next Expiry"
-
 msgid "Prossima cedola"
 msgstr "Next coupon"
 
 #, python-format
 msgid "Prossima riconciliazione: promemoria per il %(day)s."
 msgstr "Next reconciliation: reminder for %(day)s."
+
+msgid "Prossima scadenza"
+msgstr "Next expiry"
 
 msgid "Prossime cedole"
 msgstr "Next coupons"
@@ -12311,6 +12173,10 @@ msgstr "Next deadlines"
 
 msgid "Prossimi"
 msgstr "Next"
+
+#, python-format
+msgid "Prossimi %(count)s mesi"
+msgstr "Next %(count)s months"
 
 #, python-format
 msgid "Prossimi %(days)s giorni"
@@ -12596,9 +12462,6 @@ msgstr ""
 "the tax on a sale at a gain). The real positions change only when you "
 "confirm the orders as executed."
 
-msgid "Questo Mese"
-msgstr "This Month"
-
 msgid "Questo conto della banca è già collegato a un altro conto."
 msgstr "This bank account is already linked to another account."
 
@@ -12716,9 +12579,6 @@ msgstr "Installment"
 msgid "Rata %(name)s"
 msgstr "Installment %(name)s"
 
-msgid "Rata Mensile"
-msgstr "Monthly Installment"
-
 msgid ""
 "Rata costante (alla francese): all'inizio si pagano soprattutto "
 "interessi, poi capitale"
@@ -12764,14 +12624,8 @@ msgstr ""
 msgid "Rata: %(name)s"
 msgstr "Installment: %(name)s"
 
-msgid "Rate / Reddito"
-msgstr "Installments / Income"
-
 msgid "Rate / reddito"
 msgstr "Instalments / income"
-
-msgid "Rate Rimanenti"
-msgstr "Remaining Installments"
 
 msgid "Rate mensili"
 msgstr "Monthly instalments"
@@ -12880,9 +12734,6 @@ msgstr "Rules"
 msgid "Regole applicate: %(changed)s transazioni ricategorizzate."
 msgstr "Rules applied: %(changed)s transactions recategorized."
 
-msgid "Regole di Categoria"
-msgstr "Category Rules"
-
 msgid "Regole di categoria"
 msgstr "Category rules"
 
@@ -12918,8 +12769,8 @@ msgstr "Make default"
 msgid "Rendi preferito: proposto quando importi un estratto conto"
 msgstr "Make favourite: proposed when you import a statement"
 
-msgid "Rendiconto Finanziario"
-msgstr "Cash Flow Statement"
+msgid "Rendiconto finanziario"
+msgstr "Cash flow statement"
 
 msgid "Rendimenti"
 msgstr "Performance"
@@ -13003,11 +12854,11 @@ msgstr "PDF Report"
 msgid "Residuo"
 msgstr "Remaining"
 
-msgid "Residuo Oggi"
-msgstr "Remaining Today"
-
 msgid "Residuo non spiegato"
 msgstr "Unexplained remainder"
+
+msgid "Residuo oggi"
+msgstr "Remaining today"
 
 msgid ""
 "Resta nei saldi ma non entra in report, budget, ritmo della spesa e "
@@ -13330,11 +13181,11 @@ msgstr "Roll the %(name)s budget over to the next month"
 msgid "Ripristina"
 msgstr "Restore"
 
-msgid "Ripristina Defaults"
-msgstr "Restore Defaults"
-
 msgid "Ripristina gli investimenti"
 msgstr "Restore the investments"
+
+msgid "Ripristina i predefiniti"
+msgstr "Restore defaults"
 
 msgid "Ripristina il backup"
 msgstr "Restore the backup"
@@ -13379,9 +13230,6 @@ msgstr "Savings"
 
 msgid "Risparmio (entrate meno uscite)"
 msgstr "Savings (income minus expenses)"
-
-msgid "Risparmio Netto"
-msgstr "Net Savings"
 
 msgid "Risparmio all'anno (€)"
 msgstr "Saving a year (€)"
@@ -13489,17 +13337,11 @@ msgstr "Sat"
 msgid "Saldo"
 msgstr "Balance"
 
-msgid "Saldo Cumulativo"
-msgstr "Cumulative Balance"
-
 msgid "Saldo IRPEF e primo acconto"
 msgstr "IRPEF balance and first advance"
 
-msgid "Saldo Iniziale"
-msgstr "Opening Balance"
-
-msgid "Saldo Oggi"
-msgstr "Balance Today"
+msgid "Saldo cumulativo"
+msgstr "Cumulative balance"
 
 msgid "Saldo dei prossimi 12 mesi"
 msgstr "Balance of the next 12 months"
@@ -13562,6 +13404,9 @@ msgstr ""
 msgid "Saldo negli ultimi 12 mesi"
 msgstr "Balance over the last 12 months"
 
+msgid "Saldo oggi"
+msgstr "Balance today"
+
 msgid "Saldo previsto"
 msgstr "Expected balance"
 
@@ -13596,9 +13441,6 @@ msgstr "Skipped · open"
 msgid "Salute"
 msgstr "Health"
 
-msgid "Salute Finanziaria"
-msgstr "Financial Health"
-
 msgid "Salute dei dati"
 msgstr "Data health"
 
@@ -13611,9 +13453,6 @@ msgstr "Save"
 #, python-format
 msgid "Salva %(name)s"
 msgstr "Save %(name)s"
-
-msgid "Salva Modifiche"
-msgstr "Save Changes"
 
 msgid "Salva budget"
 msgstr "Save budgets"
@@ -13660,23 +13499,20 @@ msgstr "Save the current search"
 msgid "Salva modello"
 msgstr "Save model"
 
+msgid "Salva modifiche"
+msgstr "Save changes"
+
 msgid "Salva operazione"
 msgstr "Save operation"
 
 msgid "Salva piano"
 msgstr "Save plan"
 
-msgid "Salva preset"
-msgstr "Save preset"
-
 msgid "Salva prezzi"
 msgstr "Save prices"
 
 msgid "Salva regola"
 msgstr "Save rule"
-
-msgid "Salva sul preset in uso la disposizione e il periodo di adesso"
-msgstr "Save the current layout and period on the preset in use"
 
 msgid "Salvati"
 msgstr "Saved"
@@ -14851,6 +14687,9 @@ msgstr "Move, widen or hide the dashboard blocks"
 msgid "Sposta, allarga o nascondi i blocchi della pagina"
 msgstr "Move, widen or hide the blocks of the page"
 
+msgid "Sposta, allarga o nascondi i pannelli della scheda"
+msgstr "Move, widen or hide the panels of the tab"
+
 msgid ""
 "Spunta se su questo conto hai anche un conto titoli (Fineco, Directa, la "
 "banca…). Nasce un conto titoli collegato: i titoli stanno lì, i soldi "
@@ -14882,9 +14721,6 @@ msgstr "Print from the browser"
 
 msgid "Stato"
 msgstr "Status"
-
-msgid "Stato Patrimoniale"
-msgstr "Balance Sheet"
 
 msgid "Stato attuale"
 msgstr "Current state"
@@ -14940,11 +14776,11 @@ msgstr "Same type and amount, close dates and similar description."
 msgid "Stile"
 msgstr "Style"
 
-msgid "Stile di Vita"
+msgid "Stile di vita"
 msgstr "Lifestyle"
 
-msgid "Stile di Vita — Sotto-sezioni"
-msgstr "Lifestyle — Sections"
+msgid "Stile di vita — sottosezioni"
+msgstr "Lifestyle — sections"
 
 msgid "Stima"
 msgstr "Estimate"
@@ -15272,9 +15108,6 @@ msgstr "Average nominal annual rate, weighted by the remaining debt"
 msgid "Tasso annuo: al massimo 100%."
 msgstr "Annual rate: at most 100%."
 
-msgid "Tasso di Risparmio"
-msgstr "Savings Rate"
-
 msgid "Tasso di risparmio"
 msgstr "Savings rate"
 
@@ -15509,8 +15342,8 @@ msgstr "Back to the dashboard"
 msgid "Torna alla pagina precedente"
 msgstr "Back to the previous page"
 
-msgid "Torna alle Istantanee"
-msgstr "Back to Snapshots"
+msgid "Torna alle istantanee"
+msgstr "Back to snapshots"
 
 msgid "Torna alle transazioni"
 msgstr "Back to transactions"
@@ -15545,18 +15378,6 @@ msgstr "Total"
 #, python-format
 msgid "Totale %(section)s"
 msgstr "Total %(section)s"
-
-msgid "Totale Attività"
-msgstr "Total Assets"
-
-msgid "Totale Entrate"
-msgstr "Total Income"
-
-msgid "Totale Passività"
-msgstr "Total Liabilities"
-
-msgid "Totale Uscite"
-msgstr "Total Expenses"
 
 msgid "Totale attività"
 msgstr "Total assets"
@@ -15600,6 +15421,9 @@ msgstr "Total spending"
 
 msgid "Totale stimato"
 msgstr "Estimated total"
+
+msgid "Totale uscite"
+msgstr "Total expenses"
 
 #, python-format
 msgid "Totale versato: %(paid)s di %(total)s (%(pct)s%%)"
@@ -15697,15 +15521,6 @@ msgstr ""
 "Drop the file here, or click to choose it: CSV, Excel (.xlsx, .xls) or "
 "LibreOffice (.ods)"
 
-msgid ""
-"Trascina un pannello per spostarlo (o usa le frecce), scegli se occupa "
-"mezza riga o la riga intera e nascondi quelli che non ti servono. Le "
-"modifiche vengono salvate subito."
-msgstr ""
-"Drag a panel to move it (or use the arrows), choose whether it takes half"
-" a row or the whole row and hide the ones you don't need. Changes are "
-"saved straight away."
-
 msgid "Trasferimenti"
 msgstr "Transfers"
 
@@ -15768,11 +15583,11 @@ msgstr "All"
 msgid "Tutte (conti, contante e investimenti)"
 msgstr "All (accounts, cash and investments)"
 
-msgid "Tutte le Istantanee"
-msgstr "All Snapshots"
-
 msgid "Tutte le categorie"
 msgstr "All categories"
+
+msgid "Tutte le istantanee"
+msgstr "All snapshots"
 
 msgid "Tutte le operazioni"
 msgstr "All operations"
@@ -16445,8 +16260,8 @@ msgstr "Go to the accounts"
 msgid "Vai alla lista transazioni"
 msgstr "Go to the transactions"
 
-msgid "Vai alle Impostazioni"
-msgstr "Go to Settings"
+msgid "Vai alle impostazioni"
+msgstr "Go to settings"
 
 msgid "Vai in fondo alla pagina"
 msgstr "Go to the bottom of the page"
@@ -16467,9 +16282,6 @@ msgstr "Value"
 
 msgid "Valore (€)"
 msgstr "Value (€)"
-
-msgid "Valore Totale"
-msgstr "Total Value"
 
 msgid ""
 "Valore centrale degli ultimi N mesi ordinati. Stimatore robusto: un mese "
@@ -16501,6 +16313,9 @@ msgstr "Value over time against what was paid in, and against a benchmark"
 
 msgid "Valore teorico"
 msgstr "Theoretical value"
+
+msgid "Valore totale"
+msgstr "Total value"
 
 msgid "Valore totale del portafoglio investimenti"
 msgstr "Total value of the investment portfolio"
@@ -16536,9 +16351,6 @@ msgstr "Currencies"
 msgid "Valute con cambi mancanti"
 msgstr "Currencies with missing rates"
 
-msgid "Valute e Cambi"
-msgstr "Currencies and Rates"
-
 msgid "Valute e cambi"
 msgstr "Currencies and rates"
 
@@ -16563,9 +16375,6 @@ msgstr "Change"
 msgid "Variazione %"
 msgstr "Change %"
 
-msgid "Variazione Netta Cassa"
-msgstr "Net Change in Cash"
-
 msgid "Variazione del patrimonio"
 msgstr "Change in net worth"
 
@@ -16574,6 +16383,9 @@ msgstr "Price change; the gain uses today's units."
 
 msgid "Variazione netta cassa (A+B+C)"
 msgstr "Net change in cash (A+B+C)"
+
+msgid "Variazione netta della cassa"
+msgstr "Net change in cash"
 
 msgid "Vedi"
 msgstr "See"
@@ -16668,9 +16480,6 @@ msgstr "Travel"
 
 msgid "Viola e rosa"
 msgstr "Purples and pinks"
-
-msgid "Vista"
-msgstr "View"
 
 msgid "Vista sconosciuta."
 msgstr "Unknown view."
@@ -18684,330 +18493,3 @@ msgstr "← Back to Export"
 msgid "🎉 Obiettivo «%(name)s» raggiunto!"
 msgstr "🎉 Goal «%(name)s» reached!"
 
-#: retitled
-msgid "A — Attività operative"
-msgstr "A — operating activities"
-
-#: retitled
-msgid "Account personale"
-msgstr "Personal account"
-
-#: retitled
-msgid "Aggiungi conto"
-msgstr "Add account"
-
-#: retitled
-msgid "Aggiungi debito"
-msgstr "Add debt"
-
-#: retitled
-msgid "Aggiungi polizza"
-msgstr "Add policy"
-
-#: retitled
-msgid "Aggiungi posizione"
-msgstr "Add holding"
-
-#: retitled
-msgid "Aggiungi posizione al portafoglio"
-msgstr "Add holding to portfolio"
-
-#: retitled
-msgid "Aggiungi al portafoglio"
-msgstr "Add to portfolio"
-
-#: retitled
-msgid "Andamento mensile"
-msgstr "Monthly trend"
-
-#: retitled
-msgid "Andamento mensile per categoria"
-msgstr "Monthly trend by category"
-
-#: retitled
-msgid "Andamento del patrimonio netto"
-msgstr "Net worth trend"
-
-#: retitled
-msgid "Andamento del portafoglio"
-msgstr "Portfolio trend"
-
-#: retitled
-msgid "Anteprima dell’importazione"
-msgstr "Import preview"
-
-#: retitled
-msgid "Apri lo stato patrimoniale"
-msgstr "Open the balance sheet"
-
-#: retitled
-msgid "Attività − passività"
-msgstr "Assets − liabilities"
-
-#: retitled
-msgid "B — Attività di investimento"
-msgstr "B — investing activities"
-
-#: retitled
-msgid "Backup completo e ripristino"
-msgstr "Full backup and restore"
-
-#: retitled
-msgid "C — Attività finanziarie"
-msgstr "C — financing activities"
-
-#: retitled
-msgid "Flusso finanziario"
-msgstr "Financing CF"
-
-#: retitled
-msgid "Flusso degli investimenti"
-msgstr "Investing CF"
-
-#: retitled
-msgid "Flusso operativo"
-msgstr "Operating CF"
-
-#: retitled
-msgid "Carica documenti"
-msgstr "Upload documents"
-
-#: retitled
-msgid "Colonna categoria"
-msgstr "Category column"
-
-#: retitled
-msgid "Colonna controparte (diventa un tag)"
-msgstr "Counterparty column (becomes a tag)"
-
-#: retitled
-msgid "Colonna data"
-msgstr "Date column"
-
-#: retitled
-msgid "Colonna descrizione"
-msgstr "Description column"
-
-#: retitled
-msgid "Colonna importo (con segno)"
-msgstr "Amount column (signed)"
-
-#: retitled
-msgid "Colonna tipo (income/expense/transfer)"
-msgstr "Type column (income/expense/transfer)"
-
-#: retitled
-msgid "Confronta istantanee"
-msgstr "Compare snapshots"
-
-#: retitled
-msgid "Confronto delle istantanee"
-msgstr "Snapshot comparison"
-
-#: retitled
-msgid "Conti e carte"
-msgstr "Accounts and cards"
-
-#: retitled
-msgid "Copertura totale"
-msgstr "Total coverage"
-
-#: retitled
-msgid "Crea istantanea"
-msgstr "Take snapshot"
-
-#: retitled
-msgid "Dashboard — previsioni delle schede"
-msgstr "Dashboard — card forecasts"
-
-#: retitled
-msgid "Dashboard — schede dei numeri"
-msgstr "Dashboard — KPI cards"
-
-#: retitled
-msgid "Dashboard — sezioni"
-msgstr "Dashboard — sections"
-
-#: retitled
-msgid "Debito residuo nei prossimi anni"
-msgstr "Remaining debt in the coming years"
-
-#: retitled
-msgid "Dettaglio spese"
-msgstr "Spending details"
-
-#: retitled
-msgid "Dettaglio per categoria"
-msgstr "Details by category"
-
-#: retitled
-msgid "Distribuzione per tipo"
-msgstr "Split by type"
-
-#: retitled
-msgid "Esportazione fiscale per anno"
-msgstr "Tax export by year"
-
-#: retitled
-msgid "Flusso finanziario netto"
-msgstr "Net financing flow"
-
-#: retitled
-msgid "Flusso operativo netto"
-msgstr "Net operating flow"
-
-#: retitled
-msgid "Flusso di cassa mensile"
-msgstr "Monthly cash flow"
-
-#: retitled
-msgid "Flusso di investimento netto"
-msgstr "Net investing flow"
-
-#: retitled
-msgid "Gestione delle finanze personali"
-msgstr "Personal finance management"
-
-#: retitled
-msgid "Grafico delle entrate per categoria"
-msgstr "Income by category chart"
-
-#: retitled
-msgid "Grafico delle spese per categoria"
-msgstr "Spending by category chart"
-
-#: retitled
-msgid "Importa l’estratto conto"
-msgstr "Import bank statement"
-
-#: retitled
-msgid "Importa transazioni"
-msgstr "Import transactions"
-
-#: retitled
-msgid "Nuovo debito"
-msgstr "Enter new debt"
-
-#: retitled
-msgid "Interessi ancora da pagare"
-msgstr "Interest still to pay"
-
-#: retitled
-msgid "Modalità scura"
-msgstr "Dark mode"
-
-#: retitled
-msgid "Modifica conto"
-msgstr "Edit account"
-
-#: retitled
-msgid "Modifica debito"
-msgstr "Edit debt"
-
-#: retitled
-msgid "Modifica documento"
-msgstr "Edit document"
-
-#: retitled
-msgid "Moduli — visibilità nel menu"
-msgstr "Modules — visibility in the navigation"
-
-#: retitled
-msgid "Nuovo conto"
-msgstr "New account"
-
-#: retitled
-msgid "Nuovo debito"
-msgstr "New debt"
-
-#: retitled
-msgid "Nuovo obiettivo di risparmio"
-msgstr "New savings goal"
-
-#: retitled
-msgid "Panoramica finanziaria"
-msgstr "Financial overview"
-
-#: retitled
-msgid "Panoramica finanziaria — sottosezioni"
-msgstr "Financial overview — sub-sections"
-
-#: retitled
-msgid "Polizze attive"
-msgstr "Active policies"
-
-#: retitled
-msgid "Premi per tipo"
-msgstr "Premiums by type"
-
-#: retitled
-msgid "Premio annuo totale"
-msgstr "Total yearly premium"
-
-#: retitled
-msgid "Prezzo medio"
-msgstr "Average price"
-
-#: retitled
-msgid "Prossima scadenza"
-msgstr "Next expiry"
-
-#: retitled
-msgid "Rendiconto finanziario"
-msgstr "Cash flow statement"
-
-#: retitled
-msgid "Residuo oggi"
-msgstr "Remaining today"
-
-#: retitled
-msgid "Ripristina i predefiniti"
-msgstr "Restore defaults"
-
-#: retitled
-msgid "Saldo cumulativo"
-msgstr "Cumulative balance"
-
-#: retitled
-msgid "Saldo oggi"
-msgstr "Balance today"
-
-#: retitled
-msgid "Salva modifiche"
-msgstr "Save changes"
-
-#: retitled
-msgid "Stile di vita"
-msgstr "Lifestyle"
-
-#: retitled
-msgid "Stile di vita — sottosezioni"
-msgstr "Lifestyle — sections"
-
-#: retitled
-msgid "Torna alle istantanee"
-msgstr "Back to snapshots"
-
-#: retitled
-msgid "Totale uscite"
-msgstr "Total expenses"
-
-#: retitled
-msgid "Tutte le istantanee"
-msgstr "All snapshots"
-
-#: retitled
-msgid "Vai alle impostazioni"
-msgstr "Go to settings"
-
-#: retitled
-msgid "Valore totale"
-msgstr "Total value"
-
-#: retitled
-msgid "Variazione netta della cassa"
-msgstr "Net change in cash"
-
-#: app/templates/transactions/_register.html
-msgid "Modifica campi"
-msgstr "Edit fields"

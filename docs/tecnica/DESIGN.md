@@ -81,7 +81,7 @@ Distanza standard tra riquadri: 16px; padding dei riquadri: 16–20px; distanza 
   telefono è nascosto e si apre con ☰ dalla barra in alto.
 - **Barra in alto** (60px): a sinistra **sempre** titolo della pagina + percorso (Home / …); a destra le azioni,
   ancorate a destra e sempre nello stesso ordine, che dà il CSS (`.topbar-actions > …` con `order`):
-  Periodo → Preset/Viste/Scenari/Orizzonte → Confronta → altre azioni (PDF, CSV, Nuovo…) → Modifica → Gestisci.
+  Periodo → Viste/Scenari/Orizzonte → Confronta → altre azioni (PDF, CSV, Nuovo…) → Modifica → Gestisci.
   I template usano le classi giuste e non si occupano dell'ordine. **(da fare)** Transazioni oggi non mostra il titolo.
 - **Periodo**: un solo selettore in tutta l'app, il riquadro di `partials/period_box.html` (`period_box`,
   `choice_box`, `year_box`). Una pagina che ha bisogno di meno usa lo stesso riquadro con meno controlli.
@@ -291,6 +291,7 @@ Nessuna (le A1–A5 del 18 nov sono diventate UI-12…UI-16). Una domanda nuova 
 | UI-53 | 26 nov 2026 | **Un solo stile di schede** (aggiorna UI-06, UI-14): `tab_bar`, nel contenitore `page-tabs`; due livelli ammessi (es. Transazioni → Conti) con lo stesso stile, al massimo 7 schede per riga; niente `statement-tabs` né schede fatte a mano |
 | UI-54 | 26 nov 2026 | **TBD come contatore** (aggiorna UI-13): il badge «TBD» di una sezione si toglie quando le sue pagine passano la checklist «pagina allineata» di [REDESIGN_SCHERMATE.md](../piano/REDESIGN_SCHERMATE.md) (giri 0–5 del 26 nov) |
 | UI-55 | 26 nov 2026 | **«Primi passi» flottante** (aggiorna UI-47): la pillola galleggia in basso al centro della pagina, come le altre bolle (il + a sinistra, l'assistente a destra); non ha più uno spazio suo sotto la barra in alto |
+| UI-56 | 28 nov 2026 | **Niente preset nella dashboard** (toglie F36): via i tre tasti «Preset 1–3», «Salva preset» e il doppio clic per rinominare. Nella barra restano il periodo condiviso, «Confronta», «Modifica» e «Gestisci»; la disposizione dei blocchi resta una sola, quella di «Modifica». Restano i preset dell'import (F61, F76) e gli scenari delle Previsioni |
 
 ## 16. Fotografia di partenza (18 nov 2026)
 Da dove si parte, per misurare i progressi della pulizia:
