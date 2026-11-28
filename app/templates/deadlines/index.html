@@ -51,7 +51,10 @@
 {% if with_deadlines %}
 {%- set keep = {} if tab == 'next' else {'tab': tab} -%}
 {%- if tab == 'calendar' and request.args.get('month') %}{% set keep = dict(keep, month=request.args.get('month')) %}{% endif -%}
-{{ choice_box('horizon', [(30, _('Prossimi 30 giorni')), (60, _('Prossimi 60 giorni')), (90, _('Prossimi 3 mesi')), (180, _('Prossimi 6 mesi')), (365, _('Prossimo anno'))], horizon, keep=keep, range=ahead_days(days=horizon)) }}
+{# UI-67: a horizon from today has no before and after — a segmented scale, 1 click #}
+{{ choice_box('horizon', [(30, _('Prossimi 30 giorni'), _('%(count)s g', count=30)), (60, _('Prossimi 60 giorni'), _('%(count)s g', count=60)),
+                          (90, _('Prossimi 3 mesi'), _('%(count)s mesi', count=3)), (180, _('Prossimi 6 mesi'), _('%(count)s mesi', count=6)),
+                          (365, _('Prossimo anno'), _('1 anno'))], horizon, keep=keep, range=ahead_days(days=horizon), kind='scale', lead=_('Prossimi')) }}
 {% endif %}
 {% endblock %}
 

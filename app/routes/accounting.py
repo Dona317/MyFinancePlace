@@ -113,7 +113,9 @@ def growth():
     else:
         choice = choice if choice in ("6", "12", "24", "36") else "12"
         rows = net_worth_growth.months(int(choice))
-    options = [(str(n), _("Ultimi %(count)s mesi", count=n)) for n in (6, 12, 24, 36)] +               [(f"y{y}", _("Anno %(year)s", year=y)) for y in sorted(years, reverse=True)]
+    # UI-67: a scale of segments — the full name in the title, the short one on the segment
+    options = ([(str(n), _("Ultimi %(count)s mesi", count=n), _("%(count)s mesi", count=n)) for n in (6, 12, 24, 36)]
+               + [(f"y{y}", _("Anno %(year)s", year=y), str(y)) for y in sorted(years, reverse=True)])
     return render_template("accounting/growth.html", rows=rows, velocity=net_worth_growth.velocity(rows), months=choice,
                            options=options, labels=[r.end.strftime("%m/%y") for r in rows])
 

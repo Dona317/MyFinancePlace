@@ -24,7 +24,7 @@
 {% block period_row %}
 {% if period_on_page %}
 {% set keep = {} if view == 'overview' else {'view': view} %}
-{{ period_box(period, years, period_choices, keep=keep, prefix='dash') }}
+{{ period_box(period, years, keep=keep) }}
 {% if view == 'overview' %}
 {{ period_switches([(url_for('dashboard.dashboard', compare='0' if compare else '1'), _('Confronta'), 'arrow-left-right', compare,
                      _('Mostra sotto Entrate, Uscite e Tasso di risparmio il periodo della stessa durata appena prima'))]) }}

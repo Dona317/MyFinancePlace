@@ -17,7 +17,7 @@
 {# UI-65: the trades of the shared period, like the other tabs of Transazioni (Portafoglio → Ordini keeps its Dal–Al) #}
 {% block period_row %}
   {% set pv = period_view() %}
-  {{ period_box(pv.period, pv.years, pv.choices, keep=period_keep) }}
+  {{ period_box(pv.period, pv.years, keep=period_keep) }}
 {% endblock %}
 {% block content %}
 {# 22 Nov 2026: the trades of securities out of the ordinary list — units, price and commission of each #}

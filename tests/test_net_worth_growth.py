@@ -1,4 +1,5 @@
 """F20g: where the net worth growth comes from — saving, markets, debt repaid, new assets."""
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -47,5 +48,7 @@ def test_months(app, db):
 
 def test_page(client, db):
     page = client.get("/accounting/growth?months=24").get_data(as_text=True)
-    assert "Crescita del patrimonio" in page and "growthChart" in page and 'value="24" selected' in page
-    assert 'value="12" selected' in client.get("/accounting/growth?months=5").get_data(as_text=True)
+    # UI-67: the months are a scale of segments, the one chosen lit
+    on = r'class="period-seg is-active"[^>]*\s+href="/accounting/growth\?months={}"'
+    assert "Crescita del patrimonio" in page and "growthChart" in page and re.search(on.format(24), page)
+    assert re.search(on.format(12), client.get("/accounting/growth?months=5").get_data(as_text=True))

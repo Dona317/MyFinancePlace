@@ -1,65 +1,134 @@
-{# F101: the period box of the page bar — the same on every page that shares the period (Dashboard, Entrate, Uscite,
-   Transazioni, Report, Budget): from one year to another, a half, a quarter or a month of a single one, or the last
-   twelve months. Changing it changes it everywhere (the link icon says so). `keep`: the page's own parameters,
-   kept by the form; `prefix`: the ids of the controls (the dashboard's script reads dash-year, dash-year-to,
-   dash-part). #}
-{% from "partials/info.html" import info %}
-{% macro period_box(period, years, choices, keep={}, prefix='period', shared=true) -%}
-{% set rolling = period.part == 'last12' %}
-<form method="GET" class="dash-period-box" id="{{ prefix }}-form">
-  {% for key, value in keep.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
-  <span class="dash-period-title"><i class="bi bi-calendar3"></i> <b class="dash-period-word">{{ _('Periodo') }}</b>
-    {% if shared %}<i class="bi bi-link-45deg period-shared" title="{{ _('Periodo condiviso: vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget') }}" aria-label="{{ _('Periodo condiviso') }}"></i>{% endif %}
-    {{ info(_('Imposta il periodo della pagina, schede e grafici. È lo stesso in tutte le pagine di analisi.') if shared else _('Imposta il periodo della pagina, schede e grafici.')) }}</span>
-  <label class="sr-only" for="{{ prefix }}-year">{{ _('Dal') }}</label>
-  <select id="{{ prefix }}-year" name="year" class="form-select form-select-sm" data-no-search onchange="this.form.submit()" title="{{ _('Dal') }}"{{ ' disabled' if rolling }}>
-    {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == period.year }}>{{ y }}</option>{% endfor %}
-  </select>
-  <span class="text-muted">–</span>
-  <label class="sr-only" for="{{ prefix }}-year-to">{{ _('Al') }}</label>
-  <select id="{{ prefix }}-year-to" name="year_to" class="form-select form-select-sm" data-no-search onchange="this.form.submit()" title="{{ _('Al') }}"{{ ' disabled' if rolling }}>
-    {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == period.year_to }}>{{ y }}</option>{% endfor %}
-  </select>
-  <label class="sr-only" for="{{ prefix }}-part">{{ _('Parte dell’anno') }}</label>
-  <select id="{{ prefix }}-part" name="part" class="form-select form-select-sm" data-no-search onchange="this.form.submit()"
-          {{ ' disabled' if period.year != period.year_to and not rolling }} title="{{ _('Semestre, trimestre o mese: per un anno solo') }}">
-    <option value="year" {{ 'selected' if period.part == 'year' }}>{{ _('Tutto l’anno') if period.year == period.year_to else _('Anni interi') }}</option>
-    <option value="last12" {{ 'selected' if rolling }}>{{ _('Ultimi 12 mesi') }}</option>
-    {% for group, options in choices %}
-    <optgroup label="{{ group }}">
-      {% for key, label in options %}<option value="{{ key }}" {{ 'selected' if period.part == key }}>{{ label }}</option>{% endfor %}
-    </optgroup>
-    {% endfor %}
-  </select>
-</form>
-<span class="period-range">{{ period.range_text() }}</span>
+{# UI-67 (28 Nov 2026): the period chip «‹ │ ▦ 2026 ▾ │ ›» of the period row. ‹ and › are links that move the period
+   by one of its units (a month, a quarter, a half, a year, a range of years whole); the centre opens a panel with
+   the five quick choices of the calendar (fixed, not presets), the year with its arrows (they change the grid only,
+   no reload), the months in rows of quarters, the halves and the whole year, «Più anni». Every choice is a link to
+   the page itself with year, year_to and part, and the page's own parameters (`keep`) kept. After the chip: the days
+   written out, the grey «in corso» tag, the shared ∞ and «Torna a…» when the period does not hold today. #}
+
+{% macro _step(target, rel, label, off_title) -%}
+{% if target %}<a class="period-step" href="{{ target.url }}" rel="{{ rel }}" data-period-step="{{ rel }}"
+   aria-label="{{ label }}: {{ target.label }}" title="{{ label }}: {{ target.label }}"><i class="bi bi-chevron-{{ 'left' if rel == 'prev' else 'right' }}"></i></a>
+{%- else %}<span class="period-step is-off" aria-disabled="true" title="{{ off_title }}"><i class="bi bi-chevron-{{ 'left' if rel == 'prev' else 'right' }}"></i></span>{% endif %}
 {%- endmacro %}
 
-{# The same box with a single choice — a page whose period is only a year (Panoramica Finanziaria, Fisco, Lavoretti,
-   Rendite) or a range of its own: one format of period selector in the whole app (decided 15 Nov). `options` are
-   (value, label); `shared`: the year is the shared period's (Riepilogo, Ritmo, Bilancio dell'anno). #}
-{% macro choice_box(name, options, current, keep={}, shared=false, hint=none, prefix='period', range=none) -%}
-<form method="GET" class="dash-period-box" id="{{ prefix }}-form">
-  {% for key, value in keep.items() if key != name %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
-  <span class="dash-period-title"><i class="bi bi-calendar3"></i> <b class="dash-period-word">{{ _('Periodo') }}</b>
-    {% if shared %}<i class="bi bi-link-45deg period-shared" title="{{ _('Periodo condiviso: vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget') }}" aria-label="{{ _('Periodo condiviso') }}"></i>{% endif %}
-    {% if hint %}{{ info(hint) }}{% endif %}</span>
-  {% if options|length == 1 %}
-  <span class="period-only" id="{{ prefix }}-{{ name }}">{{ options[0][1] }}</span>
-  {% else %}
-  <label class="sr-only" for="{{ prefix }}-{{ name }}">{{ _('Periodo') }}</label>
-  <select id="{{ prefix }}-{{ name }}" name="{{ name }}" class="form-select form-select-sm" data-no-search onchange="this.form.submit()">
-    {% for value, label in options %}<option value="{{ value }}" {{ 'selected' if value|string == current|string }}>{{ label }}</option>{% endfor %}
-  </select>
-  {% endif %}
-</form>
-{% if range %}<span class="period-range">{{ range }}</span>{% endif %}
+{% macro _trigger(long, short, full) -%}
+<summary class="period-trigger" aria-haspopup="dialog" aria-label="{{ _('Periodo') }}: {{ full }}" title="{{ full }}">
+  <i class="bi bi-calendar3"></i>
+  <span class="period-label"><span class="period-label-long">{{ long }}</span><span class="period-label-short">{{ short }}</span></span>
+  <i class="bi bi-chevron-down period-caret"></i>
+</summary>
+{%- endmacro %}
+
+{% macro _shared_note() -%}
+<p class="period-note"><span aria-hidden="true">∞</span> {{ _('Vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget') }}</p>
+{%- endmacro %}
+
+{# the days, «in corso» as a grey tag of its own, the shared ∞ #}
+{% macro _after(text, shared=false) -%}
+{% if text %}{% set days, running = split_running(text) %}<span class="period-range">{{ days }}</span>
+{%- if running %} <span class="period-tag">{{ _('in corso') }}</span>{% endif %}{% endif %}
+{% if shared %}<span class="period-shared" role="img" aria-label="{{ _('Periodo condiviso') }}" title="{{ _('Periodo condiviso: vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget') }}">∞</span>{% endif %}
+{%- endmacro %}
+
+{% macro _cell(cell, cls='') -%}
+<a class="period-cell {{ cls }}{{ ' is-current' if cell.current }}{{ ' is-holds' if cell.holds }}{{ ' is-today' if cell.today }}{{ ' is-future' if cell.future }}"
+   href="{{ cell.url }}" data-part="{{ cell.part }}" title="{{ cell.title }}"{% if cell.current %} aria-current="true"{% endif %}>{{ cell.label }}</a>
+{%- endmacro %}
+
+{# F101: the shared period (Dashboard, Entrate, Uscite, Transazioni, Report, Budget). `keep`: the page's own parameters #}
+{% macro period_box(period, years, keep={}, shared=true) -%}
+{% set nav = period_nav(period, years, keep) %}
+{% set rolling = period.part == 'last12' %}
+<div class="period-chip" role="group" aria-label="{{ _('Periodo') }}" data-period-chip>
+  {{ _step(nav.before, 'prev', _('Periodo precedente'), _('Gli ultimi 12 mesi arrivano sempre a oggi') if rolling else _('Niente prima')) }}
+  <details class="period-picker">
+    {{ _trigger(period.title(), period.title(short=True), period.label() if period.unit == 'quarter' else period.title()) }}
+    <div class="period-pop" role="dialog" aria-label="{{ _('Scegli il periodo') }}">
+      <div class="period-quick">
+        {% for label, url, on in nav.quick %}<a class="pill-switch{{ ' is-active' if on }}" href="{{ url }}"{% if on %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+      </div>
+      <div class="period-year">
+        <button type="button" class="period-year-step" data-year-step="-1" aria-label="{{ _('Anno precedente') }}"{{ ' disabled' if nav.year <= nav.low }}><i class="bi bi-chevron-left"></i></button>
+        <span class="period-year-num" aria-live="polite">{{ nav.year }}</span>
+        <button type="button" class="period-year-step" data-year-step="1" aria-label="{{ _('Anno successivo') }}"{{ ' disabled' if nav.year >= nav.high }}><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <div class="period-grid" data-period-grid data-year="{{ nav.year }}" data-low="{{ nav.low }}" data-high="{{ nav.high }}" data-base="{{ nav.base }}"
+           data-sel="{{ nav.chosen_year }}" data-sel-part="{{ period.part }}" data-today="{{ nav.today }}">
+        {% for row in nav.rows %}
+        <div class="period-grid-row">{{ _cell(row.head, 'period-cell-head') }}{% for cell in row.months %}{{ _cell(cell) }}{% endfor %}</div>
+        {% endfor %}
+        <div class="period-grid-row period-grid-halves">{% for cell in nav.halves %}{{ _cell(cell) }}{% endfor %}</div>
+      </div>
+      <details class="period-more"{{ ' open' if period.unit == 'years' }}>
+        <summary>{{ _('Più anni') }}</summary>
+        <form method="GET" class="period-more-form">
+          {% for key, value in keep.items() if key not in ('year', 'year_to', 'part') %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+          <input type="hidden" name="part" value="year" />
+          <label>{{ _('Dal') }} <input type="number" name="year" class="form-control" min="{{ nav.low }}" max="{{ nav.high }}" value="{{ nav['from'] }}" required /></label>
+          <label>{{ _('Al') }} <input type="number" name="year_to" class="form-control" min="{{ nav.low }}" max="{{ nav.high }}" value="{{ nav.to }}" required /></label>
+          <button type="submit" class="btn btn-ghost btn-sm">{{ _('Applica') }}</button>
+        </form>
+      </details>
+      {% if shared %}{{ _shared_note() }}{% endif %}
+    </div>
+  </details>
+  {{ _step(nav.after, 'next', _('Periodo successivo'), _('Gli ultimi 12 mesi arrivano sempre a oggi') if rolling else _('Niente dopo')) }}
+</div>
+{{ _after(period.range_text(), shared) }}
+{% if nav.home %}<a class="period-today" href="{{ nav.home.url }}"><i class="bi bi-arrow-counterclockwise"></i> {{ nav.home.text }}</a>{% endif %}
+{%- endmacro %}
+
+{# The same row with a single choice (decided 15 Nov, UI-67). `options`: (value, label) or (value, label, short),
+   newest first. `kind`: 'steps' — a series in time (years, the months of Budget, the end-of-month dates of Stato
+   patrimoniale, the periods of Bollette): the chip with ‹ › to the option next to it and a panel listing them;
+   'scale' — a horizon from today or a duration back (Promemoria, Ricorrenti, Previsioni, Crescita): a segmented
+   scale of links, 1 click; 'auto' is 'steps'. A single option stays written out. `lead`: «Prossimi», «Ultimi»
+   before the scale; `small`: the scale in the header of a block (UI-62). #}
+{% macro choice_box(name, options, current, keep={}, shared=false, hint=none, prefix='period', range=none, kind='auto', lead=none, small=false) -%}
+{% set kind = 'text' if options|length == 1 else ('steps' if kind == 'auto' else kind) %}
+{% set ns = namespace(index=none) %}
+{% for option in options %}{% if option[0]|string == current|string %}{% set ns.index = loop.index0 %}{% endif %}{% endfor %}
+{% if kind == 'text' %}
+<span class="period-only" id="{{ prefix }}-{{ name }}">{{ options[0][1] }}</span>
+{% elif kind == 'scale' %}
+<div class="period-scale{{ ' is-small' if small }}" id="{{ prefix }}-{{ name }}"{% if hint %} title="{{ hint }}"{% endif %}>
+  {% if lead %}<span class="period-scale-lead" aria-hidden="true">{{ lead }}</span>{% endif %}
+  <div class="period-scale-track" role="radiogroup" aria-label="{{ lead or _('Periodo') }}" data-period-scale>
+    {% for option in options %}{% set on = loop.index0 == ns.index %}
+    <a class="period-seg{{ ' is-active' if on }}" role="radio" aria-checked="{{ 'true' if on else 'false' }}" tabindex="{{ '0' if on or (ns.index is none and loop.first) else '-1' }}"
+       href="{{ page_url(keep, **{name: option[0]}) }}" title="{{ option[1] }}">{{ option[2] if option|length > 2 else option[1] }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+{% set chosen = options[ns.index] if ns.index is not none else (current, current) %}
+{% set older = options[ns.index + 1] if ns.index is not none and ns.index + 1 < options|length else none %}
+{% set newer = options[ns.index - 1] if ns.index is not none and ns.index > 0 else none %}
+<div class="period-chip" role="group" aria-label="{{ _('Periodo') }}" id="{{ prefix }}-{{ name }}" data-period-chip>
+  {{ _step({'url': page_url(keep, **{name: older[0]}), 'label': older[1]} if older else none, 'prev', _('Precedente'), _('Niente prima')) }}
+  <details class="period-picker">
+    {{ _trigger(chosen[1], chosen[2] if chosen|length > 2 else chosen[1], chosen[1]) }}
+    <div class="period-pop is-list" role="dialog" aria-label="{{ _('Scegli il periodo') }}">
+      {# long names (the months of Budget, «Ultimi 12 mesi») in two columns, the years in three or more #}
+      <div class="period-list{{ ' is-wide' if options|map(attribute=1)|map('string')|map('length')|max > 6 }}">
+        {% for option in options %}{% set on = loop.index0 == ns.index %}
+        <a class="period-cell{{ ' is-current' if on }}" href="{{ page_url(keep, **{name: option[0]}) }}"{% if on %} aria-current="true"{% endif %}>{{ option[1] }}</a>
+        {% endfor %}
+      </div>
+      {% if hint %}<p class="period-note">{{ hint }}</p>{% endif %}
+      {% if shared %}{{ _shared_note() }}{% endif %}
+    </div>
+  </details>
+  {{ _step({'url': page_url(keep, **{name: newer[0]}), 'label': newer[1]} if newer else none, 'next', _('Successivo'), _('Niente dopo')) }}
+</div>
+{% endif %}
+{{ _after(range, shared) }}
 {%- endmacro %}
 
 {% macro year_box(year, years, keep={}, shared=false, hint=none, range=none) -%}
 {%- set options = [] -%}
 {%- for y in (years + [year])|unique|sort(reverse=True) %}{{ options.append((y, y)) or '' }}{% endfor -%}
-{{ choice_box('year', options, year, keep=keep, shared=shared, hint=hint, range=range) }}
+{{ choice_box('year', options, year, keep=keep, shared=shared, hint=hint, range=range, kind='steps') }}
 {%- endmacro %}
 
 

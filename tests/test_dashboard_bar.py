@@ -25,8 +25,12 @@ def test_the_top_bar_is_empty_and_the_period_is_under_the_tabs(client, db):
     assert "<form" not in header and "<select" not in header and "Modifica" not in header
     head, period = _head(html), _period(html)
     assert 'class="report-tabs' in head and 'id="layout-edit"' in head and 'id="layout-manage"' in head
-    assert 'class="dash-period-box"' in period and f'<option value="{year - 1}" selected' in period
-    assert '<option value="Q2" selected' in period and "Confronta" in period and 'class="period-range"' in period
+    # UI-67: the period chip — ‹ and › to the quarters next to it, the panel with the quarter chosen
+    assert 'class="period-chip"' in period and "<select" not in period and f"2Q{(year - 1) % 100:02d}" in period
+    assert f'href="/dashboard?year={year - 1}&amp;year_to={year - 1}&amp;part=Q1" rel="prev"' in period
+    assert f'href="/dashboard?year={year - 1}&amp;year_to={year - 1}&amp;part=Q3" rel="next"' in period
+    assert 'data-part="Q2" title=' in period and 'class="period-cell period-cell-head is-current"' in period
+    assert "Confronta" in period and 'class="period-range"' in period
     assert html.index('<div class="page-head') < html.index('<div class="period-row') < html.index('id="kpi-grid"')
     assert "data-preset" not in html and "preset-save" not in html and "topbar-menu-btn" not in html
     for action in ("use", "save", "rename"):
@@ -37,8 +41,9 @@ def test_the_top_bar_is_empty_and_the_period_is_under_the_tabs(client, db):
 def test_the_period_row_only_in_the_views_that_follow_the_period(client, db):
     for view in ("month", "time", "wealth"):
         period = _period(client.get(f"/dashboard?view={view}").get_data(as_text=True))
-        # the period box keeps the view, «Confronta» only in Panoramica
-        assert f'name="view" value="{view}"' in period and "Confronta" not in period, view
+        # the period chip keeps the view in its links, «Confronta» only in Panoramica
+        assert f'href="/dashboard?view={view}&amp;year=' in period and f'name="view" value="{view}"' in period, view
+        assert "Confronta" not in period, view
     for view in ("future", "investments"):
         html = client.get(f"/dashboard?view={view}").get_data(as_text=True)
         assert 'class="period-row' not in html and 'id="layout-edit"' in _head(html), view

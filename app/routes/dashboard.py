@@ -271,7 +271,7 @@ def dashboard():
         cash_flow=cash_flow,
         savings_flow=_savings_flow(cash_flow),
         year=year, year_to=year_to, years=years, part=part, as_of=as_of, pie_parts=PIE_PARTS, pie_start=pie_start, pie_last=pie_end - timedelta(days=1),
-        period=period, period_choices=shared_period.part_choices(period),
+        period=period,
         compare=compare, before_totals=before_totals, before_label=before_label,
         expense_breakdown=analytics.category_breakdown(pie_start, pie_end, "expense"),
         income_breakdown=analytics.category_breakdown(pie_start, pie_end, "income"),

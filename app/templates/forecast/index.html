@@ -22,9 +22,9 @@
    way: both in the period row on all four tabs, and both keep the tab #}
 {% block period_row %}
 {%- set horizons = [] -%}
-{%- for n in ([3, 6, 12, 18, 24] + [prefs.horizon])|unique|sort %}{{ horizons.append((n, _('Prossimi %(n)s mesi', n=n))) or '' }}{% endfor -%}
+{%- for n in ([3, 6, 12, 18, 24] + [prefs.horizon])|unique|sort %}{{ horizons.append((n, _('Prossimi %(n)s mesi', n=n), _('%(count)s mesi', count=n))) or '' }}{% endfor -%}
 {%- set keep_tab = {} if tab == 'next12' else {'tab': tab} -%}
-{{ choice_box('horizon', horizons, prefs.horizon, keep=dict(keep_tab, remember='1'), hint=_('Fin dove arriva la previsione. La scelta viene ricordata.'), range=ahead_days(months=prefs.horizon)) }}
+{{ choice_box('horizon', horizons, prefs.horizon, keep=dict(keep_tab, remember='1'), hint=_('Fin dove arriva la previsione. La scelta viene ricordata.'), range=ahead_days(months=prefs.horizon), kind='scale', lead=_('Prossimi')) }}
 {# F101: the scenarios are the presets of this page — a click reads the forecast another way, the choice is kept; one is always on #}
 {%- set switches = [] -%}
 {%- for key, (label, hint) in scenarios.items() %}{{ switches.append((url_for('forecast.index', scenario=key, **keep_tab), label, none, scenario == key, hint)) or '' }}{% endfor -%}

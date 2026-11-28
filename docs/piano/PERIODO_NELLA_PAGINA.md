@@ -408,7 +408,7 @@ sotto la linea delle schede, a destra: solo icone (il nome nel title e in aria-l
 tiene il nome. La riga del periodo va su due righe: il riquadro a tutta larghezza, poi date e interruttori.
 ```
 
-## Il chip del periodo (redesign scelto il 28 nov 2026, da realizzare)
+## Il chip del periodo (redesign scelto il 28 nov 2026, realizzato lo stesso giorno)
 
 Scelte dell'utente: chip con pannello; scala a segmenti per gli orizzonti da oggi; nomi brevi di oggi («4Q26», «2H26»).
 
@@ -523,6 +523,11 @@ Legenda: ( ) capsula · │ separatore · ▦ calendario · ▾/▴ pannello chi
  ( ‹ │ ▦ Nov 2026 ▾ │ › )            (⇄)
  1–30 nov 2026 {in corso} ∞
 ```
+
+### Realizzato (28 nov 2026)
+
+Fatto: chip con ‹ › (link calcolati dal server, `Period.shift`), pannello con le 5 scelte rapide, anno con frecce solo in JS, griglia «Q1 │ gen feb mar», «1° sem · 2° sem · Tutto il 2026», «Più anni» (Dal/Al con Applica), nota ∞ in fondo; date, etichetta grigia «in corso», ∞ grigio e «Torna a…» dopo il chip; choice_box(kind='steps'|'scale'|'auto'): chip con elenco per anni, mesi del Budget, date dello Stato patrimoniale e Bollette, scala a segmenti per Promemoria, Ricorrenti, Previsioni, Crescita e (piccola) Saldo del conto; ←/→ sul chip e sulla scala, Esc e clic fuori. Etichette: «4Q26», «2H26», «Novembre 2026» (sul telefono «Nov 2026»).
+Non fatto (rimandato): foglio dal basso con <dialog> sul telefono (resta un pannello a tutta larghezza), roving tabindex nella griglia, PagSu/PagGiù e il tasto «p», prefetch di ‹ ›, «giorno 28 di 30» nel Budget, Stato patrimoniale senza «Oggi · Fine mese scorso · Fine anno scorso» e senza il titolo «Fine mese» (il pannello elenca le date).
 
 ### Lavoro
 

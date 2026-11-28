@@ -12,9 +12,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from flask import flash, has_request_context, request
+from flask_babel import format_date
 from flask_babel import gettext as _
 
 from app.services import settings_store
@@ -68,11 +69,58 @@ class Period:
         first = (int(number) - 1) * 3
         return f"{number}Q{self.year % 100:02d} ({names[first]}–{names[first + 2]})"
 
+    @property
+    def unit(self) -> str:
+        """What one step of the period is: month, quarter, half, year, years (a range, shifted whole) or last12."""
+        if self.part == LAST_12:
+            return "last12"
+        if self.year != self.year_to:
+            return "years"
+        if self.part == "year":
+            return "year"
+        return {"M": "month", "Q": "quarter", "H": "half"}[self.part[0]]
+
+    def shift(self, steps: int) -> Period | None:
+        """The period `steps` units later (earlier when negative): December › January of the next year, Q4 › Q1, a
+        range of years whole (2024–2026 › 2025–2027). None for the last twelve months, which always end today."""
+        unit = self.unit
+        if unit == "last12":
+            return None
+        if unit in ("year", "years"):
+            return Period(self.year + steps, self.year_to + steps)
+        if unit == "month":
+            year, month = shift_month(self.year, int(self.part[1:]), steps)
+            return Period(year, year, f"M{month:02d}")
+        per_year = 4 if unit == "quarter" else 2
+        index = self.year * per_year + int(self.part[1]) - 1 + steps
+        year = index // per_year
+        return Period(year, year, f"{self.part[0]}{index % per_year + 1}")
+
+    def contains(self, today: date | None = None) -> bool:
+        today = today or date.today()
+        start, end = self.bounds(today)
+        return start <= today < end
+
+    def title(self, short: bool = False) -> str:
+        """The name in the period chip (UI-67): the short names of label() — «4Q26», «2H26», «2026», «2024–2026» —
+        and a month written out, «Novembre 2026» («Nov 2026» when `short`, on a phone)."""
+        if self.part in MONTHS and self.year == self.year_to and not short and has_request_context():
+            return format_date(date(self.year, int(self.part[1:]), 1), "LLLL y").capitalize()
+        if self.part in QUARTERS and self.year == self.year_to:
+            return f"{self.part[1]}Q{self.year % 100:02d}"
+        if short and self.unit == "years":
+            return f"{self.year}–{self.year_to % 100:02d}"
+        return self.label()
+
     def range_text(self, today: date | None = None) -> str:
         """The days written out for the period row (UI-58): «1 gen – 31 dic 2026 · in corso», «1–30 nov 2026»."""
         today = today or date.today()
         start, end = self.bounds(today)
         return days_text(start, date.fromordinal(end.toordinal() - 1), today)
+
+    def range_parts(self, today: date | None = None) -> tuple[str, bool]:
+        """The days written out and whether today falls inside (shown apart, as a grey «in corso» tag: UI-67)."""
+        return split_running(self.range_text(today))
 
     def args(self) -> dict:
         """The period as the address carries it."""
@@ -220,15 +268,107 @@ def years(with_data: list[int], today: date | None = None) -> list[int]:
     return list(range(max(with_data + [year]) + 1, min(with_data + [year]) - 4, -1))
 
 
-def part_choices(period: Period) -> list[tuple[str, list[tuple[str, str]]]]:
-    """The groups of the «part» select: halves, quarters, months of the year chosen."""
-    names = month_labels()
-    single = Period(period.year, period.year)
+def quick_choices(today: date | None = None) -> list[tuple[str, Period]]:
+    """The five fixed choices on top of the period panel (UI-67): computed on today, not saved presets."""
+    today = today or date.today()
+    year, month = shift_month(today.year, today.month, -1)
     return [
-        (_("Semestri"), [(p, Period(single.year, single.year, p).label()) for p in HALVES]),
-        (_("Trimestri"), [(p, Period(single.year, single.year, p).label()) for p in QUARTERS]),
-        (_("Mesi"), [(p, names[int(p[1:]) - 1]) for p in MONTHS]),
+        (_("Questo mese"), Period(today.year, today.year, f"M{today.month:02d}")),
+        (_("Mese scorso"), Period(year, year, f"M{month:02d}")),
+        (_("Quest'anno"), default(today)),
+        (_("Anno scorso"), Period(today.year - 1, today.year - 1)),
+        (_("Ultimi 12 mesi"), Period(today.year, today.year, LAST_12)),
     ]
+
+
+def neighbors(period: Period, offered: list[int]) -> tuple[Period | None, Period | None]:
+    """The periods one step before and after (the chip's ‹ and ›), None past the years offered or for the last
+    twelve months."""
+    if not offered:
+        return None, None
+    low, high = min(offered), max(offered)
+    before, after = period.shift(-1), period.shift(1)
+    return (before if before and before.year >= low else None), (after if after and after.year_to <= high else None)
+
+
+def home(period: Period, today: date | None = None) -> Period | None:
+    """The period of the same unit that holds today («Torna a novembre»); None when the period already holds it."""
+    today = today or date.today()
+    if period.contains(today):
+        return None
+    unit = period.unit
+    if unit == "years":
+        return Period(today.year - (period.year_to - period.year), today.year)
+    if unit == "year":
+        return default(today)
+    if unit == "month":
+        return Period(today.year, today.year, f"M{today.month:02d}")
+    if unit == "quarter":
+        return Period(today.year, today.year, f"Q{(today.month - 1) // 3 + 1}")
+    return Period(today.year, today.year, "H1" if today.month <= 6 else "H2")
+
+
+# ── The period chip (UI-67): every choice is a link to the same page with the page's own parameters kept ─────────
+
+def page_url(keep=None, **params) -> str:
+    """The page itself with `keep` (its own parameters) and `params` over them; empty values dropped."""
+    merged = {key: value for key, value in dict(keep or {}).items() if key not in params}
+    merged.update(params)
+    query = urlencode({key: value for key, value in merged.items() if value not in (None, "")})
+    path = request.path if has_request_context() else "/"
+    return f"{path}?{query}" if query else path
+
+
+def period_url(period: Period, keep=None) -> str:
+    return page_url(keep, **period.args())
+
+
+def _cell(period: Period, chosen: Period, today: date, label: str, keep) -> dict:
+    """A cell of the panel's grid: the period, its link and its marks (chosen, holding the choice, today, future)."""
+    start, end = period.bounds(today)
+    first, after = chosen.bounds(today)
+    single = chosen.year == chosen.year_to and chosen.part != LAST_12
+    return {"part": period.part, "label": label, "url": period_url(period, keep), "title": period.label(),
+            "current": period == chosen,
+            "holds": single and period != chosen and start <= first and after <= end,
+            "today": period.part in MONTHS and start <= today < end,
+            "future": period.part in MONTHS and start > today}
+
+
+def nav(period: Period, offered: list[int], keep=None, today: date | None = None) -> dict:
+    """What the period chip draws: the steps ‹ ›, the quick choices, the panel's year and grid, «Torna a…» and the
+    years of «Più anni»."""
+    today = today or date.today()
+    offered = sorted(set(offered or [today.year]))
+    before, after = neighbors(period, offered)
+    shown = period.year_to if period.unit == "years" else period.year
+    if period.part == LAST_12 or not offered[0] <= shown <= offered[-1]:
+        shown = min(max(today.year, offered[0]), offered[-1])
+    names = [name.lower() for name in month_labels()]
+    rows = []
+    for quarter in range(4):
+        head = Period(shown, shown, QUARTERS[quarter])
+        months = [_cell(Period(shown, shown, MONTHS[quarter * 3 + i]), period, today, names[quarter * 3 + i], keep)
+                  for i in range(3)]
+        rows.append({"head": _cell(head, period, today, QUARTERS[quarter], keep), "months": months})
+    halves = [_cell(Period(shown, shown, "H1"), period, today, _("1° sem"), keep),
+              _cell(Period(shown, shown, "H2"), period, today, _("2° sem"), keep),
+              _cell(Period(shown, shown), period, today, _("Tutto il %(year)s", year=shown), keep)]
+    back = home(period, today)
+    return {
+        "before": before and {"url": period_url(before, keep), "label": before.label()},
+        "after": after and {"url": period_url(after, keep), "label": after.label()},
+        "quick": [(label, period_url(choice, keep), choice == period) for label, choice in quick_choices(today)],
+        "year": shown, "low": offered[0], "high": offered[-1], "rows": rows, "halves": halves,
+        "base": page_url({key: value for key, value in dict(keep or {}).items() if key not in ("year", "year_to", "part")}),
+        "home": back and {"url": period_url(back, keep),
+                          "text": (_("Torna al %(label)s", label=back.title()) if back.unit in ("year", "years")
+                                   else _("Torna a %(label)s", label=back.title()))},
+        "today": f"{today.year}-{today.month:02d}",
+        "chosen_year": period.year if period.year == period.year_to and period.part != LAST_12 else "",
+        "from": period.year if period.part != LAST_12 else today.year - 1,
+        "to": period.year_to if period.part != LAST_12 else today.year,
+    }
 
 
 # ── The days written out next to a period box (UI-58), for the periods of the pages that keep their own ──────────
@@ -245,6 +385,14 @@ def days_text(start: date, last: date, today: date | None = None) -> str:
     else:
         text = f"{start.day} {names[start.month - 1]} {start.year} – {last.day} {names[last.month - 1]} {last.year}"
     return f"{text} · {_('in corso')}" if start <= today <= last else text
+
+
+def split_running(text: str) -> tuple[str, bool]:
+    """«1 gen – 31 dic 2026 · in corso» → («1 gen – 31 dic 2026», True): the period row shows «in corso» as a grey
+    tag of its own (UI-67)."""
+    suffix = f" · {_('in corso')}"
+    text = text or ""
+    return (text[: -len(suffix)], True) if text.endswith(suffix) else (text, False)
 
 
 def year_text(year, today: date | None = None) -> str:

@@ -29,7 +29,7 @@
 {# UI-58: the shared period (F101), in the period row under the tabs #}
 {% block period_row %}
 {% set pv = period_view() %}
-{{ period_box(pv.period, pv.years, pv.choices, keep=period_keep) }}
+{{ period_box(pv.period, pv.years, keep=period_keep) }}
 {% endblock %}
 
 {# UI-59: the filters of the page first among the actions, then Modifica #}

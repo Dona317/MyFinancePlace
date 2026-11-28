@@ -7,7 +7,7 @@
 
 {# UI-58: the months of the chart, the table and the figures, in the period row #}
 {% block period_row %}
-{{ choice_box('months', options, months) }}
+{{ choice_box('months', options, months, kind='scale', lead=_('Ultimi')) }}
 {% endblock %}
 
 {% block statement %}

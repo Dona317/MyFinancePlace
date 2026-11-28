@@ -84,8 +84,7 @@ def register_context(app: Flask) -> None:
         """F101: the shared period for the page bar — the period, the years offered and the parts of the year."""
         from app.services import analytics
         period = shared_period.current()
-        return {"period": period, "years": shared_period.years(analytics.available_years()),
-                "choices": shared_period.part_choices(period)}
+        return {"period": period, "years": shared_period.years(analytics.available_years())}
 
     def no_accounts() -> bool:
         """F97: no account of the user's yet — only the fixed Contanti and Debiti — so what is entered lands in cash."""
@@ -98,6 +97,9 @@ def register_context(app: Flask) -> None:
 
     # globals, not context: the form macros imported without context use them too (F20: whose things are)
     app.jinja_env.globals.update(owner_choices=family.choices, owner_label=family.label)
+    # UI-67: what the period chip of the imported period_box macros builds its links and its days with
+    app.jinja_env.globals.update(period_nav=shared_period.nav, page_url=shared_period.page_url,
+                                 split_running=shared_period.split_running)
 
     def first_steps():
         """«Primi passi» in the menu: (done, total, shown); never breaks a page."""

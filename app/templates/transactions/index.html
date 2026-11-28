@@ -13,7 +13,7 @@
 {# UI-58: the shared period (F101) — the register shows the movements of it #}
 {% block period_row %}
   {% set pv = period_view() %}
-  {{ period_box(pv.period, pv.years, pv.choices, keep=period_keep) }}
+  {{ period_box(pv.period, pv.years, keep=period_keep) }}
 {% endblock %}
 
 {% block topbar_actions %}

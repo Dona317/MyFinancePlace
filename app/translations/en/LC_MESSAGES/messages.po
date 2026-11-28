@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 20:39+0100\n"
+"POT-Creation-Date: 2026-11-29 00:32+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -217,6 +217,10 @@ msgid "%(count)s fuori tolleranza"
 msgstr "%(count)s out of band"
 
 #, python-format
+msgid "%(count)s g"
+msgstr "%(count)s d"
+
+#, python-format
 msgid "%(count)s già presenti sono state ignorate."
 msgstr "%(count)s already present were skipped."
 
@@ -227,6 +231,10 @@ msgstr "%(count)s already present were skipped."
 #, python-format
 msgid "%(count)s in contanti"
 msgstr "%(count)s in cash"
+
+#, python-format
+msgid "%(count)s mesi"
+msgstr "%(count)s months"
 
 #, python-format
 msgid "%(count)s modelli installati"
@@ -1009,6 +1017,9 @@ msgstr ".zip"
 msgid "0,2 %% dei titoli"
 msgstr "0.2 %% of the securities"
 
+msgid "1 anno"
+msgstr "1 year"
+
 msgid "1 movimento era già stato importato e verrà ignorato."
 msgstr "1 movement had already been imported and will be skipped."
 
@@ -1058,12 +1069,18 @@ msgstr "1Y"
 msgid "1M"
 msgstr "1M"
 
+msgid "1° sem"
+msgstr "1st half"
+
 msgid "26 (12,5 per i titoli di Stato)"
 msgstr "26 (12.5 for government bonds)"
 
 #, python-format
 msgid "26%%, titoli di Stato 12,5%%, cripto 33%% dal 2026"
 msgstr "26%%, government bonds 12.5%%, crypto 33%% from 2026"
+
+msgid "2° sem"
+msgstr "2nd half"
 
 msgid "3 giorni prima"
 msgstr "3 days before"
@@ -1670,9 +1687,6 @@ msgstr "Years"
 msgid "Anni da confrontare"
 msgstr "Years to compare"
 
-msgid "Anni interi"
-msgstr "Whole years"
-
 msgid "Anno"
 msgstr "Year"
 
@@ -1703,6 +1717,9 @@ msgstr "Tax year"
 msgid "Anno per anno"
 msgstr "Year by year"
 
+msgid "Anno precedente"
+msgstr "Previous year"
+
 msgid "Anno prima"
 msgstr "Year before"
 
@@ -1712,6 +1729,9 @@ msgstr "Year before: %(amount)s"
 
 msgid "Anno scorso"
 msgstr "Last year"
+
+msgid "Anno successivo"
+msgstr "Next year"
 
 msgid "Annotale appena le fai con il + in basso: i report diventano più veri."
 msgstr ""
@@ -6070,6 +6090,9 @@ msgstr ""
 "Balance sheets and the net worth trend value the holding at the latest "
 "price known on that date."
 
+msgid "Gli ultimi 12 mesi arrivano sempre a oggi"
+msgstr "The last 12 months always end today"
+
 msgid "Gli ultimi 12 mesi con budget"
 msgstr "The last 12 months with a budget"
 
@@ -7307,16 +7330,6 @@ msgstr "Set"
 
 msgid "Imposta di bollo"
 msgstr "Stamp duty"
-
-msgid "Imposta il periodo della pagina, schede e grafici."
-msgstr "Sets the period of the page, cards and charts."
-
-msgid ""
-"Imposta il periodo della pagina, schede e grafici. È lo stesso in tutte "
-"le pagine di analisi."
-msgstr ""
-"Set the period of the page, cards and charts. It is the same on every "
-"analysis page."
 
 msgid ""
 "Imposta prima la password del backup automatico cifrato (qui sotto): "
@@ -10078,6 +10091,9 @@ msgstr "Nothing to buy: no part of the model is below its target."
 msgid "Niente da ripetere."
 msgstr "Nothing to redo."
 
+msgid "Niente dopo"
+msgstr "Nothing after"
+
 msgid "Niente in arrivo."
 msgstr "Nothing coming up."
 
@@ -10087,6 +10103,9 @@ msgid ""
 msgstr ""
 "Nothing expiring. Upload a scan of your identity card, driving licence or"
 " passport and enter its expiry date."
+
+msgid "Niente prima"
+msgstr "Nothing before"
 
 msgid "No"
 msgstr "No"
@@ -10977,9 +10996,6 @@ msgstr "Part"
 msgid "Parte delle entrate risparmiata nel periodo della scheda"
 msgstr "Share of income saved in the period of the card"
 
-msgid "Parte dell’anno"
-msgstr "Part of the year"
-
 msgid ""
 "Parte in background, con l'icona vicino all'orologio: le notifiche "
 "arrivano anche senza aprire l'app. Clic sull'icona per aprirla, «Esci» "
@@ -11494,6 +11510,12 @@ msgstr ""
 msgid "Periodo della pagina"
 msgstr "Period of the page"
 
+msgid "Periodo precedente"
+msgstr "Previous period"
+
+msgid "Periodo successivo"
+msgstr "Next period"
+
 #, python-format
 msgid "Periodo: %(label)s"
 msgstr "Period: %(label)s"
@@ -11538,6 +11560,9 @@ msgstr "%(name)s plan"
 
 msgid "Piano di ammortamento"
 msgstr "Amortization plan"
+
+msgid "Più anni"
+msgstr "Several years"
 
 msgid ""
 "Più conti della stessa banca: «Fineco 1», «Fineco 2» come nome, «Fineco» "
@@ -11740,6 +11765,9 @@ msgstr "Possible duplicates"
 
 msgid "Possibili storni"
 msgstr "Possible reversals"
+
+msgid "Precedente"
+msgstr "Previous"
 
 msgid "Predefinito"
 msgstr "Default"
@@ -13800,6 +13828,9 @@ msgstr "Choose the holdings file downloaded from the issuer's website."
 msgid "Scegli il file di backup da ripristinare."
 msgstr "Choose the backup file to restore."
 
+msgid "Scegli il periodo"
+msgstr "Choose the period"
+
 msgid "Scegli l'utenza."
 msgstr "Choose the utility."
 
@@ -14186,12 +14217,6 @@ msgstr "Look recurring"
 
 msgid "Semestrale"
 msgstr "Half-yearly"
-
-msgid "Semestre, trimestre o mese: per un anno solo"
-msgstr "Half, quarter or month: for a single year"
-
-msgid "Semestri"
-msgstr "Halves"
 
 msgid "Sensibilità"
 msgstr "Sensitivity"
@@ -14915,6 +14940,9 @@ msgstr ""
 msgid "Subtotale"
 msgstr "Subtotal"
 
+msgid "Successivo"
+msgstr "Next"
+
 msgid "Suddividi"
 msgstr "Split"
 
@@ -15336,6 +15364,14 @@ msgstr "Tolerance"
 msgid "Tolleranza (punti %%)"
 msgstr "Tolerance (%% points)"
 
+#, python-format
+msgid "Torna a %(label)s"
+msgstr "Back to %(label)s"
+
+#, python-format
+msgid "Torna al %(label)s"
+msgstr "Back to %(label)s"
+
 msgid "Torna all'import"
 msgstr "Back to the import"
 
@@ -15568,9 +15604,6 @@ msgstr "Linear trend"
 msgid "Trimestrale"
 msgstr "Quarterly"
 
-msgid "Trimestri"
-msgstr "Quarters"
-
 msgid "Troppe richieste all'API Anthropic: riprova tra qualche minuto."
 msgstr "Too many requests to the Anthropic API: try again in a few minutes."
 
@@ -15698,6 +15731,10 @@ msgid "Tutto azionario globale"
 msgstr "All global equities"
 
 #, python-format
+msgid "Tutto il %(year)s"
+msgstr "All of %(year)s"
+
+#, python-format
 msgid "Tutto il database aggiornato il %(day)s; lo rifà da solo ogni settimana."
 msgstr ""
 "The whole database brought up to date on %(day)s; it does it again by "
@@ -15724,9 +15761,6 @@ msgstr "All in order."
 
 msgid "Tutto lo storico salvato, e il caricamento da un file CSV"
 msgstr "All the stored history, and loading from a CSV file"
-
-msgid "Tutto l’anno"
-msgstr "The whole year"
 
 msgid "Tutto pronto"
 msgstr "All set"
@@ -15761,6 +15795,9 @@ msgstr "Last digits of IBAN / card"
 
 msgid "Ultime cifre IBAN o carta"
 msgstr "Last digits of IBAN or card"
+
+msgid "Ultimi"
+msgstr "Last"
 
 #, python-format
 msgid "Ultimi %(count)s mesi"
@@ -16274,6 +16311,13 @@ msgstr "Go to the bottom of the page"
 
 msgid "Valanga o palla di neve"
 msgstr "Avalanche or snowball"
+
+msgid ""
+"Vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e "
+"Budget"
+msgstr ""
+"Also applies to Dashboard, Transactions, Income, Expenses, Flows, Reports"
+" and Budget"
 
 #, python-format
 msgid "Valida fino al %(day)s · %(card)s"

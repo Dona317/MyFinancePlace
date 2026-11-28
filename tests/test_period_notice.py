@@ -5,8 +5,10 @@ from app.services import forecast, shared_period
 
 def test_the_horizon_of_previsioni_is_in_the_period_box(app, client, db):
     page = client.get("/forecast/").get_data(as_text=True)
-    bar = page[page.index('id="period-form"'):][:1500]
-    assert 'name="horizon"' in bar and "Prossimi 12 mesi" in bar and page.count('name="horizon"') == 1
+    row = page.split('<div class="period-row', 1)[1].split("<!-- /period-row -->", 1)[0]
+    # UI-67: a scale of segments, the one on lit; each a link that the page remembers
+    assert 'class="period-scale"' in row and 'title="Prossimi 12 mesi">12 mesi</a>' in row
+    assert 'class="period-seg is-active" role="radio" aria-checked="true"' in row and "horizon=6" in row
     response = client.get("/forecast/?remember=1&horizon=6")  # what the box sends
     assert response.status_code == 302 and "remember" not in response.headers["Location"]
     with app.test_request_context():
@@ -30,6 +32,6 @@ def test_a_period_brought_by_a_link_says_that_it_changed(app, client, db):
     again = client.get("/transactions/?year=2025&part=M03", headers={"Referer": "http://localhost/dashboard"})
     assert "Periodo: Mar 2025" not in again.get_data(as_text=True)  # already the shared period: nothing changed
     box = client.get("/transactions/?year=2025&part=M04", headers={"Referer": "http://localhost/transactions/?q=x"})
-    assert "Periodo:" not in box.get_data(as_text=True)  # chosen in the box of the page itself: no notice
+    assert 'class="period-changed"' not in box.get_data(as_text=True)  # chosen in the chip of the page itself: no notice
     month = client.get("/transactions/?month=2025-06", headers={"Referer": "http://localhost/reports/"})
     assert "Periodo: Giu 2025" in month.get_data(as_text=True)  # a month clicked on a chart of another page

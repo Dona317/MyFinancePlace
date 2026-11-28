@@ -2025,10 +2025,7 @@ html.focus .page-content { padding: 24px 16px 40px; }
 .fc-editing .fc-widget[data-off="1"] > :not(.fc-widget-tools) { opacity: .35; filter: grayscale(1); }
 .fc-editing .fc-widget[data-off="1"] .fc-drag { text-decoration: line-through; }
 
-/* ── Dashboard: the period in the top bar, the cards on one row that scrolls sideways ── */
-.dash-period-top { display: flex; align-items: flex-end; gap: 8px; margin: 0; }
-.dash-period-top .dash-select { flex-direction: row; align-items: center; gap: 6px; }
-.dash-period-top .form-select { min-width: 0; width: auto; padding-top: 4px; padding-bottom: 4px; }
+/* ── Dashboard: the cards on one row that scrolls sideways ── */
 .kpi-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); grid-template-columns: none;
   overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
 .kpi-strip > .fc-widget { scroll-snap-align: start; }
@@ -2040,19 +2037,12 @@ html.focus .page-content { padding: 24px 16px 40px; }
 @media (max-width: 1200px) { #kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 576px) { #kpi-grid { grid-template-columns: minmax(0, 1fr); } #kpi-grid > .fc-widget[data-span="2"] { grid-column: auto; } }
 
-/* ── Dashboard top bar: the period in a box of its own, in the middle; Modifica and Gestisci on the right ── */
-.dash-period-box { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--clr-border);
-  border-radius: 999px; background: var(--clr-bg-card); }
-.dash-period-title { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-xs); font-weight: 600;
-  letter-spacing: .06em; text-transform: uppercase; color: var(--clr-text-muted); white-space: nowrap; }
-.dash-period-box .form-select { width: auto; min-width: 0; }
 .topbar-right-actions { display: flex; align-items: center; gap: 8px; }
 
 /* ── Modifica: an orange dashed frame round the page, so it is plain that the page
    is being arranged ── */
 .fc-editing .main-content, .fc-editing main { outline: 2px dashed var(--clr-primary); outline-offset: -6px; border-radius: var(--border-radius); }
 .fc-editing .fc-widget { outline: 1px dashed color-mix(in srgb, var(--clr-primary) 55%, transparent); outline-offset: 3px; border-radius: var(--border-radius-sm); }
-.topbar:has(.dash-period-box) .topbar-title { flex: 0 1 auto; }
 .kpi-strip { grid-auto-columns: minmax(230px, 1fr); }
 /* Contabilità: the tabs are links, the one of the page is the selected one */
 
@@ -2273,7 +2263,6 @@ button.toast-link { background: none; border: 0; padding: 0; font: inherit; curs
 .pill-switch:hover { border-color: var(--clr-primary); color: var(--clr-text-primary); text-decoration: none; }
 .pill-switch.is-active { background: var(--clr-primary-light); border-color: var(--clr-primary); color: var(--clr-primary); }
 .pill-switch:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
-.dash-period-word { font-weight: inherit; }
 
 /* the colour pattern: cash green, debts purple (investments blue), wherever their icon shows */
 .acc-cash { color: var(--clr-positive); }
@@ -2564,8 +2553,8 @@ html.privacy .privacy-peek { background: var(--clr-warning-bg); border-radius: v
 .reminders-peek .modal-title .bi { color: var(--clr-primary); margin-right: 4px; }
 .reminders-peek-list { max-height: 55vh; overflow: auto; margin: 0; }
 
-/* F101: the period is shared by the analysis pages — the link icon next to it says so */
-.period-shared { color: var(--clr-primary); font-size: 14px; cursor: help; }
+/* F101, UI-67: the period is shared by the analysis pages — the grey ∞ after the days says so */
+.period-shared { color: var(--clr-text-muted); font-size: 13px; cursor: help; }
 
 /* F101: the register's saved views — a pill like Filtri, a small window under it */
 .tx-views { position: relative; flex-shrink: 0; }
@@ -2658,13 +2647,12 @@ html.privacy .privacy-peek { background: var(--clr-warning-bg); border-radius: v
 .page-actions > #layout-reset, .page-actions > #layout-done, .page-actions > .topbar-right-actions { order: 80; }
 .page-actions > #layout-manage, .page-actions > .tx-manage { order: 90; }
 /* the period row (UI-58): the box of today, the days written out, at most one group of switches on the right */
-.period-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-height: 40px; margin: 0 0 var(--space-4); }
-.period-row .dash-period-box { flex-wrap: wrap; }
+.period-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-height: 44px; margin: 0 0 var(--space-4); }
 .period-range { font-size: var(--font-size-xs); color: var(--clr-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .period-only { font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-text-primary); padding: 0 6px; }
 .period-changed { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: var(--font-size-xs);
   font-weight: 600; background: var(--clr-primary-light); color: var(--clr-primary); animation: period-changed 6s ease forwards; }
-.period-row.is-changed .dash-period-box { border-color: var(--clr-primary); }
+.period-row.is-changed .period-chip { border-color: var(--clr-primary); }
 @keyframes period-changed { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .period-changed { animation: none; } }
 /* the messages after an action: at the bottom, over the page, above «Primi passi» (UI-61) */
@@ -2676,8 +2664,6 @@ html.privacy .privacy-peek { background: var(--clr-warning-bg); border-radius: v
   .page-head { flex-wrap: wrap; }
   .page-head-tabs { flex-basis: 100%; }
   .page-actions { width: 100%; padding: 6px 0; }
-  .period-row .dash-period-box { width: 100%; border-radius: var(--border-radius); }
-  .dash-period-word { display: none; }
 }
 .budget-lines .budget-mini + .budget-mini { margin-top: 14px; }
 .budget-history-bar { min-width: 160px; }
@@ -3065,7 +3051,7 @@ main.page-content { padding-bottom: calc(var(--space-6) + 56px) !important; }
 @media (prefers-reduced-motion: reduce) { .tx-panel-chevron { transition: none; } }
 /* the page's filters come first among its actions (UI-59); a box or a switch in a block's own header (UI-62) */
 .page-actions > #report-form { order: 10; }
-.card-header > .dash-period-box { margin-left: auto; }
+.card-header > .period-scale { margin-left: auto; }
 .card-header .pill-switch { padding: 2px 9px; }
 /* UI-59: a crowded head (main.js initPageHead) — the actions with an icon keep only the icon, never the orange one */
 .page-head.is-compact .page-actions .btn:not(.btn-primary):has(> .bi) { font-size: 0; gap: 0; padding-inline: 8px; }
@@ -3081,3 +3067,94 @@ main.page-content { padding-bottom: calc(var(--space-6) + 56px) !important; }
 .action-menu-item { display: flex; align-items: center; gap: var(--space-2); padding: 8px 10px; border-radius: var(--border-radius-sm);
   color: var(--clr-text-primary); font-size: var(--font-size-sm); text-decoration: none; white-space: nowrap; }
 .action-menu-item:hover { background: var(--clr-bg-input); text-decoration: none; }
+
+/* ── UI-67: the period chip «‹ │ ▦ 2026 ▾ │ ›», its panel, the «in corso» tag, «Torna a…» and the segmented scale
+   of the horizons from today. Theme variables only: the same in light and dark ─────────────────────────────────── */
+.period-chip { position: relative; display: inline-flex; align-items: stretch; height: 36px; border: 1px solid var(--clr-border);
+  border-radius: 999px; background: var(--clr-bg-card); box-shadow: var(--shadow-sm); }
+.period-chip:has(.period-picker[open]) { border-color: var(--clr-primary); box-shadow: 0 0 0 3px var(--clr-primary-light); }
+.period-chip.is-loading { opacity: .6; cursor: progress; }
+.period-step { display: inline-flex; align-items: center; justify-content: center; width: 34px; color: var(--clr-text-muted);
+  font-size: 14px; text-decoration: none; }
+.period-step:first-child { border-radius: 999px 0 0 999px; border-right: 1px solid var(--clr-border-light); }
+.period-step:last-child { border-radius: 0 999px 999px 0; border-left: 1px solid var(--clr-border-light); }
+a.period-step:hover { background: var(--clr-bg-input); color: var(--clr-text-primary); text-decoration: none; }
+.period-step.is-off { opacity: .35; cursor: default; }
+.period-step:focus-visible, .period-trigger:focus-visible, .period-cell:focus-visible, .period-seg:focus-visible,
+.period-year-step:focus-visible, .period-today:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
+.period-picker { position: static; display: flex; }
+.period-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 11.5em; padding: 0 14px;
+  list-style: none; cursor: pointer; color: var(--clr-text-primary); font-size: var(--font-size-sm); font-weight: 600;
+  font-variant-numeric: tabular-nums; white-space: nowrap; user-select: none; }
+.period-trigger::-webkit-details-marker { display: none; }
+.period-trigger > .bi { color: var(--clr-text-muted); font-size: 15px; }
+.period-trigger > .period-caret { font-size: 11px; transition: transform var(--transition); }
+.period-picker[open] .period-caret { transform: rotate(180deg); }
+.period-chip:has(.period-trigger:hover) { border-color: var(--clr-primary); }
+.period-label-short { display: none; }
+.period-pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 60; width: 320px; max-width: calc(100vw - 32px);
+  display: flex; flex-direction: column; gap: var(--space-3); padding: 16px; border: 1px solid var(--clr-border);
+  border-radius: var(--border-radius); background: var(--clr-bg-card); box-shadow: var(--shadow-lg); cursor: default;
+  font-weight: 400; }
+.period-pop.is-list { width: 260px; }
+.period-pop.is-right { left: auto; right: 0; }
+.period-quick { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--clr-border-light); }
+.period-quick .pill-switch { padding: 3px 10px; }
+.period-year { display: flex; align-items: center; justify-content: space-between; }
+.period-year-num { font-size: 15px; font-weight: 600; color: var(--clr-text-primary); font-variant-numeric: tabular-nums; }
+.period-year-step { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0;
+  border-radius: 50%; background: transparent; color: var(--clr-text-muted); cursor: pointer; }
+.period-year-step:hover:not(:disabled) { background: var(--clr-bg-input); color: var(--clr-text-primary); }
+.period-year-step:disabled { opacity: .35; cursor: default; }
+.period-grid { display: flex; flex-direction: column; gap: 4px; }
+.period-grid-row { display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr)); gap: 4px; }
+.period-grid-halves { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--clr-border-light); }
+.period-cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 2px 6px;
+  border: 1px solid transparent; border-radius: var(--border-radius-sm); color: var(--clr-text-secondary); font-size: 13px;
+  text-decoration: none; white-space: nowrap; }
+.period-cell:hover { border-color: var(--clr-primary); color: var(--clr-text-primary); text-decoration: none; }
+.period-cell-head { justify-content: flex-start; font-size: var(--font-size-xs); font-weight: 600; color: var(--clr-text-muted);
+  border-right-color: var(--clr-border-light); }
+.period-cell.is-future { color: var(--clr-text-muted); }
+.period-cell.is-holds { color: var(--clr-text-primary); font-weight: 600; }
+.period-cell.is-current { background: var(--clr-primary-light); color: var(--clr-primary); font-weight: 600; }
+.period-cell.is-today::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--clr-text-muted); }
+.period-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; max-height: 50vh; overflow: auto; }
+.period-list.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.period-list .period-cell { overflow: hidden; text-overflow: ellipsis; justify-content: flex-start; }
+.period-more > summary { cursor: pointer; font-size: 13px; color: var(--clr-text-secondary); }
+.period-more-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; font-size: var(--font-size-xs); }
+.period-more-form label { display: inline-flex; align-items: center; gap: 6px; color: var(--clr-text-secondary); }
+.period-more-form .form-control { width: 5.5em; height: 30px; padding: 2px 6px; }
+.period-note { margin: 0; font-size: var(--font-size-xs); color: var(--clr-text-muted); white-space: normal; }
+.period-tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; background: var(--clr-neutral-bg);
+  color: var(--clr-neutral); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.period-today { font-size: var(--font-size-xs); color: var(--clr-text-secondary); text-decoration: none; white-space: nowrap; }
+.period-today:hover { color: var(--clr-text-primary); text-decoration: underline; }
+.period-row .period-switches .pill-switch { min-height: 32px; }
+/* the scale of the horizons from today: one click, the segment on in light orange like .pill-switch.is-active (UI-64) */
+.period-scale { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.period-scale-lead { font-size: var(--font-size-xs); color: var(--clr-text-muted); white-space: nowrap; }
+.period-scale-track { display: inline-flex; align-items: center; gap: 2px; min-width: 0; height: 32px; padding: 2px; border: 1px solid var(--clr-border);
+  border-radius: 999px; background: var(--clr-bg-input); overflow-x: auto; scrollbar-width: none; }
+.period-seg { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border: 1px solid transparent; border-radius: 999px;
+  color: var(--clr-text-secondary); font-size: 13px; white-space: nowrap; text-decoration: none; }
+.period-seg:hover { color: var(--clr-text-primary); text-decoration: none; }
+.period-seg.is-active { background: var(--clr-primary-light); border-color: var(--clr-primary); color: var(--clr-primary); font-weight: 600; }
+.period-scale.is-small .period-scale-track { height: 26px; }
+.period-scale.is-small .period-seg { height: 20px; padding: 0 8px; font-size: var(--font-size-xs); }
+@media (prefers-reduced-motion: reduce) { .period-trigger > .period-caret { transition: none; } }
+/* phones: the chip on its own line, full width, the short name; the days on the line under it */
+@media (max-width: 576px) {
+  .period-row .period-chip { flex: 1 1 100%; height: 40px; }
+  .period-step { width: 44px; }
+  .period-picker { flex: 1; }
+  .period-trigger { flex: 1; min-width: 0; }
+  .period-label-long { display: none; }
+  .period-label-short { display: inline; }
+  .period-pop, .period-pop.is-list { left: 0; right: 0; width: auto; max-width: none; }
+  .period-cell { min-height: 40px; }
+  .period-row .period-scale { flex: 1 1 100%; }
+  .period-row .period-switches { margin-left: 0; }
+}

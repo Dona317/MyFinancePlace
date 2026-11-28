@@ -1208,7 +1208,106 @@ document.addEventListener("DOMContentLoaded", () => {
   initScrollReveal();
   initPageHead();
   initActionMenus();
+  initPeriodPicker();
 });
+
+// UI-67: the period chip. The panel closes on a click outside or Escape (the focus back on its centre) and opens on the
+// side where it fits; the year arrows inside it change the grid only, no reload; ←/→ on the chip go to the period
+// before or after (its ‹ › links); ←/→, Home and End move between the segments of a scale. Every choice stays a link.
+function initPeriodPicker() {
+  const chips = document.querySelectorAll("[data-period-chip]");
+  const scales = document.querySelectorAll("[data-period-scale]");
+  if (!chips.length && !scales.length) return;
+  const opened = () => document.querySelectorAll("details.period-picker[open]");
+  document.addEventListener("click", event => opened().forEach(picker => { if (!picker.contains(event.target)) picker.open = false; }));
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    opened().forEach(picker => { picker.open = false; picker.querySelector("summary").focus(); });
+  });
+  // a page shown again from the browser's history: not loading any more
+  window.addEventListener("pageshow", () => chips.forEach(chip => chip.classList.remove("is-loading")));
+  const plainClick = event => !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button);
+  chips.forEach(chip => {
+    const picker = chip.querySelector("details.period-picker");
+    chip.addEventListener("click", event => {
+      if (event.target.closest("a[href]") && plainClick(event)) chip.classList.add("is-loading");
+    });
+    chip.addEventListener("keydown", event => {
+      if ((picker && picker.open) || event.altKey || event.ctrlKey || event.metaKey) return;
+      const rel = { ArrowLeft: "prev", ArrowRight: "next" }[event.key];
+      const step = rel && chip.querySelector(`a[data-period-step="${rel}"]`);
+      if (!step) return;
+      event.preventDefault();
+      chip.classList.add("is-loading");
+      window.location.href = step.href;
+    });
+    if (!picker) return;
+    const pop = picker.querySelector(".period-pop");
+    picker.addEventListener("toggle", () => {
+      if (!picker.open) return;
+      pop.classList.remove("is-right");
+      if (pop.getBoundingClientRect().right > document.documentElement.clientWidth - 8) pop.classList.add("is-right");
+      const first = pop.querySelector('[aria-current="true"]') || pop.querySelector("a[href], button:not(:disabled)");
+      if (!first) return;
+      first.focus({ preventScroll: true });
+      // a long list (the months of Budget): the choice in view
+      const list = first.closest(".period-list");
+      if (list) list.scrollTop = first.offsetTop - list.offsetTop - list.clientHeight / 2;
+    });
+    const grid = chip.querySelector("[data-period-grid]");
+    if (grid) chip.querySelectorAll("[data-year-step]").forEach(button => button.addEventListener("click", () =>
+      paintPeriodYear(chip, grid, Number(grid.dataset.year) + Number(button.dataset.yearStep))));
+  });
+  scales.forEach(track => track.addEventListener("keydown", event => {
+    const segments = [...track.querySelectorAll(".period-seg")];
+    const at = segments.indexOf(document.activeElement);
+    if (at < 0) return;
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: segments.length - 1 }[event.key];
+    if (to === undefined || to < 0 || to >= segments.length) return;
+    event.preventDefault();
+    segments.forEach((segment, index) => { segment.tabIndex = index === to ? 0 : -1; });
+    segments[to].focus();
+  }));
+}
+
+// The months, quarters, halves and whole year of `year` in the panel's grid: their links and their marks (the choice,
+// the cells that hold it, today, the months still to come) — what the server draws for the year of the period
+function paintPeriodYear(chip, grid, wanted) {
+  const low = Number(grid.dataset.low), high = Number(grid.dataset.high);
+  const year = Math.min(Math.max(wanted, low), high);
+  const old = Number(grid.dataset.year);
+  if (year === old) return;
+  grid.dataset.year = String(year);
+  chip.querySelector(".period-year-num").textContent = String(year);
+  chip.querySelectorAll("[data-year-step]").forEach(button => {
+    button.disabled = Number(button.dataset.yearStep) < 0 ? year <= low : year >= high;
+  });
+  const months = part => {
+    if (part === "year") return [1, 12];
+    if (part[0] === "M") return [Number(part.slice(1)), Number(part.slice(1))];
+    if (part[0] === "Q") return [(Number(part[1]) - 1) * 3 + 1, Number(part[1]) * 3];
+    return part === "H1" ? [1, 6] : [7, 12];
+  };
+  const chosen = Number(grid.dataset.sel) === year ? grid.dataset.selPart : null;
+  const [from, to] = chosen ? months(chosen) : [0, -1];
+  const [todayYear, todayMonth] = grid.dataset.today.split("-").map(Number);
+  const base = grid.dataset.base;
+  const two = n => String(n % 100).padStart(2, "0");
+  grid.querySelectorAll(".period-cell").forEach(cell => {
+    const part = cell.dataset.part;
+    cell.href = `${base}${base.includes("?") ? "&" : "?"}${new URLSearchParams({ year, year_to: year, part })}`;
+    cell.title = cell.title.replace(String(old), String(year)).replace(new RegExp(`([QH])${two(old)}\\b`), `$1${two(year)}`);
+    if (part === "year") cell.textContent = cell.textContent.replace(String(old), String(year));
+    const [first, last] = months(part);
+    const current = part === chosen;
+    cell.classList.toggle("is-current", current);
+    if (current) cell.setAttribute("aria-current", "true"); else cell.removeAttribute("aria-current");
+    cell.classList.toggle("is-holds", !current && to >= from && first <= from && to <= last);
+    const month = part[0] === "M";
+    cell.classList.toggle("is-today", month && year === todayYear && first === todayMonth);
+    cell.classList.toggle("is-future", month && (year > todayYear || (year === todayYear && first > todayMonth)));
+  });
+}
 
 // The small menus among the page's actions (Calendario, Righe e colonne): a click outside or Escape closes them
 function initActionMenus() {
