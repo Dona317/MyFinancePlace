@@ -1059,13 +1059,11 @@ tfoot td {
   /* the New transaction button keeps only its + */
   html.sidebar-mini .nav-new { padding-left: 0; padding-right: 0; gap: 0; }
   html.sidebar-mini .nav-new .nav-label { display: none; }
-  /* sections become thin separators and keep the state of the wide menu: a closed one shows no icons, only its
-     chevron in the middle of the line, and a click opens it (28 Nov 2026) */
-  html.sidebar-mini .nav-section-title { height: 13px; padding-top: 6px; padding-bottom: 6px; border-top-color: var(--clr-sidebar-border);
-    justify-content: center; }
-  html.sidebar-mini .nav-section-title .nav-label { display: none; }
-  html.sidebar-mini .nav-section.collapsed .nav-section-title { height: 22px; }
-  html.sidebar-mini .nav-section.collapsed .nav-chevron { opacity: 1; }
+  /* UI-66: open sections become thin separators; a closed one is not drawn at all, as in the wide menu it shows
+     nothing but its title — the narrow menu stays slim (opened again from the wide menu) */
+  html.sidebar-mini .nav-section-title { pointer-events: none; height: 13px; padding-top: 6px; padding-bottom: 6px;
+    border-top-color: var(--clr-sidebar-border); }
+  html.sidebar-mini .nav-section.collapsed { display: none; }
 }
 
 /* ── The ☰ button in the topbar: only on phones and tablets, where the sidebar is hidden ── */
