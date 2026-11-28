@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 17:20+0100\n"
+"POT-Creation-Date: 2026-11-28 20:39+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -11485,14 +11485,14 @@ msgid "Periodo condiviso"
 msgstr "Shared period"
 
 msgid ""
-"Periodo condiviso: vale anche per Dashboard, Entrate, Uscite, "
-"Transazioni, Report e Budget"
+"Periodo condiviso: vale anche per Dashboard, Transazioni, Entrate, "
+"Uscite, Flussi, Report e Budget"
 msgstr ""
-"Shared period: it also holds for Dashboard, Income, Expenses, "
-"Transactions, Report and Budget"
+"Shared period: it also applies to Dashboard, Transactions, Income, "
+"Expenses, Flows, Report and Budget"
 
-msgid "Periodo e modifica"
-msgstr "Period and edit"
+msgid "Periodo della pagina"
+msgstr "Period of the page"
 
 #, python-format
 msgid "Periodo: %(label)s"
@@ -11635,6 +11635,9 @@ msgstr "Policies, premiums and due dates"
 
 msgid "Porta i movimenti: collega la banca o carica un estratto conto"
 msgstr "Bring in the movements: connect the bank or upload a statement"
+
+msgid "Porta le scadenze in un calendario"
+msgstr "Take the deadlines to a calendar"
 
 msgid "Portafogli"
 msgstr "Portfolios"
@@ -13052,6 +13055,9 @@ msgstr "Row %(line)s: amount missing or not valid"
 
 msgid "Righe"
 msgstr "Rows"
+
+msgid "Righe e colonne"
+msgstr "Rows and columns"
 
 #, python-format
 msgid "Righe non lette: %(lines)s"
@@ -16708,6 +16714,9 @@ msgstr "worked out from the plan"
 msgid "cambi"
 msgstr "rates"
 
+msgid "cambiato dal link"
+msgstr "changed by the link"
+
 #, python-format
 msgid "caricato il %(date)s"
 msgstr "uploaded on %(date)s"
@@ -16821,6 +16830,10 @@ msgstr "to do"
 
 msgid "da incassare"
 msgstr "to collect"
+
+#, python-format
+msgid "da oggi al %(day)s"
+msgstr "from today to %(day)s"
 
 msgid "da rinnovare"
 msgstr "to renew"

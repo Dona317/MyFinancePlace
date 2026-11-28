@@ -10,8 +10,9 @@
 
 {% macro pct(value) -%}{{ ((value|number(2)) ~ ' %') if value is not none else '—' }}{%- endmacro %}
 
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% include "portfolio/_nav.html" %}
 
 <div class="kpi-grid mb-24">
   {{ kpi('briefcase', _('Valore'), value=o.value|money, cls='kpi-primary', sub=_('ai prezzi più recenti')) }}

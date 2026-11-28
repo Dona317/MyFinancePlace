@@ -79,12 +79,14 @@ Distanza standard tra riquadri: 16px; padding dei riquadri: 16–20px; distanza 
 ### 6.1 Struttura della pagina
 - **Menu laterale** a sinistra: icone + nomi o solo icone (pulsante a pannello in alto, scelta ricordata); su
   telefono è nascosto e si apre con ☰ dalla barra in alto.
-- **Barra in alto** (60px): a sinistra **sempre** titolo della pagina + percorso (Home / …); a destra le azioni,
-  ancorate a destra e sempre nello stesso ordine, che dà il CSS (`.topbar-actions > …` con `order`):
-  Periodo → Viste/Scenari/Orizzonte → Confronta → altre azioni (PDF, CSV, Nuovo…) → Modifica → Gestisci.
-  I template usano le classi giuste e non si occupano dell'ordine. **(da fare)** Transazioni oggi non mostra il titolo.
+- **Barra in alto** (60px): a sinistra ☰ (su telefono), ←, titolo della pagina e percorso (Home / …); **a destra
+  niente, su ogni pagina** (UI-57). Le azioni della pagina stanno a destra della riga delle schede (`.page-actions`,
+  blocco `topbar_actions`), sempre nello stesso ordine dato dal CSS: filtri → servizio ed export → link → Modifica →
+  Gestisci → l'unico arancio (UI-59); se non ci stanno restano solo le icone.
 - **Periodo**: un solo selettore in tutta l'app, il riquadro di `partials/period_box.html` (`period_box`,
-  `choice_box`, `year_box`). Una pagina che ha bisogno di meno usa lo stesso riquadro con meno controlli.
+  `choice_box`, `year_box`), nella **riga del periodo** subito sotto le schede (blocco `period_row`), solo dove il
+  periodo cambia quello che si vede (UI-58). Accanto, le date per esteso e al più un gruppo di interruttori
+  (`period_switches`, `.pill-switch`). Ordine di ogni pagina: barra → schede con azioni → periodo → numeri → contenuto (UI-60).
 - **Schede** sotto la barra: sempre **sottolineate** (`partials/tabs.html`, `tab_bar`). Le pillole sono solo per
   filtri e interruttori. **Al massimo 7 schede** per pagina: le altre in una scheda «Altro» o in sottosezioni (UI-14)
   **(da fare: il Portafoglio ne ha 13)**.
@@ -301,6 +303,8 @@ Nessuna (le A1–A5 del 18 nov sono diventate UI-12…UI-16). Una domanda nuova 
 | UI-63 | 28 nov 2026 | **Dashboard** (aggiorna UI-56): riga del periodo in Panoramica, Questo mese, Nel tempo e Patrimonio, non in Futuro e Investimenti; «Confronta» solo in Panoramica; cambiare il periodo resta sulla vista |
 | UI-64 | 28 nov 2026 | **Un solo interruttore a pillola** `.pill-switch` (ex `.preset-btn`) per Confronta, Confronta con l'anno prima, scenari e intervalli dei riquadri; acceso in **arancio chiaro** (`--clr-primary-light`, testo arancio: scelta dell'utente), mai `btn-primary` per uno stato |
 | UI-65 | 28 nov 2026 | **Piccoli tagli**: via il link «Pensione e FIRE» da Previsioni; le azioni del calendario in un menu «Calendario ▾»; il «Gestisci» di Transazioni diventa «Righe e colonne» nel riquadro dell'elenco; Transazioni › Investimenti segue il periodo condiviso, Portafoglio › Ordini tiene Dal–Al nel riquadro |
+| UI-66 | 28 nov 2026 | **Menu laterale ridotto come quello largo**: una sezione chiusa resta chiusa anche a sole icone (una linea sottile con la freccetta, un clic la apre); la lente della ricerca sta nel suo riquadro |
+| UI-67 | 28 nov 2026 | **Il chip del periodo** (scelta dell'utente, da realizzare; aggiorna UI-58): al posto delle tre tendine una capsula «‹ ▦ 2026 ▾ ›» — le frecce spostano il periodo di una sua unità con un clic, il centro apre un pannello con 5 scelte rapide del calendario (non preset), l'anno con le frecce, i mesi in righe di trimestre, i semestri, «Più anni». Nomi brevi di oggi («4Q26», «2H26»). Gli orizzonti da oggi (Promemoria, Ricorrenti, Previsioni, Crescita) usano una scala a segmenti, 1 clic. «in corso» è un'etichetta grigia; ∞ grigio dopo le date. Dettagli in [PERIODO_NELLA_PAGINA.md](../piano/PERIODO_NELLA_PAGINA.md) |
 
 ## 16. Fotografia di partenza (18 nov 2026)
 Da dove si parte, per misurare i progressi della pulizia:

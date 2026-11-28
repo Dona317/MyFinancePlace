@@ -7,8 +7,9 @@
 {% block page_title %}{{ _('Ordini teorici') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('portfolio.index') }}">{{ _('Portafoglio') }}</a></li><li>{{ _('Ordini teorici') }}</li>{% endblock %}
 
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% include "portfolio/_nav.html" %}
 
 {% if not batches %}
 <div class="card">{{ empty_state(_('Dal ribilanciamento o dalla rata di un PAC scegli «Salva come ordini teorici»: restano qui, come stima, finché non li confermi eseguiti.'), 'bi-hourglass-split', _('Nessun ordine teorico')) }}</div>

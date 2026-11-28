@@ -11,8 +11,10 @@
 {% endfor %}
 {%- endmacro %}
 
+{% set nav_active = 'highlights' %}
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% set nav_active = 'highlights' %}{% include "portfolio/_nav.html" %}
 {% if not data.heaviest.count %}
 {{ empty_state(_('Nessun investimento: aggiungi i titoli in Posizioni.'), icon='bi-briefcase') }}
 {% else %}

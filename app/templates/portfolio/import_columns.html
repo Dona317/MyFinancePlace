@@ -3,8 +3,10 @@
 {% block page_title %}{{ _('Colonne del file del broker') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('portfolio.index') }}">{{ _('Portafoglio') }}</a></li><li><a href="{{ url_for('portfolio.broker_upload') }}">{{ _('Importa dal broker') }}</a></li><li>{{ _('Colonne') }}</li>{% endblock %}
 
+{% set nav_active = 'import' %}
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% set nav_active = 'import' %}{% include "portfolio/_nav.html" %}
 <div class="page-form">
   {% if problem %}<div class="alert alert-warning mb-16"><i class="bi bi-exclamation-triangle"></i> {{ problem }}</div>{% endif %}
   <form method="POST" action="{{ url_for('portfolio.broker_columns') }}" id="broker-columns-form">

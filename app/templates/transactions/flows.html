@@ -7,13 +7,15 @@
 {% block page_title %}{{ _('Transazioni') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('transactions.index') }}">{{ _('Transazioni') }}</a></li><li>{{ _('Flussi') }}</li>{% endblock %}
 
-{% block topbar_actions %}
+{% block page_tabs %}{{ transactions_tabs('flows') }}{% endblock %}
+
+{# UI-58: the shared period (F101) — the graph is of it #}
+{% block period_row %}
   {% set pv = period_view() %}
   {{ period_box(pv.period, pv.years, pv.choices, keep=period_keep) }}
 {% endblock %}
 
 {% block content %}
-{{ transactions_tabs('flows') }}
 
 {# F105: the money of the period between the accounts — a node per account, «Esterno» for the world outside; the
    bigger the amount, the (a little) thicker and longer the arrow; a node or an arrow opens its movements #}

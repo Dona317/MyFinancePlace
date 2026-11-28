@@ -1,5 +1,6 @@
 {% from "partials/tabs.html" import tab_bar %}
-{# The Fisco tabs; expects `tab`, `year`. The year is in the top bar of each page (UI-52). #}
+{# The Fisco tabs; expects `tab`, `year`. Drawn in the page_tabs block; the year is in the period row of each
+   page (UI-58), the note under it in the content (tax/_note.html). #}
 <div class="page-tabs">
   {{ tab_bar([('730', url_for('tax.deductions', year=year), _('730: spese detraibili')),
                ('investments', url_for('tax.investments', year=year), _('Plusvalenze')),
@@ -7,4 +8,3 @@
                ('limits', url_for('tax.limits', year=year), _('Tetti di versamento')),
                ('gigs', url_for('tax.gigs_page', year=year), _('Lavori occasionali'))], tab, _('Sezioni del fisco')) }}
 </div>
-<p class="text-xs text-muted mb-16"><i class="bi bi-info-circle"></i> {{ _("Stime per pianificare, con le regole dell'anno scelto: la dichiarazione la verifica il CAF o il commercialista.") }}</p>

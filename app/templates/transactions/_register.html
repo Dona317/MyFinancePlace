@@ -53,6 +53,21 @@
       <div class="card-header-sub">{{ _('%(count)s transazioni trovate', count=total) }}{% if pages > 1 %} · {{ _('pagina %(page)s di %(pages)s', page=page, pages=pages) }}{% endif %}</div>
     </div>
     <div class="tx-head-actions">
+      {# F101/UI-65: rows per page and the columns shown (the user's), in the register's own card #}
+      <details class="tx-manage">
+        <summary class="btn btn-ghost btn-sm" title="{{ _('Righe per pagina e colonne del registro') }}"><i class="bi bi-sliders"></i> {{ _('Righe e colonne') }}</summary>
+        <form method="POST" action="{{ url_for('transactions.save_prefs') }}" class="tx-manage-pop">
+          <input type="hidden" name="next" value="{{ request.full_path }}" />
+          <label class="tx-field"><span>{{ _('Righe per pagina') }}</span>
+            <select name="page_size" class="form-select form-select-sm">
+              {% for n in (25, 50, 100, 200) %}<option value="{{ n }}" {{ 'selected' if n == register_prefs.page_size }}>{{ n }}</option>{% endfor %}
+            </select></label>
+          <span class="tx-field"><span>{{ _('Colonne') }}</span></span>
+          <label class="d-flex align-center gap-8 text-sm"><input type="checkbox" class="check" name="show_col" value="category" {{ 'checked' if 'category' not in register_prefs.hide }} /> {{ _('Categoria') }}</label>
+          <label class="d-flex align-center gap-8 text-sm"><input type="checkbox" class="check" name="show_col" value="tags" {{ 'checked' if 'tags' not in register_prefs.hide }} /> {{ _('Tag') }}</label>
+          <button type="submit" class="btn btn-primary btn-sm mt-8"><i class="bi bi-check2"></i> {{ _('Salva') }}</button>
+        </form>
+      </details>
       {% if transactions %}
       <a href="{{ url_for('transactions.review_page', **request.args.to_dict()) }}" class="btn btn-ghost btn-sm"
          title="{{ _('Legge le transazioni di questa ricerca e segnala i probabili errori: entrate e uscite scambiate, investimenti come spese, prelievi, categorie') }}">

@@ -3,6 +3,7 @@ Portfolios and securities accounts (F42): the page that lists them (rename, the 
 archive), a securities account's form and its own page, with its positions and its liquidity; the order register
 (F46); the fee calculator.
 """
+from datetime import timedelta
 from decimal import Decimal
 
 from flask import flash, redirect, render_template, request, url_for
@@ -13,7 +14,7 @@ from app.models.securities import Portfolio, SecuritiesAccount
 from app.models.wealth import Holding
 from app.routes.helpers import export_file, form_decimal, form_text
 from app.routes.portfolio import portfolio_bp
-from app.services import accounts, fee_calculator, order_register, portfolio_ops, portfolio_overview, securities, wealth
+from app.services import accounts, fee_calculator, order_register, portfolio_ops, portfolio_overview, securities, shared_period, wealth
 from app.services.parsing import to_date
 
 
@@ -158,13 +159,21 @@ def orders_page():
     return orders_response("portfolio/orders.html", nav_active="orders")
 
 
-def orders_response(template: str, **extra):
-    """The order register drawn in `template` (Holdings → Ordini, Transazioni → Investimenti), or its file."""
+def orders_response(template: str, shared: bool = False, **extra):
+    """The order register drawn in `template` (Holdings → Ordini, Transazioni → Investimenti), or its file. `shared`
+    (Transazioni → Investimenti, UI-65): the days are those of the shared period, chosen in the period row, not two
+    date filters of the block."""
     args = request.args
+    start, end = to_date(args.get("start")), to_date(args.get("end"))
+    if shared:
+        first, after = shared_period.current().bounds()
+        start, end = first, after - timedelta(days=1)
+        extra = {**extra, "shared_dates": True,
+                 "period_keep": {k: v for k, v in args.items() if k not in shared_period.ADDRESS_KEYS}}
     filters = order_register.Filters(
         portfolio_id=args.get("portfolio", type=int), securities_account_id=args.get("dossier", type=int),
         holding_id=args.get("holding", type=int), kind=args.get("kind") if args.get("kind") in portfolio_ops.KINDS else None,
-        start=to_date(args.get("start")), end=to_date(args.get("end")))
+        start=start, end=end)
     found = order_register.register(filters)
     names = {"portfolios": {p.id: p.name for p in securities.portfolios(active_only=False)},
              "dossiers": {d.id: d.name for d in securities.accounts(active_only=False)}}

@@ -407,3 +407,143 @@ Sul telefono la barra in alto non va più a capo. Le schede scorrono di lato. Le
 sotto la linea delle schede, a destra: solo icone (il nome nel title e in aria-label), tranne l'arancio, che
 tiene il nome. La riga del periodo va su due righe: il riquadro a tutta larghezza, poi date e interruttori.
 ```
+
+## Il chip del periodo (redesign scelto il 28 nov 2026, da realizzare)
+
+Scelte dell'utente: chip con pannello; scala a segmenti per gli orizzonti da oggi; nomi brevi di oggi («4Q26», «2H26»).
+
+### Idea
+
+La riga resta dov'è: sotto le schede, solo dove il periodo conta, e scorre con la pagina. Le tre tendine diventano un solo chip a capsula con ‹ e › attaccati, che spostano il periodo di una sua unità con un clic (mese, trimestre, semestre, anno, oppure l'intervallo intero di anni). Il centro del chip apre un pannello calmo: cinque scelte rapide del calendario (non sono preset), poi l'anno con le sue frecce, che non ricaricano niente, poi una griglia compatta in cui ogni riga è un trimestre («T1 │ gen feb mar») e sotto «1° sem · 2° sem · Tutto il 2026». In fondo, chiuso, «Più anni». La parola PERIODO, la (i) e l'arancio della ∞ escono dalla riga. Gli orizzonti da oggi (Promemoria, Ricorrenti, Previsioni, Crescita) usano invece una scala a segmenti, così si cambiano con 1 clic.
+
+### Anatomia
+
+Riga .period-row: è quella di oggi (flex, a capo, gap var(--space-2) var(--space-3)); min-height passa da 40 a 44 px. Da sinistra a destra:
+
+1. CHIP .period-chip (div role=group, aria-label «Periodo della pagina»). Alto 36 px, radius 999px, fondo --clr-bg-card, bordo 1px --clr-border, ombra --shadow-sm.
+  a) ‹ .period-step: un <a href> calcolato dal server, 34×36 px, bi-chevron-left 14 px in --clr-text-muted. Al passaggio del mouse fondo --clr-bg-input e icona --clr-text-primary. aria-label e title dicono la meta: «Periodo precedente: Ottobre 2026». Spento (aria-disabled, opacità .35, niente href) al primo anno di years() e con «Ultimi 12 mesi»; il title spiega perché («Gli ultimi 12 mesi arrivano sempre a oggi»).
+  b) Separatore 1×20 px in --clr-border-light.
+  c) CENTRO .period-trigger: il <summary> di <details class=period-picker>, con aria-haspopup=dialog. Padding 0 14px. Icona bi-calendar3 15 px --clr-text-muted, poi l'etichetta in --font-size-sm, peso 600, --clr-text-primary, cifre tabellari, poi bi-chevron-down 11 px --clr-text-muted, che ruota di 180° quando il pannello è aperto. min-width 11.5em e testo centrato, così › resta fermo e si può cliccare più volte nello stesso punto. Le etichette vengono dalla nuova Period.title(): «Novembre 2026», «4° trimestre 2026», «2° semestre 2026», «2026», «2024 – 2026», «Ultimi 12 mesi». label() resta per lo stato «cambiato».
+  d) Separatore e ›, speculari ad a) e b). › si spegne oltre l'anno prossimo, l'ultimo di years().
+  Stati del chip: passaggio del mouse sul centro → bordo --clr-primary. Aperto → bordo --clr-primary e alone 0 0 0 3px var(--clr-primary-light). Fuoco da tastiera → contorno 2px --clr-primary staccato di 2px su ciascun pezzo. Cambiato da un link (UI-61, invariato) → bordo --clr-primary e «Periodo: … · cambiato dal link» per 6 s. In caricamento (dopo un clic, fino alla nuova pagina) → opacità .6 e cursor progress, così un secondo clic non sembra perso.
+2. DATE .period-range: invariate (12 px, --clr-text-secondary, cifre tabellari, nowrap), «1–30 nov 2026». Il «· in corso» diventa un'etichetta .period-tag: 11 px, fondo --clr-neutral-bg, testo --clr-neutral, radius 999px, padding 1px 7px. È neutra: niente verde, che nell'app vuol dire contanti o positivo, e niente arancio. Il Budget aggiunge «· giorno 28 di 30».
+3. ∞ .period-shared: 13 px, passa da --clr-primary a --clr-text-muted, role=img, con il title completo di oggi. Compare solo nei periodi condivisi.
+4. TORNA A OGGI .period-today: link di testo, 12 px, --clr-text-secondary, sottolineato al passaggio del mouse: «↺ Torna a novembre» o «↺ Torna al 2026». C'è solo quando il periodo non contiene oggi e porta al periodo della stessa unità che contiene oggi.
+5. INTERRUTTORI: margin-left:auto, period_switches/.pill-switch invariati (Confronta, Confronta con il 2025, Prudente · Base · Ottimista), alti 32 px per allinearsi al chip.
+
+PANNELLO .period-pop: un <form method=GET> con i keep, year e year_to nascosti. Sta 6 px sotto il chip, allineato al suo bordo sinistro (a destra se non c'è spazio). Largo 320 px, padding 16 px, fondo --clr-bg-card, bordo --clr-border, radius --border-radius, ombra --shadow-lg, z-index 60 come .tx-manage-pop. Dall'alto:
+  - Scelte rapide: link .pill-switch da 28 px che vanno a capo: Questo mese · Mese scorso · Quest'anno · Anno scorso · Ultimi 12 mesi. Quella uguale al periodo attuale è is-active.
+  - Linea 1px --clr-border-light.
+  - Testata «‹ 2026 ›»: 15 px peso 600, frecce ghost da 28 px; cambiano solo l'anno nascosto e le marcature della griglia.
+  - Griglia .period-grid (role=grid): 4 righe, una per trimestre. Ogni riga ha l'intestazione «T1» a sinistra (44 px, 12 px peso 600, un <button name=part value=Q1>, con «gen–mar» nel title) e 3 celle mese «gen feb mar» (36 px, 13 px, --clr-text-secondary, radius --border-radius-sm). Sotto, una riga di 3 celle «1° sem · 2° sem · Tutto il 2026».
+  - Stati delle celle: passaggio del mouse → bordo --clr-primary. Scelta → fondo --clr-primary-light, testo --clr-primary, peso 600, aria-current. Celle che contengono la scelta (T4, 2° sem e Tutto il 2026 quando è scelto novembre) → --clr-text-primary in peso 600, senza fondo. Mese di oggi → un punto da 4 px --clr-text-muted sotto. Mesi futuri → --clr-text-muted, ma si possono scegliere.
+  - «▸ Più anni»: un <details> da 13 px; dentro «Dal ‹ 2024 › Al ‹ 2026 ›» e «Mostra 2024 – 2026» in btn-sm secondario, non arancio pieno.
+  - Piede: 12 px --clr-text-muted, «∞ Vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget». Prende il posto della (i).
+
+SCALA .period-scale (solo per gli orizzonti da oggi e le durate all'indietro). «Prossimi» o «Ultimi» in 12 px --clr-text-muted, poi un binario alto 32 px (radius 999px, fondo --clr-bg-input, bordo --clr-border, padding 2px) con segmenti <a> da 28 px in 13 px --clr-text-secondary. Il segmento acceso ha fondo --clr-primary-light e testo --clr-primary, come .pill-switch.is-active (UI-64). role=radiogroup, ←/→ fra i segmenti.
+
+### Interazione
+
+Ogni controllo che ricarica è un link GET (‹, ›, scelte rapide, segmenti, «Torna a…») o un pulsante del form del pannello (celle, T1…T4, semestri, «Tutto il», «Mostra»), con keep (view, tab, kind) più year, year_to e part. Ogni clic carica una volta la stessa pagina e la stessa scheda, e il periodo condiviso si salva come oggi (_share). Senza JS funziona tutto tranne le frecce dell'anno nel pannello.
+
+- Periodo precedente o successivo: 1 clic su ‹ o ›, con Period.shift(±1) tramite shift_month, che passa anche l'anno (dic 2026 › gen 2027, T4 › T1). Un intervallo di anni scorre intero (2024–2026 → 2025–2027). Tastiera: ←/→ con il fuoco sul chip.
+- Cambiare anno tenendo la parte: con un anno intero bastano ‹ › (1 clic). Altrimenti PagSu/PagGiù sul chip (T2 2026 → T2 2025, 1 tasto), oppure centro → ‹ › della testata (senza ricaricare) → cella: 3 clic, 1 ricarica. «Quest'anno» e «Anno scorso»: 2 clic.
+- Cambiare mese: centro → mese: 2 clic, 1 ricarica. Il pannello si apre sull'anno del periodo.
+- Trimestre o semestre: centro → «T3» o «2° sem»: 2 clic.
+- Questo mese, ultimi 12 mesi: 2 clic dal pannello. Da un periodo lontano, 1 clic su «↺ Torna a novembre» (stessa unità di oggi).
+- Più anni: centro → «Più anni» → frecce Dal e Al (senza ricaricare) → «Mostra». Se Dal è dopo Al si scambiano da soli, come fa già clean().
+- Chiusura: Esc, un clic fuori o la scelta stessa; il fuoco torna sul centro. Nella griglia c'è il roving tabindex (frecce, Home/End, PagSu/PagGiù per l'anno, Invio per scegliere). Sul centro, Invio, Spazio e Alt+↓ aprono il pannello. Tasto globale «p» fuori dai campi: porta in vista la riga e apre il pannello. Niente [ ] (sulla tastiera italiana vogliono AltGr). Il tasto «n» oggi esiste solo nel registro di Transazioni (_register_js.html:222), non in tutta l'app.
+- Pagine a scelta unica: sulle sequenze nel tempo, ‹ › vanno all'opzione vicina nell'elenco; sulle scale, 1 clic su un segmento (e Previsioni la ricorda come oggi, remember=1).
+- Cosa si ricarica: solo la scelta finale. Facoltativo: un prefetch di ‹ e › al passaggio del mouse (<link rel=prefetch>), così il passo sembra immediato.
+
+### Pagine con una sola scelta
+
+Regola unica in choice_box(kind='auto'). Opzioni che sono una serie nel tempo (anni, mesi, fine mese, Bollette): il chip con ‹ ›. Durate da oggi o all'indietro (al massimo 6): la scala a segmenti. Un'opzione sola: il valore scritto (.period-only, come oggi). Niente più tendine native.
+
+- FISCO (le sue schede tramite year_select.html), REPORT (Riepilogo, Ritmo, Bilancio dell'anno), RENDITE, LAVORETTI, CONTO ECONOMICO, FLUSSO DI CASSA (year_box): «( ‹ │ ▦ 2026 ▾ │ › )  1 gen – 31 dic 2026 {in corso}». Il pannello è stretto (240 px): in cima «Quest'anno» e «Anno scorso», poi gli anni offerti in 3 colonne, quello scelto in arancio chiaro e quello di oggi con il punto. In Report, ∞ dopo le date. La nota «Stime…» di Fisco resta sotto, come avviso. Lavoretti con un anno solo: «2026» scritto, senza frecce.
+- BUDGET (mese condiviso): «( ‹ │ ▦ Novembre 2026 ▾ │ › )  1–30 nov 2026 · giorno 28 di 30 {in corso} ∞». Nel pannello: «Questo mese · Mese scorso», la testata «‹ 2026 ›» e la griglia dei mesi senza T1…T4 né semestri; i mesi fuori da month_choices sono spenti. ‹ › spostano di un mese e cambiano anche il periodo condiviso (part=Mxx). Su un mese passato compare «↺ Torna a novembre».
+- PROMEMORIA, RICORRENTI, PREVISIONI (orizzonte da oggi): «Prossimi ( 30 g │[60 g]│ 3 mesi │ 6 mesi │ 1 anno )  da oggi al 27 gen 2027», senza ‹ ›, perché un orizzonte non ha un prima e un dopo. Si cambia con 1 clic. In Previsioni ci sono le sue durate e gli scenari a destra.
+- CRESCITA: «Ultimi ( 3 │ 6 │[12]│ 24 │ 36 │ 60 mesi )», con le opzioni che ha oggi.
+- STATO PATRIMONIALE (data): «( ‹ │ ▦ Al 31 ott 2026 ▾ │ › )», senza date accanto. ‹ › vanno alla fine del mese prima o dopo, e l'ultimo passo di › è «Ad oggi». Nel pannello: «Oggi · Fine mese scorso · Fine anno scorso», poi «‹ 2026 ›» e i 12 mesi sotto il titolo «Fine mese». «Confronta con il 2025» resta a destra.
+- BOLLETTE: il chip con ‹ ›, che scorrono «Ultimi 12 mesi → Anno 2025 → Anno 2024»; con un'opzione sola, il valore scritto.
+- SALDO DI UN CONTO (testata del riquadro, UI-62): la scala piccola .period-scale.is-small, alta 26 px, «3 · 6 · 12 · 24 mesi», senza pannello, così l'overflow della testata non la taglia.
+
+### Telefono
+
+576 px e meno (375 px, margine di 16 px, niente scorrimento laterale):
+- Riga 1: il chip a sinistra, flessibile, alto 40 px, con ‹ e › da 44×40 px. Il centro usa Period.title(short=True): «Nov 2026», «T4 2026», «S2 2026», «2024–26», «Ult. 12 mesi»; il nome intero resta nell'aria-label. A destra Confronta diventa solo l'icona ⇄ (36 px, il nome nell'aria-label). Gli scenari di Previsioni vanno nella riga 2.
+- Riga 2 (12 px): date, {in corso}, ∞ e «↺ Torna a…». Se non ci stanno, va a capo «Torna a…», mai le date. Le righe sono sempre due, fisse: la pillola non va più a capo dove capita.
+- Il pannello diventa un foglio dal basso: <dialog>, fisso in basso a tutta larghezza, radius 20 px solo in alto, maniglia 36×4 px --clr-border, al massimo l'85vh, padding-bottom env(safe-area-inset-bottom), velo --clr-bg-app al 60 %. z-index 500, sopra .flash-stack (450) e le bolle. La pagina sotto non scorre. Le scelte rapide scorrono di lato su una riga; la griglia a righe-trimestre ha celle da 44 px; sotto c'è «Più anni». Si chiude toccando il velo, trascinando la maniglia o con Esc.
+- Le scale degli orizzonti stanno su una riga (5 segmenti, 343 px), con le etichette corte «30g · 60g · 3m · 6m · 1a» sotto 360 px.
+- Da 577 a 992 px: il chip intero, con date e interruttori accanto se ci stanno, altrimenti sotto. Il pannello resta un pannello, allineato a destra se il chip è vicino al bordo.
+
+### Disegni
+
+```
+Legenda: ( ) capsula · │ separatore · ▦ calendario · ▾/▴ pannello chiuso/aperto · {in corso} etichetta grigia · ∞ condiviso · [x] acceso in arancio chiaro · ━ scheda attiva
+
+1) DASHBOARD › Panoramica, 1440 px (contenuto circa 1150 px)
+ Panoramica   Questo mese   Nel tempo   Patrimonio   Futuro   Investimenti                           [✎ Modifica] [≡ Gestisci]
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ( ‹ │ ▦      2026      ▾ │ › )   1 gen – 31 dic 2026 {in corso} ∞                                              (⇄ Confronta)
+
+   lo stesso su un periodo passato:
+ ( ‹ │ ▦   Marzo 2025   ▾ │ › )   1–31 mar 2025 ∞   ↺ Torna a novembre                                          (⇄ Confronta)
+
+2) BUDGET › Questo mese, 1440 px
+ Questo mese   Categorie   Accantonamenti   Storico                                                          [+ Nuovo budget]
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ( ‹ │ ▦ Novembre 2026  ▾ │ › )   1–30 nov 2026 · giorno 28 di 30 {in corso} ∞
+
+3) PROMEMORIA › Prossimi, 1440 px (orizzonte: scala, niente frecce)
+ Prossimi   Calendario   Le tue scadenze   Eventi                                   [Calendario ▾] [✎ Modifica] [+ Nuovo promemoria]
+ ━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Prossimi ( 30 g │[60 g]│ 3 mesi │ 6 mesi │ 1 anno )   da oggi al 27 gen 2027
+
+4) STATO APERTO (Dashboard, periodo = Novembre 2026)
+ ( ‹ │ ▦ Novembre 2026  ▴ │ › )   1–30 nov 2026 {in corso} ∞                                                 (⇄ Confronta)
+ ┌────────────────────────────────────────┐
+ │ [Questo mese] (Mese scorso) (Quest'anno)│
+ │ (Anno scorso) (Ultimi 12 mesi)         │
+ │ ────────────────────────────────────── │
+ │          ‹       2026       ›          │  ← cambia solo la griglia
+ │  T1 │  gen     feb     mar             │
+ │  T2 │  apr     mag     giu             │
+ │  T3 │  lug     ago     set             │
+ │ *T4*│  ott   [ nov ]   dic             │  ← nov scelto; *T4* = contiene la scelta; • sotto nov = oggi
+ │ ────────────────────────────────────── │
+ │  1° sem   *2° sem*   *Tutto il 2026*   │
+ │ ────────────────────────────────────── │
+ │ ▸ Più anni                             │
+ │ ∞ Vale anche per Dashboard, Transazioni,│
+ │   Entrate, Uscite, Flussi, Report, Budget│
+ └────────────────────────────────────────┘
+
+5) 375 px, Dashboard
+ ( ‹ │ ▦ Nov 2026 ▾ │ › )            (⇄)
+ 1–30 nov 2026 {in corso} ∞
+```
+
+### Lavoro
+
+Circa 1,5 giorni. Gli indirizzi (year, year_to, part) e i nomi delle macro non cambiano, quindi i template che chiamano period_box e year_box restano uguali.
+1) app/services/shared_period.py (circa 80 righe, 0,3 g): Period.unit (month, quarter, half, year, years, last12); Period.shift(n), con shift_month, che fa scorrere intero un intervallo di anni e dà None con LAST_12; Period.contains(today); Period.title(short=False); quick_choices(today), che restituisce 5 coppie (etichetta, Period); neighbors(period, years) e home(period, today). days_text deve dare «in corso» a parte, per esempio range_parts() → (testo, in_corso), perché diventi l'etichetta grigia. part_choices si può togliere: oggi la usano app/web/context.py:88 e app/routes/dashboard.py:274, che passeranno invece un dizionario nav.
+2) Un global Jinja period_url(period, keep), in app/web/context.py.
+3) app/templates/partials/period_box.html, riscritto (circa 150 righe): period_box disegna chip, pannello, date, tag, ∞ e «Torna a…»; choice_box(kind='auto'|'step'|'scale'), con i vicini presi dagli indici dell'elenco; year_box usa il chip. Il commento su dash-year va tolto: nessuno script lo legge. I template con le durate passano kind='scale' (circa 5 righe): deadlines/index.html, subscriptions/index.html, forecast/index.html, accounting/growth.html, accounts/detail.html (is-small).
+4) app/static/css/main.css (circa 130 righe nuove, circa 25 tolte): .period-chip, .period-step, .period-trigger, .period-pop, .period-grid, .period-cell, .period-tag, .period-today, .period-scale (anche .is-small), il foglio sotto 576 px, gli stati is-changed e is-loading. Da togliere: .dash-period-box, .dash-period-title e .dash-period-word (righe 2042-2046, 2274, 2660, 2665, 2677-2678, 3065). .period-shared (riga 2566) passa a --clr-text-muted. theme.css non cambia: nessun colore nuovo.
+5) app/static/js/main.js (circa 90 righe), initPeriodPicker(): Esc e clic fuori, ritorno del fuoco, frecce dell'anno che riscrivono year e le marcature, roving tabindex, ←/→ e PagSu/PagGiù sul chip, il tasto «p», il <dialog> del foglio con lo scorrimento bloccato, lo stato di caricamento e il prefetch facoltativo.
+6) Test (0,3 g): tests/test_dashboard_bar.py e tests/test_register_tools.py cercano dash-period-box e le tendine, vanno adattati; test_period_notice.py va controllato. Test nuovi per shift, title, contains, quick_choices, neighbors e home (fine anno, intervalli, last12, limiti di years()), necessari perché untested_functions dia 0. Gli script in scripts/live non usano le tendine (verificato con grep). Prova a schermo con scripts/demo_server.py a 1440, 992 e 375 px, nei due temi.
+7) Traduzioni (python scripts/translations.py update e compile): «Periodo precedente: %(label)s», «Torna a %(label)s», Più anni, «Mostra %(label)s», Questo mese, Mese scorso, Quest'anno, Anno scorso, i nomi dei trimestri e dei semestri, le forme brevi, Prossimi, Ultimi.
+8) Documenti: in docs/tecnica/DESIGN.md la voce UI-66 «Chip del periodo» (aggiorna UI-58 e precisa UI-64 per la scala), più il §6.1 e la checklist; in docs/piano/PERIODO_NELLA_PAGINA.md le sezioni «La riga del periodo» e «Tastiera».
+
+### Rischi
+
+- Ogni passo ricarica ancora la pagina: chi scorre 6 mesi ricarica 6 volte. Il prefetch al passaggio del mouse e la griglia (2 clic per qualunque mese) lo attenuano, ma un cambio senza ricarica sarebbe un lavoro pagina per pagina.
+- Con «Ultimi 12 mesi» ‹ › sono spenti, perché clean() lo ancora sempre a oggi (shared_period.py:92-94), e questo può sembrare un difetto. Per farli scorrere bisogna estendere il modello (decisione aperta).
+- Le tendine native davano l'accessibilità gratis: il pannello va fatto bene (dialog, grid, roving tabindex, ritorno del fuoco, aria-current) e provato con un lettore di schermo (design:accessibility-review).
+- Le frecce cambiano anche il periodo condiviso: un clic su › nel Budget sposta il mese anche in Dashboard e Transazioni. Succede già oggi, ma un gesto così rapido può sorprendere di più.
+- La larghezza minima del centro (11.5em) va misurata con le etichette più lunghe («4° trimestre 2026», «Al 31 ott 2026», l'inglese «2nd quarter 2026»), altrimenti › si sposta lo stesso.
+- Il pannello dentro <details> può essere tagliato da un contenitore con overflow nascosto: per questo nelle testate dei riquadri si usa la scala piccola senza pannello.
+- Sul telefono il foglio deve stare sopra .flash-stack (z-index 450) e le bolle, bloccare lo scorrimento e rispettare la safe area; va provato anche nel webview dell'app desktop.
+- «Più anni» chiuso costa 2-3 clic in più a chi confronta gli anni: è voluto, perché si usa poco, ma va scritto nel registro.
+- Le cinque scelte rapide del pannello non devono sembrare i preset tolti con UI-56: sono fisse e calcolate su oggi, senza «salva» né nomi.

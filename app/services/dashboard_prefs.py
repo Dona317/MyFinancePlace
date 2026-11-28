@@ -210,6 +210,10 @@ def save_kpis(items) -> list[dict]:
 
 # The views of the page (the tabs on top): «Panoramica» is the page in bands, as arranged in Modifica; the others
 # show their own blocks, in this order and width, whatever is hidden in the overview.
+# UI-63: the views with blocks that follow the shared period show the period row; «Futuro» and «Investimenti» start
+# from today and have none
+PERIOD_VIEWS = ("overview", "month", "time", "wealth")
+
 VIEWS = {
     "overview":    (_l("Panoramica"), "grid-1x2", ()),
     "month":       (_l("Questo mese"), "calendar-month", (("month_totals", 3), ("pace", 2), ("bridge", 1),

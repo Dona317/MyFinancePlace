@@ -13,8 +13,10 @@
 </div>
 {% endmacro %}
 
+{# UI-58: no period here — the assumptions are fields of the form #}
+{% block page_tabs %}{{ forecast_tabs('retirement') }}{% endblock %}
+
 {% block content %}
-{{ forecast_tabs('retirement') }}
 {% if result %}
 <div class="kpi-grid mb-24">
   {{ kpi('shield-check', _('Probabilità di successo'), value=result.success|number(1) ~ ' %',

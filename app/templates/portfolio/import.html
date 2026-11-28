@@ -3,6 +3,10 @@
 {% block page_title %}{{ _('Importa operazioni dal broker') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('portfolio.index') }}">{{ _('Portafoglio') }}</a></li><li>{{ _('Importa dal broker') }}</li>{% endblock %}
 
+{% set nav_active = 'import' %}
+{# not drawn in the pop-up (?embed=1): base.html leaves the page head out there #}
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
 {% if request.values.get('from') == 'add' %}
 {# in the pop-up of the round +: back to the choice, or close #}
@@ -11,7 +15,6 @@
   <button type="button" class="btn btn-ghost btn-icon" data-close-embed title="{{ _('Chiudi') }}" aria-label="{{ _('Chiudi') }}"><i class="bi bi-x-lg"></i></button>
 </div>
 {% endif %}
-{% if request.values.get('embed') != '1' %}{% set nav_active = 'import' %}{% include "portfolio/_nav.html" %}{% endif %}
 <div class="page-form">
   <div class="card">
     <div class="card-header">

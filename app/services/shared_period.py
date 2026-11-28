@@ -68,6 +68,12 @@ class Period:
         first = (int(number) - 1) * 3
         return f"{number}Q{self.year % 100:02d} ({names[first]}–{names[first + 2]})"
 
+    def range_text(self, today: date | None = None) -> str:
+        """The days written out for the period row (UI-58): «1 gen – 31 dic 2026 · in corso», «1–30 nov 2026»."""
+        today = today or date.today()
+        start, end = self.bounds(today)
+        return days_text(start, date.fromordinal(end.toordinal() - 1), today)
+
     def args(self) -> dict:
         """The period as the address carries it."""
         return {"year": self.year, "year_to": self.year_to, "part": self.part}
@@ -172,7 +178,8 @@ def _share(found: Period, today: date) -> Period:
     if found != saved(today):
         save(found)
         if has_request_context() and urlsplit(request.referrer or "").path != request.path:
-            flash(_("Periodo: %(label)s", label=found.label()), "info")
+            # UI-61: shown in the period row as its «changed» state (in the messages when the page has no row)
+            flash(_("Periodo: %(label)s", label=found.label()), "period")
     return found
 
 
@@ -222,3 +229,57 @@ def part_choices(period: Period) -> list[tuple[str, list[tuple[str, str]]]]:
         (_("Trimestri"), [(p, Period(single.year, single.year, p).label()) for p in QUARTERS]),
         (_("Mesi"), [(p, names[int(p[1:]) - 1]) for p in MONTHS]),
     ]
+
+
+# ── The days written out next to a period box (UI-58), for the periods of the pages that keep their own ──────────
+
+def days_text(start: date, last: date, today: date | None = None) -> str:
+    """From one day to another, both included: «1–30 nov 2026», «1 gen – 31 dic 2026», «1 dic 2025 – 30 nov 2026»,
+    with «· in corso» when today falls inside."""
+    today = today or date.today()
+    names = [name.lower() for name in month_labels()]
+    if start.year == last.year and start.month == last.month:
+        text = f"{start.day}–{last.day} {names[last.month - 1]} {last.year}"
+    elif start.year == last.year:
+        text = f"{start.day} {names[start.month - 1]} – {last.day} {names[last.month - 1]} {last.year}"
+    else:
+        text = f"{start.day} {names[start.month - 1]} {start.year} – {last.day} {names[last.month - 1]} {last.year}"
+    return f"{text} · {_('in corso')}" if start <= today <= last else text
+
+
+def year_text(year, today: date | None = None) -> str:
+    """A whole year (Fisco, Report, Panoramica finanziaria, Rendite, Lavoretti)."""
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        return ""
+    return days_text(date(year, 1, 1), date(year, 12, 31), today)
+
+
+def month_text(month, today: date | None = None) -> str:
+    """A month, as a day of it or «2026-11» (Budget)."""
+    if isinstance(month, str):
+        try:
+            month = date(int(month[:4]), int(month[5:7]), 1)
+        except (ValueError, IndexError):
+            return ""
+    first = month.replace(day=1)
+    return days_text(first, _last_day(first.year, first.month), today)
+
+
+def _last_day(year: int, month: int) -> date:
+    return date.fromordinal(date(*shift_month(year, month, 1), 1).toordinal() - 1)
+
+
+def ahead_text(days=None, months=None, today: date | None = None) -> str:
+    """A horizon from today (Promemoria, Ricorrenti, Previsioni): «da oggi al 27 gen 2027»."""
+    today = today or date.today()
+    try:
+        if months is not None:
+            last = _last_day(*shift_month(today.year, today.month, int(months)))
+        else:
+            last = date.fromordinal(today.toordinal() + int(days))
+    except (TypeError, ValueError):
+        return ""
+    names = [name.lower() for name in month_labels()]
+    return _("da oggi al %(day)s", day=f"{last.day} {names[last.month - 1]} {last.year}")

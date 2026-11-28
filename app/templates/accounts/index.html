@@ -12,16 +12,18 @@
   <a href="{{ url_for('accounts.new') }}" class="btn btn-primary btn-sm" data-popup="{{ url_for('accounts.new', embed=1, next=url_for('transactions.embed_done', reload=1)) }}" data-popup-size="wide" title="{{ _('Nuovo conto') }}"><i class="bi bi-plus-lg"></i> {{ _('Nuovo conto') }}</a>
 {% endblock %}
 
-{% block content %}
-{# UI-48: a tab of Transazioni; then, as before (UI-21), «come sto» in one row and its own tabs #}
+{# UI-48: a tab of Transazioni; UI-53: the second row of tabs right under the first, then (UI-21) «come sto» #}
+{% block page_tabs %}
 {{ transactions_tabs('accounts') }}
-{# UI-53: the second row of tabs right under the first, then the figures #}
 <div class="page-tabs">{{ tab_bar([
   ('accounts', url_for('accounts.index'), _('Conti'), 'bank'),
   ('cards', url_for('accounts.index', tab='cards'), _('Carte'), 'credit-card'),
   ('reconcile', url_for('accounts.index', tab='reconcile'), _('Riconciliazioni'), 'check2-square'),
   ('banking', url_for('banking.index'), _('Collegamenti bancari'), 'link-45deg'),
 ], tab, _('Sezioni di conti e carte'), level=2) }}</div>
+{% endblock %}
+
+{% block content %}
 {# the cash in each currency, under its figure #}
 {% set cash_parts = namespace(text='') %}
 {% for code, value in currencies.items() %}{% set cash_parts.text = cash_parts.text ~ (' · ' if not loop.first else '') ~ value|money(code) %}{% endfor %}

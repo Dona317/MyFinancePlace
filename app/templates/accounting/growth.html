@@ -5,7 +5,8 @@
 {% block page_title %}{{ _('Panoramica finanziaria') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('accounting.index') }}">{{ _('Panoramica finanziaria') }}</a></li><li>{{ _('Crescita del patrimonio') }}</li>{% endblock %}
 
-{% block topbar_actions %}
+{# UI-58: the months of the chart, the table and the figures, in the period row #}
+{% block period_row %}
 {{ choice_box('months', options, months) }}
 {% endblock %}
 

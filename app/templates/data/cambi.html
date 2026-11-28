@@ -9,8 +9,10 @@
     <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-cloud-download"></i> {{ _('Scarica i cambi BCE') }}</button>
   </form>
 {% endblock %}
+{% set active = 'rates' %}
+{% block page_tabs %}{% include "data/_tabs.html" %}{% endblock %}
+
 {% block content %}
-{% set active = 'rates' %}{% include "data/_tabs.html" %}
 {# 23 Nov 2026: the currencies in use and where their rates are missing — a movement without a rate is counted 1:1 #}
 {% if problems %}
 <div class="alert alert-warning mb-16 d-block">

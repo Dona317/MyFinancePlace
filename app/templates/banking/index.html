@@ -13,15 +13,18 @@
   <a href="{{ url_for('banking.manage') }}" class="btn btn-ghost btn-sm"><i class="bi bi-sliders"></i> {{ _('Gestione PSD2') }}</a>
 {% endblock %}
 
-{% block content %}
-{{ transactions_tabs('accounts') }}  {# UI-48: a tab of Conti e Carte, itself a tab of Transazioni #}
+{# UI-48: a tab of Conti e Carte, itself a tab of Transazioni: the second row of tabs is level 2, as on Conti #}
+{% block page_tabs %}
+{{ transactions_tabs('accounts') }}
 <div class="page-tabs">{{ tab_bar([
   ('accounts', url_for('accounts.index'), _('Conti'), 'bank'),
   ('cards', url_for('accounts.index', tab='cards'), _('Carte'), 'credit-card'),
   ('reconcile', url_for('accounts.index', tab='reconcile'), _('Riconciliazioni'), 'check2-square'),
   ('banking', url_for('banking.index'), _('Collegamenti bancari'), 'link-45deg'),
-], 'banking', _('Sezioni di conti e carte')) }}</div>
+], 'banking', _('Sezioni di conti e carte'), level=2) }}</div>
+{% endblock %}
 
+{% block content %}
 {# ── The banks linked ─────────────────────────────────────────────────────────── #}
 {% for c in connections %}
 {% set days_left = ((c.valid_until - now_utc).days) if c.valid_until else none %}

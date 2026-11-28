@@ -22,8 +22,10 @@
 {% endif %}
 {% endblock %}
 
+{% set nav_active = 'performance' %}
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% set nav_active = 'performance' %}{% include "portfolio/_nav.html" %}
 {% if not report.returns %}
 <div class="card"><div class="card-body text-muted">{{ _('Servono almeno un mese di storia e i prezzi dei titoli: registra le operazioni o aggiorna i prezzi da internet.') }}</div></div>
 {% else %}
@@ -72,7 +74,8 @@
       <div class="card-header-sub">{% if daily.linked %}{{ _('%(count)s titoli con lo storico giornaliero', count=daily.linked) }}{% else %}{{ _('Nessun titolo collegato allo storico: si usano i prezzi registrati.') }} <a href="{{ url_for('portfolio.prices') }}#links">{{ _('Collega i titoli') }}</a>{% endif %}</div>
     </div>
     <div class="d-flex gap-6 flex-wrap">
-      {% for key, label in daily_ranges %}<a class="btn btn-sm {{ 'btn-primary' if key == days else 'btn-outline' }}" href="{{ url_for('portfolio.performance_page', person=person, period=request.args.get('period', ''), days=key) }}#daily">{{ label }}</a>{% endfor %}
+      {# UI-62: an interval of this card only, in its header; the chosen one lit like the period switches #}
+      {% for key, label in daily_ranges %}<a class="pill-switch{{ ' is-active' if key == days }}" aria-pressed="{{ 'true' if key == days else 'false' }}" href="{{ url_for('portfolio.performance_page', person=person, period=request.args.get('period', ''), days=key) }}#daily">{{ label }}</a>{% endfor %}
     </div>
   </div>
   <div class="card-body">{% if daily.value|length >= 2 %}<div class="h-280"><canvas id="dailyChart"></canvas></div>{% else %}<span class="text-sm text-muted">{{ _('Ancora nessun giorno da mostrare.') }}</span>{% endif %}</div>

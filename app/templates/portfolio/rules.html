@@ -7,8 +7,10 @@
   <a href="{{ url_for('portfolio.plan_new') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> {{ _('Nuovo PAC') }}</a>
 {% endblock %}
 
+{% set nav_active = 'rules' %}
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% set nav_active = 'rules' %}{% include "portfolio/_nav.html" %}
 {% if alerts %}
 <div class="card mb-24">
   <div class="card-header"><div class="card-header-title">{{ _('Avvisi di oggi') }}</div></div>

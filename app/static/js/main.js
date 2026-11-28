@@ -1206,7 +1206,35 @@ document.addEventListener("DOMContentLoaded", () => {
   initScrollArrows();
   initActiveNav();
   initScrollReveal();
+  initPageHead();
+  initActionMenus();
 });
+
+// The small menus among the page's actions (Calendario, Righe e colonne): a click outside or Escape closes them
+function initActionMenus() {
+  const menus = () => document.querySelectorAll("details.action-menu[open], details.tx-manage[open]");
+  document.addEventListener("click", event => menus().forEach(menu => { if (!menu.contains(event.target)) menu.open = false; }));
+  document.addEventListener("keydown", event => { if (event.key === "Escape") menus().forEach(menu => { menu.open = false; }); });
+}
+
+// UI-59: when the tabs and the page's actions do not fit on one row, the actions keep only their icon (their name goes
+// in the title); the one orange action keeps its name
+function initPageHead() {
+  const head = document.querySelector(".page-head");
+  if (!head || !head.querySelector(".page-actions") || !window.ResizeObserver) return;
+  let frame = 0;
+  const check = () => {
+    head.classList.remove("is-compact");
+    const crowded = [...head.querySelectorAll(".report-tabs")].some(row => row.scrollWidth > row.clientWidth + 1);
+    if (!crowded) return;
+    head.classList.add("is-compact");
+    head.querySelectorAll(".page-actions .btn:not(.btn-primary)").forEach(button => {
+      if (!button.title) button.title = button.textContent.trim();
+    });
+  };
+  new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(check); }).observe(head);
+  check();
+}
 
 // A scrollable box shows its bar for a few seconds after it is scrolled (the CSS shows it under the pointer)
 function initScrollReveal() {

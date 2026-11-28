@@ -4,10 +4,12 @@
 {% block page_title %}{{ _('Fisco') }}{% endblock %}
 {% block breadcrumb %}<li>{{ _('Fisco') }}</li>{% endblock %}
 
-{% block topbar_actions %}{% include "partials/year_select.html" %}{% endblock %}
+{# UI-58: the tabs at the top, the year of every tab in the period row under them #}
+{% block page_tabs %}{% include "tax/_tabs.html" %}{% endblock %}
+{% block period_row %}{% include "partials/year_select.html" %}{% endblock %}
 
 {% block content %}
-{% include "tax/_tabs.html" %}
+{% include "tax/_note.html" %}
 
 <div class="kpi-grid mb-16">
   {{ kpi('percent', _('Detrazioni stimate'), amount=data.detrazioni, cls='kpi-positive', sub=_('meno imposta nel 730 %(next)s', next=year + 1)) }}

@@ -4,10 +4,12 @@
 {% block page_title %}{{ _('Fisco') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('tax.index') }}">{{ _('Fisco') }}</a></li><li>{{ _('Bollo e IVAFE') }}</li>{% endblock %}
 
-{% block topbar_actions %}{% include "partials/year_select.html" %}{% endblock %}
+{# UI-58: the tabs at the top, the year of every tab in the period row under them #}
+{% block page_tabs %}{% include "tax/_tabs.html" %}{% endblock %}
+{% block period_row %}{% include "partials/year_select.html" %}{% endblock %}
 
 {% block content %}
-{% include "tax/_tabs.html" %}
+{% include "tax/_note.html" %}
 
 <div class="kpi-grid mb-16">
   {{ kpi('receipt', _('Totale stimato'), amount=-data.total, cls='kpi-warning', sub=(_('anno in corso: valori a oggi') if data.partial else _('anno %(year)s', year=year))) }}

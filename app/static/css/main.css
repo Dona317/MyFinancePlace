@@ -1059,9 +1059,13 @@ tfoot td {
   /* the New transaction button keeps only its + */
   html.sidebar-mini .nav-new { padding-left: 0; padding-right: 0; gap: 0; }
   html.sidebar-mini .nav-new .nav-label { display: none; }
-  /* sections become thin separators and are always open: every icon stays reachable */
-  html.sidebar-mini .nav-section-title { pointer-events: none; height: 13px; padding-top: 6px; padding-bottom: 6px; border-top-color: var(--clr-sidebar-border); }
-  html.sidebar-mini .nav-section.collapsed .nav-section-items { grid-template-rows: 1fr; }
+  /* sections become thin separators and keep the state of the wide menu: a closed one shows no icons, only its
+     chevron in the middle of the line, and a click opens it (28 Nov 2026) */
+  html.sidebar-mini .nav-section-title { height: 13px; padding-top: 6px; padding-bottom: 6px; border-top-color: var(--clr-sidebar-border);
+    justify-content: center; }
+  html.sidebar-mini .nav-section-title .nav-label { display: none; }
+  html.sidebar-mini .nav-section.collapsed .nav-section-title { height: 22px; }
+  html.sidebar-mini .nav-section.collapsed .nav-chevron { opacity: 1; }
 }
 
 /* ── The ☰ button in the topbar: only on phones and tablets, where the sidebar is hidden ── */
@@ -2050,26 +2054,6 @@ html.focus .page-content { padding: 24px 16px 40px; }
    is being arranged ── */
 .fc-editing .main-content, .fc-editing main { outline: 2px dashed var(--clr-primary); outline-offset: -6px; border-radius: var(--border-radius); }
 .fc-editing .fc-widget { outline: 1px dashed color-mix(in srgb, var(--clr-primary) 55%, transparent); outline-offset: 3px; border-radius: var(--border-radius-sm); }
-/* a page with a box in the middle of the top bar (the dashboard period): the actions take the rest of the bar */
-.topbar-actions:has(.dash-period-box) { flex: 1; min-width: 0; }
-/* a window narrower than the bar: «Periodo», «Confronta» and «Modifica» go into a menu opened by the hamburger on the right */
-.topbar-menu-btn { display: none; }
-.topbar-tools { display: contents; }
-@media (max-width: 1200px) {
-  .topbar-actions:has(.dash-period-box) { position: relative; flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
-  .topbar-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0;
-    border: 1px solid var(--clr-border); border-radius: var(--border-radius); background: var(--clr-bg-card); color: var(--clr-text-primary); cursor: pointer; }
-  .topbar-menu-btn[aria-expanded="true"] { border-color: var(--clr-primary); color: var(--clr-primary); }
-  .topbar-tools { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 1000; width: max-content; max-width: min(92vw, 560px);
-    flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; border: 1px solid var(--clr-border); border-radius: var(--border-radius);
-    background: var(--clr-bg-card); box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, .25)); }
-  .topbar-tools.is-open { display: flex; }
-  .topbar-tools .dash-center { flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; }
-  .topbar-tools .dash-center::before { display: none; }
-  .topbar-tools .dash-presets { flex-wrap: wrap; justify-content: flex-start; }
-  .topbar-tools .topbar-right-actions { justify-content: flex-end; }
-  .topbar-tools .dash-period-word { display: inline; }
-}
 .topbar:has(.dash-period-box) .topbar-title { flex: 0 1 auto; }
 .kpi-strip { grid-auto-columns: minmax(230px, 1fr); }
 /* Contabilità: the tabs are links, the one of the page is the selected one */
@@ -2282,23 +2266,15 @@ button.toast-link { background: none; border: 0; padding: 0; font: inherit; curs
 .col-resizer-off { cursor: default; }
 .col-resizer-off:hover::after { background: var(--clr-border); width: 1px; }
 
-/* the period box in the middle of the top bar, then the pill switches of the page (Confronta, the scenarios of
-   Previsioni) */
-.dash-center { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.dash-presets { display: flex; align-items: center; gap: 4px; }
-.preset-btn { padding: 4px 10px; border: 1px solid var(--clr-border); border-radius: 999px; background: var(--clr-bg-card);
-  color: var(--clr-text-secondary); font-size: var(--font-size-xs); font-weight: 600; cursor: pointer; white-space: nowrap; max-width: 140px;
-  overflow: hidden; text-overflow: ellipsis; }
-.preset-btn:hover { border-color: var(--clr-primary); color: var(--clr-text-primary); }
-.preset-btn.is-active { background: var(--clr-primary); border-color: var(--clr-primary); color: var(--clr-on-primary); }
-.dash-presets .preset-btn { padding: 4px 9px; max-width: 110px; min-width: 0; flex: 0 1 auto; }
-/* a narrower window: the word «Periodo» goes (the icon stays), so the switches stay on the same line as the period */
-@media (max-width: 1600px) {
-  .dash-period-word { display: none; }
-  .dash-center { gap: 8px; }
-  .dash-presets .preset-btn { max-width: 100px; }
-  #dash-part { max-width: 130px; }
-}
+/* UI-64: the pill switches of the period row (Confronta, Confronta con l'anno prima, the scenarios) and of a block's
+   own ranges: lit in light orange, the full orange stays for the page's main action */
+.period-switches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.pill-switch { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border: 1px solid var(--clr-border); border-radius: 999px;
+  background: var(--clr-bg-card); color: var(--clr-text-secondary); font-size: var(--font-size-xs); font-weight: 600; cursor: pointer;
+  white-space: nowrap; text-decoration: none; }
+.pill-switch:hover { border-color: var(--clr-primary); color: var(--clr-text-primary); text-decoration: none; }
+.pill-switch.is-active { background: var(--clr-primary-light); border-color: var(--clr-primary); color: var(--clr-primary); }
+.pill-switch:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
 .dash-period-word { font-weight: inherit; }
 
 /* the colour pattern: cash green, debts purple (investments blue), wherever their icon shows */
@@ -2668,18 +2644,43 @@ html.privacy .privacy-peek { background: var(--clr-warning-bg); border-radius: v
 .flows-chip > i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .flows-chip.is-off { opacity: .45; text-decoration: line-through; }
 
-/* ── The top bar of every page: one order, anchored right (decided 16 Nov) ──────────────────────────────────────
-   Periodo → Viste / Scenari / Orizzonte → Confronta → the other actions (PDF, CSV, Nuovo…) → Modifica → Gestisci.
-   The pages put their controls in any order: the order is given here, so every page (and every new one) follows it. */
-.topbar-actions { justify-content: flex-end; flex: 1; min-width: 0; }
-.topbar-actions > * { order: 40; }
-.topbar-actions > .dash-period-box, .topbar-actions > .dash-center { order: 10; }
-.topbar-actions > .dash-presets { order: 20; }
-.topbar-actions > .compare-switch { order: 30; }
-.topbar-actions > #layout-edit, .topbar-actions > #layout-title, .topbar-actions > .layout-hidden-menu,
-.topbar-actions > #layout-reset, .topbar-actions > #layout-done, .topbar-actions > .topbar-right-actions { order: 80; }
-.topbar-actions > #layout-manage, .topbar-actions > .tx-manage { order: 90; }
-.topbar-actions > .topbar-menu-btn { order: 95; }
+/* ── UI-57…61: the head of the page — the top bar holds only the title; under it the tabs with the page's actions on
+   their right, then the period row (only where the period changes what is shown), the numbers, the content ─────── */
+.page-head { display: flex; align-items: flex-end; gap: var(--space-3); border-bottom: 1px solid var(--clr-border); margin-bottom: var(--space-3); }
+.page-head-tabs { flex: 1; min-width: 0; }
+.page-head-tabs .page-tabs { margin-bottom: 0; }
+.page-head-tabs .page-tabs:last-child .report-tabs { border-bottom: 0; }
+.page-head-bare { border-bottom: 0; justify-content: flex-end; }
+/* the actions: one order on every page (UI-59) — filters, service and exports, links, Modifica, Gestisci, the one orange */
+.page-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; padding-bottom: 6px; }
+.page-head-bare .page-actions { padding-bottom: 0; }
+.page-actions > * { order: 40; }
+.page-actions > .btn-primary { order: 95; }
+.page-actions > #layout-edit, .page-actions > #layout-title, .page-actions > .layout-hidden-menu,
+.page-actions > #layout-reset, .page-actions > #layout-done, .page-actions > .topbar-right-actions { order: 80; }
+.page-actions > #layout-manage, .page-actions > .tx-manage { order: 90; }
+/* the period row (UI-58): the box of today, the days written out, at most one group of switches on the right */
+.period-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-height: 40px; margin: 0 0 var(--space-4); }
+.period-row .dash-period-box { flex-wrap: wrap; }
+.period-range { font-size: var(--font-size-xs); color: var(--clr-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.period-only { font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-text-primary); padding: 0 6px; }
+.period-changed { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: var(--font-size-xs);
+  font-weight: 600; background: var(--clr-primary-light); color: var(--clr-primary); animation: period-changed 6s ease forwards; }
+.period-row.is-changed .dash-period-box { border-color: var(--clr-primary); }
+@keyframes period-changed { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .period-changed { animation: none; } }
+/* the messages after an action: at the bottom, over the page, above «Primi passi» (UI-61) */
+.flash-stack { position: fixed; left: calc(50% + var(--sidebar-width) / 2); bottom: 84px; transform: translateX(-50%); z-index: 450;
+  display: flex; flex-direction: column; gap: var(--space-2); width: min(560px, calc(100vw - 32px)); pointer-events: none; }
+.flash-stack .alert { margin: 0; box-shadow: var(--shadow-lg); pointer-events: auto; }
+@media (max-width: 992px) { .flash-stack { left: 50%; bottom: 128px; } }
+@media (max-width: 576px) {
+  .page-head { flex-wrap: wrap; }
+  .page-head-tabs { flex-basis: 100%; }
+  .page-actions { width: 100%; padding: 6px 0; }
+  .period-row .dash-period-box { width: 100%; border-radius: var(--border-radius); }
+  .dash-period-word { display: none; }
+}
 .budget-lines .budget-mini + .budget-mini { margin-top: 14px; }
 .budget-history-bar { min-width: 160px; }
 .event-new-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 0; }
@@ -2790,6 +2791,7 @@ tr.is-muted td { color: var(--clr-text-muted); }
 @media (min-width: 993px) {
   html.sidebar-mini .page-find { margin: 0 12px 8px; }
   html.sidebar-mini .page-find-btn { justify-content: center; padding: 8px 0; }
+  html.sidebar-mini .page-find-btn { gap: 0; } html.sidebar-mini .page-find-btn .nav-label { display: none; }  /* only the magnifier, inside its box */
   html.sidebar-mini .page-find-btn kbd { display: none; }
 }
 
@@ -3063,3 +3065,21 @@ main.page-content { padding-bottom: calc(var(--space-6) + 56px) !important; }
 .tx-bulk-fields[open] .tx-panel-chevron { transform: rotate(90deg); }
 .tx-bulk-fields:not([open]) > summary { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .tx-panel-chevron { transition: none; } }
+/* the page's filters come first among its actions (UI-59); a box or a switch in a block's own header (UI-62) */
+.page-actions > #report-form { order: 10; }
+.card-header > .dash-period-box { margin-left: auto; }
+.card-header .pill-switch { padding: 2px 9px; }
+/* UI-59: a crowded head (main.js initPageHead) — the actions with an icon keep only the icon, never the orange one */
+.page-head.is-compact .page-actions .btn:not(.btn-primary):has(> .bi) { font-size: 0; gap: 0; padding-inline: 8px; }
+.page-head.is-compact .page-actions .btn:not(.btn-primary):has(> .bi) > .bi { font-size: 14px; margin: 0; }
+.page-head.is-compact .page-actions .btn:not(.btn-primary):has(> .bi) .badge { font-size: 10px; margin-left: 4px; }
+/* UI-65: a small menu among the page's actions (Promemoria › Calendario) */
+.action-menu { position: relative; }
+.action-menu > summary { list-style: none; }
+.action-menu > summary::-webkit-details-marker { display: none; }
+.action-menu-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 260px; display: flex; flex-direction: column;
+  padding: var(--space-1); background: var(--clr-bg-card); border: 1px solid var(--clr-border); border-radius: var(--border-radius);
+  box-shadow: var(--shadow-lg); }
+.action-menu-item { display: flex; align-items: center; gap: var(--space-2); padding: 8px 10px; border-radius: var(--border-radius-sm);
+  color: var(--clr-text-primary); font-size: var(--font-size-sm); text-decoration: none; white-space: nowrap; }
+.action-menu-item:hover { background: var(--clr-bg-input); text-decoration: none; }

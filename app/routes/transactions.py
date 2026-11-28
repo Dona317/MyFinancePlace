@@ -660,7 +660,7 @@ def investments_page():
     """The purchases and sales of securities with units, price and commission (the order register), as a tab of
     Transazioni; ?format=csv|xlsx downloads it."""
     from app.routes.portfolio_securities import orders_response
-    return orders_response("transactions/investments.html")
+    return orders_response("transactions/investments.html", shared=True)
 
 
 @transactions_bp.route("/investments/move", methods=["POST"])

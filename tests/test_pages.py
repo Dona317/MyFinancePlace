@@ -114,8 +114,10 @@ def test_theme_switch_and_reminders_in_the_sidebar(client, app):
     # a plain button: the sun in light mode, the moon in dark mode (CSS shows one of the two)
     assert "bi-sun-fill theme-icon-light" in toggle.group(1) and "bi-moon-stars-fill theme-icon-dark" in toggle.group(1)
     assert 'aria-label="Passa alla modalità scura"' in toggle.group(1)
-    topbar = html.split('class="topbar-actions"')[1].split("</header>")[0]
+    topbar = html.split('<header class="topbar">')[1].split("</header>")[0]
     assert 'id="theme-toggle"' not in topbar and "topbar-settings" not in html
+    # UI-57: the right side of the top bar is empty, the page's controls are in the page
+    assert "topbar-actions" not in topbar and "<form" not in topbar and "<select" not in topbar
     # the theme is applied before paint: the saved choice, else the system preference
     head = html.split("</head>")[0]
     assert "mfp-theme" in head and "prefers-color-scheme: dark" in head

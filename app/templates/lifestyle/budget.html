@@ -10,15 +10,26 @@
 {% block page_title %}{{ _('Budget') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('lifestyle.index') }}">{{ _('Stile di vita') }}</a></li><li>{{ _('Budget') }}</li>{% endblock %}
 
-{% block topbar_actions %}
-  {# UI-52: the month in the one period box; it is the shared period (Dashboard, Entrate, Uscite, Transazioni, Report) #}
+{% set month_arg = month.strftime('%Y-%m') %}
+
+{# UI-58: the tabs at the top of the page: the month, the categories, the set-asides, the history #}
+{% block page_tabs %}<div class="page-tabs">{{ tab_bar([
+  ('month', url_for('lifestyle.budget', month=month_arg), _('Questo mese'), 'speedometer2'),
+  ('categories', url_for('lifestyle.budget', month=month_arg, tab='categories'), _('Categorie'), 'list-ul'),
+  ('set_asides', url_for('lifestyle.budget', month=month_arg, tab='set_asides'), _('Accantonamenti'), 'piggy-bank'),
+  ('history', url_for('lifestyle.budget', month=month_arg, tab='history'), _('Storico'), 'clock-history'),
+], tab, _('Sezioni del budget')) }}</div>{% endblock %}
+
+{# UI-52/58: the month in the one period box, on every tab (they all read it); it is the shared period (Dashboard,
+   Entrate, Uscite, Transazioni, Report); changing it stays on the tab #}
+{% block period_row %}
   {% set month_choices = [] %}
   {% for m in (month_options + [month])|unique|sort(reverse=True) %}{{ month_choices.append((m.strftime('%Y-%m'), m|dateformat('MMMM y')|capitalize)) or '' }}{% endfor %}
-  {{ choice_box('month', month_choices, month.strftime('%Y-%m'), keep={'tab': tab} if tab != 'month' else {}, shared=True) }}
+  {{ choice_box('month', month_choices, month_arg, keep={'tab': tab} if tab != 'month' else {}, shared=True, range=month_days(month)) }}
 {% endblock %}
 
 {% block content %}
-{# UI-21: «come sto» in one row, then the tabs: the month, the categories, the set-asides, the history #}
+{# UI-21: «come sto» in one row, under the tabs and the period row #}
 {% set over = lines_by_share|selectattr('state', 'equalto', 'over')|map(attribute='category')|list %}
 {{ stat_row([
   {'label': _('Speso / previsto'), 'value': spent_total|money, 'sub': _('su %(amount)s', amount=planned|money) if planned else _('nessun budget'),
@@ -30,13 +41,6 @@
    'sub': (over|join(', ')) if over else _('nessuna')},
   {'label': _('Fuori budget'), 'value': unbudgeted|money, 'cls': 'warning' if unbudgeted else None, 'sub': _('categorie senza budget')},
 ], _('Il mese in breve')) }}
-{% set month_arg = month.strftime('%Y-%m') %}
-<div class="page-tabs">{{ tab_bar([
-  ('month', url_for('lifestyle.budget', month=month_arg), _('Questo mese'), 'speedometer2'),
-  ('categories', url_for('lifestyle.budget', month=month_arg, tab='categories'), _('Categorie'), 'list-ul'),
-  ('set_asides', url_for('lifestyle.budget', month=month_arg, tab='set_asides'), _('Accantonamenti'), 'piggy-bank'),
-  ('history', url_for('lifestyle.budget', month=month_arg, tab='history'), _('Storico'), 'clock-history'),
-], tab, _('Sezioni del budget')) }}</div>
 
 {% if tab == 'month' %}
 {% if pace %}

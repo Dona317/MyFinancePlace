@@ -3,8 +3,10 @@
 {% block title %}{{ _('Prezzi storici') }} — MyFinancePlace{% endblock %}
 {% block page_title %}{{ _('Dati') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('data.index') }}">{{ _('Dati') }}</a></li><li>{{ _('Prezzi storici') }}</li>{% endblock %}
+{% set active = 'prices' %}
+{% block page_tabs %}{% include "data/_tabs.html" %}{% endblock %}
+
 {% block content %}
-{% set active = 'prices' %}{% include "data/_tabs.html" %}
 {% include "data/_coverage.html" %}
 {# F112: «Incolla il link» — the page of a holding on justETF, Borsa Italiana, Morningstar…, read by its ISIN #}
 <div class="card mt-16" id="paste-link">

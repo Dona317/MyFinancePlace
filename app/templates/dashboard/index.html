@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/period_box.html" import period_box %}
+{% from "partials/period_box.html" import period_box, period_switches %}
 {% from "partials/info.html" import info %}
 {% import "partials/blocks.html" as blocks with context %}
 {% block chart_scripts %}{% include "partials/charts.html" %}
@@ -12,34 +12,24 @@
 {% block breadcrumb %}<li>{{ _('Dashboard') }}</li>{% endblock %}
 
 {% block topbar_actions %}
-<button type="button" class="topbar-menu-btn" id="topbar-menu-btn" aria-expanded="false" aria-controls="topbar-tools"
-        title="{{ _('Periodo e modifica') }}" aria-label="{{ _('Periodo e modifica') }}"><i class="bi bi-list"></i></button>
-<div class="topbar-tools" id="topbar-tools">
-<div class="dash-center">
-{# The period of the whole page — the shared one (F101): the same box as Entrate, Uscite, Transazioni, Report, Budget #}
-{{ period_box(period, years, period_choices, prefix='dash') }}
-{# F101: the period of the same length just before, under the cards of the period #}
-<div class="dash-presets">
-  <a href="{{ url_for('dashboard.dashboard', compare='0' if compare else '1') }}" class="preset-btn{{ ' is-active' if compare }}" aria-pressed="{{ 'true' if compare else 'false' }}"
-     title="{{ _('Mostra sotto Entrate, Uscite e Tasso di risparmio il periodo della stessa durata appena prima') }}"><i class="bi bi-arrow-left-right"></i> {{ _('Confronta') }}</a>
-</div>
-</div>
-<div class="topbar-right-actions">
-  {{ blocks.edit_controls(_('Modifica della dashboard'), _('Sposta, allarga o nascondi i blocchi della dashboard'),
-                          url_for('settings.index', _anchor='dashboard'), _('Schede, blocchi e previsioni della dashboard nelle Impostazioni')) }}
-</div>
-</div>
-<script>
-// the hamburger on a narrow window: opens the menu with the period, «Confronta» and «Modifica»; a click outside or Escape closes it
-(() => {
-  const button = document.getElementById('topbar-menu-btn');
-  const menu = document.getElementById('topbar-tools');
-  const set = open => { menu.classList.toggle('is-open', open); button.setAttribute('aria-expanded', String(open)); };
-  button.addEventListener('click', event => { event.stopPropagation(); set(!menu.classList.contains('is-open')); });
-  document.addEventListener('click', event => { if (!menu.contains(event.target)) set(false); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') set(false); });
-})();
-</script>
+{{ blocks.edit_controls(_('Modifica della dashboard'), _('Sposta, allarga o nascondi i blocchi della dashboard'),
+                        url_for('settings.index', _anchor='dashboard'), _('Schede, blocchi e previsioni della dashboard nelle Impostazioni')) }}
+{% endblock %}
+
+{# the views of the dashboard; the view «Investimenti» only for who can open the portfolio #}
+{% block page_tabs %}<div class="page-tabs">{{ tab_bar(view_tabs|rejectattr(0, 'equalto', 'investments' if not allowed('portfolio') else '')|list, view, _('Viste della dashboard')) }}</div>{% endblock %}
+
+{# UI-58/63: the period of the whole page — the shared one (F101) — in the views whose blocks follow it; changing it
+   stays on the view. «Confronta» (F101: the period of the same length just before) only in Panoramica. #}
+{% block period_row %}
+{% if period_on_page %}
+{% set keep = {} if view == 'overview' else {'view': view} %}
+{{ period_box(period, years, period_choices, keep=keep, prefix='dash') }}
+{% if view == 'overview' %}
+{{ period_switches([(url_for('dashboard.dashboard', compare='0' if compare else '1'), _('Confronta'), 'arrow-left-right', compare,
+                     _('Mostra sotto Entrate, Uscite e Tasso di risparmio il periodo della stessa durata appena prima'))]) }}
+{% endif %}
+{% endif %}
 {% endblock %}
 
 {# A top card whose money adds up over a time window of its own: the window is chosen in the card and kept #}
@@ -79,8 +69,6 @@
 
 <!-- KPI Row: a click on a card opens its detail; the period of income, expenses and savings is chosen in the card -->
 {% set fc = forecast_figures %}
-{# the view «Investimenti» only for who can open the portfolio #}
-{{ tab_bar(view_tabs|rejectattr(0, 'equalto', 'investments' if not allowed('portfolio') else '')|list, view, _('Viste della dashboard')) }}
 {% if view == 'overview' %}
 <h2 class="dash-band-title">{{ bands.now[0] }}</h2>
 <div class="kpi-grid kpi-strip fc-grid-kpi mb-16" id="kpi-grid">

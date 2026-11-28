@@ -283,14 +283,9 @@
         </ul>
       </div>
 
-      <div class="topbar-actions">
-        {% block topbar_actions %}{% endblock %}
-
-
-        <span class="text-xs text-muted">
-          {{ moment().format('D MMM YYYY') if moment is defined else '' }}
-        </span>
-      </div>
+      {# UI-57: the right side of the top bar stays empty on every page; the page's tabs, actions and period are
+         drawn inside the page (below). The blocks are only defined here, rendered where they belong. #}
+      {% if false %}{% block topbar_actions %}{% endblock %}{% block page_tabs %}{% endblock %}{% block period_row %}{% endblock %}{% endif %}
     </header>
     {% endif %}
 
@@ -306,13 +301,21 @@
 </button></div>
     {% endif %}
 
-    <!-- Flash messages -->
+    {# UI-58/59/60: the head of the page — the tabs with the page's actions on their right, then the period row
+       where the period changes what is shown; each drawn only when the page fills it #}
+    {% set head_tabs = self.page_tabs()|trim if not embedded else '' %}
+    {% set head_actions = self.topbar_actions()|trim if not embedded else '' %}
+    {% set head_period = self.period_row()|trim if not embedded else '' %}
+    {% set period_changed = get_flashed_messages(category_filter=['period']) %}
+
+    <!-- Flash messages: at the bottom, over the page, so nothing above the tabs moves (UI-61) -->
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div style="padding: 12px 28px 0;">
-          {% for category, message in messages %}
-            <div class="alert alert-{{ category }}" data-autohide>
-              <i class="bi bi-{{ 'check-circle' if category == 'success' else ('info-circle' if category == 'info' else 'exclamation-triangle') }}"></i>
+      {% set shown_messages = messages|rejectattr(0, 'equalto', 'period')|list if head_period else messages %}
+      {% if shown_messages %}
+        <div class="flash-stack" role="status">
+          {% for category, message in shown_messages %}
+            <div class="alert alert-{{ 'info' if category == 'period' else category }}" data-autohide>
+              <i class="bi bi-{{ 'check-circle' if category == 'success' else ('info-circle' if category in ('info', 'period') else 'exclamation-triangle') }}"></i>
               {{ message }}
             </div>
           {% endfor %}
@@ -322,6 +325,18 @@
 
     <!-- Page content -->
     <main class="page-content">
+      {% if head_tabs or head_actions %}
+      <div class="page-head{{ ' page-head-bare' if not head_tabs }}">
+        {% if head_tabs %}<div class="page-head-tabs">{{ head_tabs }}</div>{% endif %}
+        {% if head_actions %}<div class="page-actions">{{ head_actions }}</div>{% endif %}
+      </div><!-- /page-head -->
+      {% endif %}
+      {% if head_period %}
+      <div class="period-row{{ ' is-changed' if period_changed }}" role="group" aria-label="{{ _('Periodo della pagina') }}">
+        {{ head_period }}
+        {% for message in period_changed %}<span class="period-changed" role="status"><i class="bi bi-arrow-repeat"></i> {{ message }} · {{ _('cambiato dal link') }}</span>{% endfor %}
+      </div><!-- /period-row -->
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
 

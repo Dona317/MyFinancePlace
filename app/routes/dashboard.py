@@ -298,6 +298,7 @@ def dashboard():
         layout=layout,
         widgets=dashboard_prefs.WIDGETS,
         kpi_layout=dashboard_prefs.kpi_layout(), kpi_titles=dashboard_prefs.KPI_CARDS,
+        period_on_page=view in dashboard_prefs.PERIOD_VIEWS,
     )
 
 

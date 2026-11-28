@@ -16,9 +16,17 @@
   </a>
 {% endblock %}
 
+{# UI-58: the tabs at the top of the page; no period here («Interessi nell'anno» says its year in the label) #}
+{% block page_tabs %}<div class="page-tabs">{{ tab_bar([
+  ('overview', url_for('debt.index'), _('Panoramica'), 'graph-down'),
+  ('debts', url_for('debt.index', tab='debts'), _('Debiti'), 'list-ul'),
+  ('amortization', url_for('debt.index', tab='amortization'), _('Ammortamento'), 'table'),
+  ('tools', url_for('debt.index', tab='tools'), _('Strumenti'), 'tools'),
+], tab, _('Sezioni dei debiti')) }}</div>{% endblock %}
+
 {% block content %}
 
-{# UI-21: «come sto» in one row, then the tabs #}
+{# UI-21: «come sto» in one row, under the tabs #}
 {{ stat_row([
   {'label': _('Debito residuo'), 'value': total_balance|money, 'cls': 'purple', 'sub': ngettext('%(num)d debito', '%(num)d debiti', summaries|length)},
   {'label': _('Rate mensili'), 'value': monthly_total|money, 'sub': _('somma delle rate in corso')},
@@ -28,12 +36,6 @@
   {'label': _('Interessi nell’anno'), 'value': interest_ytd|money, 'sub': _('dal piano di ammortamento')},
   {'label': _('Ultima rata'), 'value': last_end|it_date if last_end else '—', 'sub': _('quando finisci, ai piani di oggi')},
 ], _('Debiti in breve')) }}
-<div class="page-tabs">{{ tab_bar([
-  ('overview', url_for('debt.index'), _('Panoramica'), 'graph-down'),
-  ('debts', url_for('debt.index', tab='debts'), _('Debiti'), 'list-ul'),
-  ('amortization', url_for('debt.index', tab='amortization'), _('Ammortamento'), 'table'),
-  ('tools', url_for('debt.index', tab='tools'), _('Strumenti'), 'tools'),
-], tab, _('Sezioni dei debiti')) }}</div>
 
 {% if tab == 'overview' %}
 <!-- Grafici ──────────────────────────────────────────────────────────── -->

@@ -5,8 +5,9 @@
 {% block page_title %}{{ _('Lavoretti') }}{% endblock %}
 {% block breadcrumb %}<li>{{ _('Lavoretti') }}</li>{% endblock %}
 
-{% block topbar_actions %}
-{{ year_box(year, years) }}
+{# UI-58: the year of the page in the period row, the first thing of the page (no tabs); with one year it is written #}
+{% block period_row %}
+{{ year_box(year, years, range=year_days(year)) }}
 {% endblock %}
 
 {% macro gig_fields(prefix, g=none) -%}

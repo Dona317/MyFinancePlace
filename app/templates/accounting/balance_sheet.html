@@ -7,7 +7,8 @@
 {% block page_title %}{{ _('Panoramica finanziaria') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('accounting.index') }}">{{ _('Panoramica finanziaria') }}</a></li><li>{{ _('Stato patrimoniale') }}</li>{% endblock %}
 
-{% block topbar_actions %}
+{# UI-58: the date of the statement and «Confronta» in the period row (the choice already says the date) #}
+{% block period_row %}
   {%- set date_options = [] -%}
   {%- for d in choices %}{{ date_options.append((d.isoformat(), _('Oggi') if d == today else _('Al %(date)s', date=d|it_date))) or '' }}{% endfor %}
   {{ choice_box('date', date_options, sheet.date.isoformat(), hint=_('Lo stato patrimoniale a una fine mese, o a oggi.')) }}

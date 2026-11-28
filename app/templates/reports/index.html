@@ -15,39 +15,45 @@
 {% block page_title %}{{ page_name }}{% endblock %}
 {% block breadcrumb %}{% if section in ('income', 'spending') %}<li><a href="{{ url_for('transactions.index') }}">{{ _('Transazioni') }}</a></li>{% endif %}<li>{{ page_name }}</li>{% endblock %}
 
-{% block topbar_actions %}
+{% block page_tabs %}
+{% if section in ('income', 'spending') %}{{ transactions_tabs(section) }}{% endif %}
+{% if not section %}
+<div class="page-tabs">
+  {% set tab_items = namespace(list=[]) %}
+  {% for key, label in tabs.items() %}{% set tab_items.list = tab_items.list + [(key, link({'tab': key, 'category': ''}), label)] %}{% endfor %}
+  {{ tab_bar(tab_items.list + [('summary', url_for('reports.summary'), _('Riepilogo')), ('rhythm', url_for('reports.rhythm'), _('Ritmo')), ('year', url_for('reports.year_review'), _('Bilancio dell’anno'))], f.tab, _('Tipo di report')) }}
+</div>
+{% endif %}
+{% endblock %}
+
+{# UI-58: the shared period (F101), in the period row under the tabs #}
+{% block period_row %}
 {% set pv = period_view() %}
 {{ period_box(pv.period, pv.years, pv.choices, keep=period_keep) }}
+{% endblock %}
+
+{# UI-59: the filters of the page first among the actions, then Modifica #}
+{% block topbar_actions %}
+<form method="GET" id="report-form">
+  {% if not section %}<input type="hidden" name="tab" value="{{ f.tab }}">{% endif %}
+  {% if f.category %}<input type="hidden" name="category" value="{{ f.category }}">{% endif %}
+  <input type="hidden" name="sort" value="{{ f.sort }}">
+  <details class="report-filters">
+    <summary class="btn btn-ghost btn-sm"><i class="bi bi-funnel"></i> {{ _('Filtri') }}{% if f.account %} · 1{% endif %}</summary>
+    <div class="report-filters-panel">
+      <label class="form-label" for="r-account">{{ _('Conto') }}</label>
+      <select id="r-account" name="account" class="form-select" onchange="this.form.requestSubmit()">
+        <option value="">{{ _('Tutti i conti') }}</option>
+        {% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if f.account == a.id|string }}>{{ a.name }}</option>{% endfor %}
+        <option value="none" {{ 'selected' if f.account == 'none' }}>{{ _('— Senza conto —') }}</option>
+      </select>
+    </div>
+  </details>
+</form>
 {% if layout %}<div class="topbar-right-actions">{{ blocks.edit_controls(_('Modifica di %(page)s', page=page_name), _('Sposta, allarga o nascondi i blocchi della pagina'), url_for('settings.categories_page'), _('Categorie escluse dalle analisi, gruppi e tag nelle Impostazioni')) }}</div>{% endif %}
 {% endblock %}
 
 {% block content %}
-
-{% if section in ('income', 'spending') %}{{ transactions_tabs(section) }}{% endif %}
-<!-- Tabs, period and filters ─────────────────────────────────────────────── -->
-<div class="report-bar mb-16">
-  {% set tab_items = namespace(list=[]) %}
-  {% for key, label in tabs.items() %}{% set tab_items.list = tab_items.list + [(key, link({'tab': key, 'category': ''}), label)] %}{% endfor %}
-  {% if not section %}
-  {{ tab_bar(tab_items.list + [('summary', url_for('reports.summary'), _('Riepilogo')), ('rhythm', url_for('reports.rhythm'), _('Ritmo')), ('year', url_for('reports.year_review'), _('Bilancio dell’anno'))], f.tab, _('Tipo di report')) }}
-  {% endif %}
-  <form method="GET" class="report-controls" id="report-form">
-    {% if not section %}<input type="hidden" name="tab" value="{{ f.tab }}">{% endif %}
-    {% if f.category %}<input type="hidden" name="category" value="{{ f.category }}">{% endif %}
-    <input type="hidden" name="sort" value="{{ f.sort }}">
-    <details class="report-filters">
-      <summary class="btn btn-ghost btn-sm"><i class="bi bi-funnel"></i> {{ _('Filtri') }}{% if f.account %} · 1{% endif %}</summary>
-      <div class="report-filters-panel">
-        <label class="form-label" for="r-account">{{ _('Conto') }}</label>
-        <select id="r-account" name="account" class="form-select" onchange="this.form.requestSubmit()">
-          <option value="">{{ _('Tutti i conti') }}</option>
-          {% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if f.account == a.id|string }}>{{ a.name }}</option>{% endfor %}
-          <option value="none" {{ 'selected' if f.account == 'none' }}>{{ _('— Senza conto —') }}</option>
-        </select>
-      </div>
-    </details>
-  </form>
-</div>
 
 {# F101: the parts of the page; on Entrate and Uscite they are blocks the user arranges (Modifica) #}
 {# 22 Nov 2026: the «Entrate − Uscite = Netto del periodo» card is gone (the cash flow, in Contabilità, tells it) #}

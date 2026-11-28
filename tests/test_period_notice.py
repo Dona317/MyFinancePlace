@@ -22,7 +22,9 @@ def test_the_horizon_of_previsioni_is_in_the_period_box(app, client, db):
 def test_a_period_brought_by_a_link_says_that_it_changed(app, client, db):
     page = client.get("/transactions/?year=2025&part=M03", headers={"Referer": "http://localhost/dashboard"})
     html = page.get_data(as_text=True)
-    assert "alert-info" in html and "Periodo: Mar 2025" in html and "bi-info-circle" in html
+    # UI-61: the «changed» state of the period row, not a message that pushes the tabs down
+    row = html.split('<div class="period-row', 1)[1].split("<!-- /period-row -->", 1)[0]
+    assert "is-changed" in row and 'class="period-changed"' in row and "Periodo: Mar 2025" in row and "alert-info" not in html
     with app.test_request_context():
         assert shared_period.saved().part == "M03"
     again = client.get("/transactions/?year=2025&part=M03", headers={"Referer": "http://localhost/dashboard"})

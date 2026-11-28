@@ -8,8 +8,6 @@
 {% block breadcrumb %}<li><a href="{{ url_for('accounts.index') }}">{{ _('Conti e carte') }}</a></li><li>{{ account.name }}</li>{% endblock %}
 
 {% block topbar_actions %}
-  {# F101: the range of the balance chart, in the one period box #}
-  {{ choice_box('months', [(3, _('Ultimi %(count)s mesi', count=3)), (6, _('Ultimi %(count)s mesi', count=6)), (12, _('Ultimi %(count)s mesi', count=12)), (24, _('Ultimi %(count)s mesi', count=24)), (36, _('Ultimi %(count)s mesi', count=36)), (60, _('Ultimi %(count)s mesi', count=60))], history_months) }}
   <a href="{{ url_for('transactions.index', account=account.id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-list-ul"></i> {{ _('Transazioni') }}</a>
   <a href="{{ url_for('accounts.edit', account_id=account.id) }}" class="btn btn-ghost btn-sm" data-popup-size="wide"
      data-popup="{{ url_for('accounts.edit', account_id=account.id, embed=1, next=url_for('transactions.embed_done', reload=1)) }}" title="{{ _('Modifica') }}"><i class="bi bi-pencil"></i> {{ _('Modifica') }}</a>
@@ -110,7 +108,9 @@
 {# the balance over the last 12 months, day by day (F64) #}
 <div class="card mb-16" id="balance-history">
   <div class="card-header"><div class="card-header-title"><i class="bi bi-graph-up"></i> {{ _('Saldo negli ultimi 12 mesi') }}
-    {{ info(_('Il saldo a fine giornata: saldo iniziale più tutti i movimenti fino a quel giorno, giroconti compresi; quelli in altra valuta con l’importo della banca o al cambio del giorno.')) }}</div></div>
+    {{ info(_('Il saldo a fine giornata: saldo iniziale più tutti i movimenti fino a quel giorno, giroconti compresi; quelli in altra valuta con l’importo della banca o al cambio del giorno.')) }}</div>
+    {# UI-62: the range of this chart only, in the head of its card (F101: the one period box) #}
+    {{ choice_box('months', [(3, _('Ultimi %(count)s mesi', count=3)), (6, _('Ultimi %(count)s mesi', count=6)), (12, _('Ultimi %(count)s mesi', count=12)), (24, _('Ultimi %(count)s mesi', count=24)), (36, _('Ultimi %(count)s mesi', count=36)), (60, _('Ultimi %(count)s mesi', count=60))], history_months, prefix='balance') }}</div>
   <div class="card-body"><div class="chart-container h-240"><canvas id="balanceChart" role="img" aria-label="{{ _('Saldo del conto negli ultimi 12 mesi') }}"></canvas></div></div>
 </div>
 {% endif %}

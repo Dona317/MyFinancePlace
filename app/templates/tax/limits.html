@@ -56,10 +56,12 @@
 </div>
 {%- endmacro %}
 
-{% block topbar_actions %}{% include "partials/year_select.html" %}{% endblock %}
+{# UI-58: the tabs at the top, the year of every tab in the period row under them #}
+{% block page_tabs %}{% include "tax/_tabs.html" %}{% endblock %}
+{% block period_row %}{% include "partials/year_select.html" %}{% endblock %}
 
 {% block content %}
-{% include "tax/_tabs.html" %}
+{% include "tax/_note.html" %}
 
 <p class="text-sm text-muted mb-16">{{ _('Quanto puoi versare ogni anno in un fondo pensione (la parte deducibile) o in un PIR, e quanto hai già versato: contano i giroconti verso i conti scelti, i versamenti e gli acquisti dei titoli scelti (le vendite non liberano spazio) e le spese della categoria.') }}</p>
 

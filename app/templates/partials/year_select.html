@@ -1,4 +1,4 @@
 {# The year of the page, in the one period box of the app (decided 15 Nov): reloads with ?year=<value>.
    Expects `years` and `year`. On Riepilogo, Ritmo and Bilancio dell'anno the year is the shared period's. #}
 {% from "partials/period_box.html" import year_box %}
-{{ year_box(year, years, keep=request.args.to_dict(), shared=request.endpoint in ('reports.summary', 'reports.rhythm', 'reports.year_review')) }}
+{{ year_box(year, years, keep=request.args.to_dict(), shared=request.endpoint in ('reports.summary', 'reports.rhythm', 'reports.year_review'), range=year_days(year)) }}

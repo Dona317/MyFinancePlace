@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% from "partials/period_box.html" import choice_box, year_box %}
+{% from "partials/period_box.html" import year_box %}
 {% from "partials/kpi.html" import kpi %}
 {% from "partials/info.html" import info %}
 {% block chart_scripts %}{% include "partials/charts.html" %}{% endblock %}
 {% block page_title %}{{ _('Rendite') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('portfolio.index') }}">{{ _('Portafoglio') }}</a></li><li>{{ _('Rendite') }}</li>{% endblock %}
 
-{% block topbar_actions %}
-{{ year_box(report.year, report.years) }}
-{% endblock %}
+{% set nav_active = 'income' %}
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
+{# UI-58: the year of the page (its own, not the shared period) — the only period row of the portfolio #}
+{% block period_row %}{{ year_box(report.year, report.years, range=year_days(report.year)) }}{% endblock %}
 
 {% block content %}
-{% set nav_active = 'income' %}{% include "portfolio/_nav.html" %}
 <div class="kpi-grid mb-24">
   {{ kpi('cash-coin', _('Nel %(year)s', year=report.year), value=report.total|money, cls='kpi-primary') }}
   {{ kpi('calendar-month', _('Ultimi 12 mesi'), value=report.last_12|money, sub=_('%(amount)s al mese in media', amount=report.monthly_average|money)) }}

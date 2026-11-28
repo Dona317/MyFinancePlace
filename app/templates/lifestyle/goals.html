@@ -15,6 +15,14 @@
   </a>
 {% endblock %}
 
+{# UI-58: the tabs at the top of the page; no period here #}
+{% block page_tabs %}<div class="page-tabs">{{ tab_bar([
+  ('goals', url_for('lifestyle.goals'), _('Obiettivi'), 'trophy'),
+  ('done', url_for('lifestyle.goals', tab='done'), _('Raggiunti'), 'check2-circle'),
+  ('emergency', url_for('lifestyle.goals', tab='emergency'), _('Fondo d’emergenza'), 'shield-check'),
+  ('suggested', url_for('lifestyle.goals', tab='suggested'), _('Suggeriti'), 'lightbulb'),
+], tab, _('Sezioni degli obiettivi')) }}</div>{% endblock %}
+
 {# one goal as a row of the list: name and date, the bar, the amounts, the plan, «Versa», the actions #}
 {% macro goal_row(goal) -%}
 {% set monthly = goal.monthly_needed(today) %}
@@ -58,7 +66,7 @@
 {%- endmacro %}
 
 {% block content %}
-{# UI-21: «come sto» in one row, then the tabs #}
+{# UI-21: «come sto» in one row, under the tabs #}
 {% set late = goals|rejectattr('completed')|selectattr('target_date')|selectattr('target_date', 'lt', today)|list %}
 {{ stat_row([
   {'label': _('Messo da parte'), 'value': saved_total|money, 'cls': 'positive', 'sub': _('su %(amount)s di obiettivi', amount=target_total|money),
@@ -70,12 +78,6 @@
    'cls': 'positive' if emergency.months is not none and emergency.months >= emergency.target_months else 'warning',
    'href': url_for('lifestyle.goals', tab='emergency'), 'sub': _('obiettivo %(n)s mesi', n=emergency.target_months)},
 ], _('Obiettivi in breve')) }}
-<div class="page-tabs">{{ tab_bar([
-  ('goals', url_for('lifestyle.goals'), _('Obiettivi'), 'trophy'),
-  ('done', url_for('lifestyle.goals', tab='done'), _('Raggiunti'), 'check2-circle'),
-  ('emergency', url_for('lifestyle.goals', tab='emergency'), _('Fondo d’emergenza'), 'shield-check'),
-  ('suggested', url_for('lifestyle.goals', tab='suggested'), _('Suggeriti'), 'lightbulb'),
-], tab, _('Sezioni degli obiettivi')) }}</div>
 
 {% if tab in ('goals', 'done') %}
 {% set shown_goals = goals|rejectattr('completed')|list if tab == 'goals' else goals|selectattr('completed')|list %}

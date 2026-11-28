@@ -32,8 +32,10 @@
         <option value="">{{ _('Tutte le operazioni') }}</option>
         {% for key, label in kinds.items() %}<option value="{{ key }}" {{ 'selected' if key == filters.kind }}>{{ label }}</option>{% endfor %}
       </select>
+      {% if not shared_dates %}{# Transazioni → Investimenti: the days come from the period row #}
       <input type="date" name="start" class="form-control" value="{{ filters.start.isoformat() if filters.start else '' }}" onchange="this.form.submit()" aria-label="{{ _('Dal') }}" />
       <input type="date" name="end" class="form-control" value="{{ filters.end.isoformat() if filters.end else '' }}" onchange="this.form.submit()" aria-label="{{ _('Al') }}" />
+      {% endif %}
       <noscript><button class="btn btn-ghost btn-sm">{{ _('Filtra') }}</button></noscript>
     </form>
   </div>

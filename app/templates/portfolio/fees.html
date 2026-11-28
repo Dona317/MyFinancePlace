@@ -6,8 +6,9 @@
 {% block page_title %}{{ _('Calcolo commissioni') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('portfolio.index') }}">{{ _('Portafoglio') }}</a></li><li>{{ _('Calcolo commissioni') }}</li>{% endblock %}
 
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% include "portfolio/_nav.html" %}
 
 <div class="kpi-grid mb-24">
   {{ kpi('wallet2', _('Valore del portafoglio'), value=r.total|money, sub=_('titoli %(invested)s + liquidità %(cash)s', invested=r.invested|money, cash=r.cash|money)) }}

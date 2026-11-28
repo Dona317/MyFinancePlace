@@ -7,8 +7,9 @@
 {% block page_title %}{{ _('Documenti') }}{% endblock %}
 {% block breadcrumb %}<li>{{ _('Documenti') }}</li>{% endblock %}
 
+{% block page_tabs %}{% set active = 'all' %}{% include "documents/_tabs.html" %}{% endblock %}
+
 {% block content %}
-{% set active = 'all' %}{% include "documents/_tabs.html" %}
 
 <!-- Caricamento ───────────────────────────────────────────────────────── -->
 <div class="card mb-16">

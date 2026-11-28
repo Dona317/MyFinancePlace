@@ -11,8 +11,9 @@
   <a href="{{ url_for('portfolio.dossier_new') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> {{ _('Nuovo conto titoli') }}</a>
 {% endblock %}
 
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% include "portfolio/_nav.html" %}
 
 <div class="card mb-24">
   <div class="card-header">

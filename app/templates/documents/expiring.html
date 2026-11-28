@@ -9,8 +9,9 @@
 {% if doc.subject %}<div class="text-xs text-muted">{{ doc.filename }}</div>{% endif %}
 {%- endmacro %}
 
+{% block page_tabs %}{% set active = 'expiring' %}{% include "documents/_tabs.html" %}{% endblock %}
+
 {% block content %}
-{% set active = 'expiring' %}{% include "documents/_tabs.html" %}
 
 <div class="card mb-16">
   <div class="card-header"><div>

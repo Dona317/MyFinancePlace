@@ -27,20 +27,22 @@
   <input type="text" id="{{ prefix }}-notes" name="notes" class="form-control" maxlength="300" value="{{ values.notes or '' }}" /></div>
 {%- endmacro %}
 
-{% block topbar_actions %}
-{# F101: the last 12 months or a whole year, in the one period box #}
+{# UI-53/58: the one kind of tabs, one per utility with how many bills it has, at the top of the page #}
+{% block page_tabs %}
+{% set utility_tabs = [] %}
+{% for s in summaries %}{{ utility_tabs.append((s.utility.key, url_for('utilities.index', utility=s.utility.key),
+   _(s.utility.label) ~ (' · ' ~ s.count if s.count else ''), s.utility.icon)) or '' }}{% endfor %}
+<div class="page-tabs">{{ tab_bar(utility_tabs, utility, _('Utenze')) }}</div>
+{% endblock %}
+
+{# F101/UI-58: the last 12 months or a whole year, in the one period box, on every utility; with one choice it is written #}
+{% block period_row %}
 {{ choice_box('period', period_options, period, keep=request.args.to_dict()) }}
 {% endblock %}
 
 {% block content %}
 {% set u = utilities[utility] %}{% set unit = u.unit %}
 <p class="text-sm text-muted mb-16">{{ _('Le bollette con il periodo e il consumo: quanto paghi al mese e per unità, come cambia con le stagioni e quanto avresti speso con un’altra offerta.') }}</p>
-
-{# UI-53: the one kind of tabs, one per utility with how many bills it has #}
-{% set utility_tabs = [] %}
-{% for s in summaries %}{{ utility_tabs.append((s.utility.key, url_for('utilities.index', utility=s.utility.key),
-   _(s.utility.label) ~ (' · ' ~ s.count if s.count else ''), s.utility.icon)) or '' }}{% endfor %}
-<div class="page-tabs">{{ tab_bar(utility_tabs, utility, _('Utenze')) }}</div>
 
 <div class="kpi-grid mb-16">
   {{ kpi(u.icon, _('Ultimi 12 mesi'), value=summary.year_cost|money, sub=(summary.year_use|number(0) ~ ' ' ~ unit) if unit and summary.year_use else none) }}

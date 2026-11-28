@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "transactions/_tabs.html" import transactions_tabs with context %}
 {% from "partials/info.html" import info %}
+{% from "partials/period_box.html" import period_box %}
 
 {% block title %}{{ _('Investimenti') }} — MyFinancePlace{% endblock %}
 {% block page_title %}{{ _('Transazioni') }}{% endblock %}
@@ -11,9 +12,15 @@
   <a href="{{ url_for('transactions.investments_page', format='xlsx', **request.args) }}" class="btn btn-ghost btn-sm"><i class="bi bi-file-earmark-excel"></i> Excel</a>
 {% endblock %}
 
+{% block page_tabs %}{{ transactions_tabs('investments') }}{% endblock %}
+
+{# UI-65: the trades of the shared period, like the other tabs of Transazioni (Portafoglio → Ordini keeps its Dal–Al) #}
+{% block period_row %}
+  {% set pv = period_view() %}
+  {{ period_box(pv.period, pv.years, pv.choices, keep=period_keep) }}
+{% endblock %}
 {% block content %}
 {# 22 Nov 2026: the trades of securities out of the ordinary list — units, price and commission of each #}
-{{ transactions_tabs('investments') }}
 <div class="alert alert-info mb-16 d-block">
   <i class="bi bi-info-circle"></i>
   {{ _('Qui gli acquisti e le vendite di titoli, con quote, prezzo e commissione (restano anche nell\'elenco delle transazioni, con l\'etichetta «investimento»). Contano come investimenti, non come spese. Un movimento del conto che era un acquisto (un bonifico al broker) si aggiunge qui dall\'elenco: selezionalo e scegli «Sposta negli investimenti».') }}

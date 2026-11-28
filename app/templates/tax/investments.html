@@ -7,10 +7,12 @@
 
 {% set kinds = {'capitale': _('reddito di capitale (ETF, fondi)'), 'diversi': _('reddito diverso'), 'cripto': _('cripto-attività')} %}
 
-{% block topbar_actions %}{% include "partials/year_select.html" %}{% endblock %}
+{# UI-58: the tabs at the top, the year of every tab in the period row under them #}
+{% block page_tabs %}{% include "tax/_tabs.html" %}{% endblock %}
+{% block period_row %}{% include "partials/year_select.html" %}{% endblock %}
 
 {% block content %}
-{% include "tax/_tabs.html" %}
+{% include "tax/_note.html" %}
 
 {% set gains = data.boxes|sum(attribute='gains') %}
 {% set losses = data.boxes|sum(attribute='losses') %}

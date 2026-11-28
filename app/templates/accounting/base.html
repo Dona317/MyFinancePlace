@@ -4,7 +4,8 @@
    leads from one to the other in this order. A statement switched off in the settings has no tab. The one kind of
    tabs of the app (UI-53), labelled as in the menu. #}
 
-{% block content %}
+{# UI-60: the tabs at the top of the page, above the period row #}
+{% block page_tabs %}
 {% set tabs = [] %}
 {% if settings.accounting_balance_sheet %}{{ tabs.append(('accounting.balance_sheet', url_for('accounting.balance_sheet'), _('Stato patrimoniale'), 'clipboard-data')) or '' }}{% endif %}
 {% if settings.accounting_income_statement %}{{ tabs.append(('accounting.income_statement', url_for('accounting.income_statement'), _('Conto economico'), 'receipt')) or '' }}{% endif %}
@@ -12,5 +13,8 @@
 {{ tabs.append(('accounting.growth', url_for('accounting.growth'), _('Crescita del patrimonio'), 'graph-up-arrow')) or '' }}
 {{ tabs.append(('accounting.closes', url_for('accounting.closes'), _('Bilanci annuali'), 'journal-text')) or '' }}
 <div class="page-tabs">{{ tab_bar(tabs, request.endpoint, _('Prospetti')) }}</div>
+{% endblock %}
+
+{% block content %}
 {% block statement %}{% endblock %}
 {% endblock %}

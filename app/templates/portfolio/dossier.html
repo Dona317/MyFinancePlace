@@ -10,8 +10,9 @@
   <a href="{{ url_for('portfolio.dossier_edit', dossier_id=dossier.id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i> {{ _('Modifica') }}</a>
 {% endblock %}
 
+{% block page_tabs %}{% include "portfolio/_nav.html" %}{% endblock %}
+
 {% block content %}
-{% include "portfolio/_nav.html" %}
 <p class="text-muted mb-16">
   {{ dossier.broker or '' }}{% if dossier.broker %} · {% endif %}{{ _('regime amministrato') if dossier.tax_regime == 'amministrato' else _('regime dichiarativo') }}{% if dossier.abroad %} · {{ _('estero') }}{% endif %}
   {% if dossier.settlement_account %} · {{ _('liquidità su') }} <a href="{{ url_for('accounts.detail', account_id=dossier.settlement_account.id) }}">{{ dossier.settlement_account.name }}</a>{% endif %}

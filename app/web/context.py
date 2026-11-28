@@ -5,7 +5,7 @@ import os
 from flask import Flask
 
 from app.extensions import db
-from app.services import display, family, fx_status, groups, notifications, onboarding, page_index, palettes, sections, studio
+from app.services import display, family, fx_status, groups, notifications, onboarding, page_index, palettes, sections, shared_period, studio
 from app.services.ui_settings import current_font, current_language, current_settings
 
 
@@ -82,7 +82,7 @@ def register_context(app: Flask) -> None:
 
     def period_view() -> dict:
         """F101: the shared period for the page bar — the period, the years offered and the parts of the year."""
-        from app.services import analytics, shared_period
+        from app.services import analytics
         period = shared_period.current()
         return {"period": period, "years": shared_period.years(analytics.available_years()),
                 "choices": shared_period.part_choices(period)}
@@ -121,4 +121,5 @@ def register_context(app: Flask) -> None:
         return {"settings": current_settings(), "palette_vars": lambda: palettes.css_vars(current_settings()), "notification_count": notification_count, "display": display.prefs(),
                 "current_language": current_language, "working_client": working_client, "no_accounts": no_accounts, "period_view": period_view, "archive_choices": archive_choices, "shown_archive": shown_archive, "is_own_archive": is_own_archive, "archive_owner": archive_owner, "client_groups": client_groups, "ui_font": current_font,
                 "shown": sections.in_menu, "allowed": sections.allowed, "shown_any": lambda *keys: any(sections.in_menu(k) for k in keys),
+                "year_days": shared_period.year_text, "month_days": shared_period.month_text, "ahead_days": shared_period.ahead_text,
                 "page_menu": page_index.menu, "page_search_rows": page_index.search_rows, "first_steps": first_steps, "rate_problems": rate_problems}
