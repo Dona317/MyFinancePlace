@@ -1,0 +1,409 @@
+# Il periodo dentro la pagina (proposta del 28 nov 2026)
+
+Proposta scelta dall'utente il 28 nov 2026: **variante A** (riga del periodo sotto le schede, azioni a destra delle schede).
+Decisioni dell'utente: regola unica anche dove il periodo cambia solo la riga dei numeri; tutti i messaggi in basso come i toast;
+interruttori accesi in arancio chiaro. Le altre domande aperte seguono la raccomandazione (vedi «Decisioni»).
+
+## Idea
+
+La barra in alto diventa uguale su ogni pagina: solo ☰, ←, titolo e percorso, e a destra niente, sempre. Così lassù non compare e non scompare più nulla. Il periodo scende dentro la pagina, in un posto solo: una riga sottile subito sotto le schede, cioè nello spazio tra la scheda scelta e il contenuto (subito sotto la barra se la pagina non ha schede). Compare solo nelle schede dove cambiarlo cambia davvero qualcosa sotto, riga dei numeri compresa, e sta sopra tutto quello che cambia. Le altre azioni della pagina (Nuovo…, Modifica, Gestisci, CSV, PDF) scendono di un gradino, a destra della riga delle schede; la riga dei numeri passa sotto il periodo; i messaggi vanno in basso come i toast. Così le schede restano sempre alla stessa altezza e l'hamburger della dashboard non serve più.
+
+## Ordine di ogni pagina
+
+- 1. Barra in alto (60 px, ferma allo scorrimento come oggi): ☰ (solo sotto 992 px), ← (il suo posto è sempre tenuto, così il titolo non si sposta), titolo e percorso. A destra niente, su ogni pagina e a ogni larghezza.
+- 2. Schede (`tab_bar` in `page-tabs`, al massimo due righe, la seconda con level=2). Sono sempre il primo elemento della pagina, quindi alla stessa altezza in ogni scheda.
+- 3. Azioni della pagina, a destra sulla riga dell'ultima fila di schede, in ordine fisso: filtri della pagina (Persona, Filtri) → servizio ed export → link → Modifica → Gestisci → l'unico arancio pieno. Senza schede hanno una riga loro, a destra e senza linea. Né schede né azioni: niente.
+- 4. Riga del periodo, solo dove il periodo cambia qualcosa sotto: a sinistra il riquadro (`period_box`, `choice_box`, `year_box`), poi le date per esteso; a destra al più un gruppo di interruttori del periodo (Confronta, Confronta con il 2025, Prudente · Base · Ottimista).
+- 5. Avvisi della pagina: budget superati, duplicati, ordini teorici, cambi mancanti, la nota del Fisco.
+- 6. Riga dei numeri (`stat_row`; nella Panoramica della dashboard i 4 numeri di «Come sto»).
+- 7. Contenuto: riquadri, grafici, tabelle. Un intervallo che vale per un solo riquadro resta nella testata di quel riquadro (1M…Max, mese del calendario, anni del Tasso di risparmio).
+- Fuori dal flusso, non spostano niente: i messaggi dopo un'azione (in basso, come i toast) e le bolle fluttuanti (+, assistente, Primi passi, torna su).
+
+## La riga del periodo
+
+Nome: riga del periodo (`.period-row`), una sola per tutta l'app; si disegna dal blocco nuovo `period_row` di base.html.
+
+Posto: primo elemento sotto le schede, 12 px (`--space-3`) sotto la loro linea; senza schede, primo elemento della pagina (12 px sotto la riga delle azioni, se c'è). 16 px (`--space-4`) sotto di lei vengono gli avvisi o la riga dei numeri. Mai nella barra in alto. Non ha un fondo suo (sta su `--clr-bg-app`, come le schede). Margine sinistro uguale a quello delle schede (28 px; 16 px sotto 576 px).
+
+Misure: riga alta almeno 40 px, flex che va a capo, `gap: var(--space-3)`. Riquadro alto 32 px: bordo 1 px, `border-radius: 999px`, padding 3 px 10 px, `gap: 6px`. Tendine `form-select-sm` alte 26 px, testo 12 px. Pillole `.pill-switch` alte 28 px.
+
+Etichetta: icona `bi-calendar3`, poi «Periodo» (11 px, peso 600, maiuscoletto via CSS, `letter-spacing .06em`), poi ∞ (`bi-link-45deg`) solo se il periodo è condiviso, poi la «i» di `info()`. La parola «Periodo» resta visibile fino a 577 px (oggi sparisce già sotto 1600 px perché la barra in alto era piena); sotto resta solo l'icona.
+
+Controlli: quelli del riquadro comune, invariati: Dal–Al più la parte dell'anno (`period_box`), una sola tendina (`choice_box`) o l'anno (`year_box`). Con una sola scelta possibile il valore è scritto, senza tendina (Lavoretti con un anno solo, Bollette con il solo «Ultimi 12 mesi»). A destra (`margin-left: auto`) al più un gruppo di `.pill-switch` del periodo: «Confronta», «Confronta con il 2025», «Prudente · Base · Ottimista».
+
+Date leggibili (`.period-range`, 12 px, `--clr-text-secondary`, cifre tabellari, mai a capo al loro interno): inizio e fine per esteso, solo se la tendina non le dice già. Esempi: «1 gen – 31 dic 2026 · in corso», «1 dic 2025 – 30 nov 2026» (Ultimi 12 mesi), «1 lug – 31 dic 2026», «1–30 nov 2026 · giorno 28 di 30» (Budget), «da oggi al 27 gen 2027» (Prossimi 60 giorni), «fino a novembre 2027» (Previsioni), «Tutto il 2026 · il periodo condiviso è mar 2026» (Riepilogo). Nessuna data nello Stato patrimoniale («Al 31/10/2026» la dice già).
+
+Colori (solo variabili di theme.css; chiaro e scuro vengono da soli, nessun colore nuovo):
+- riquadro `--clr-bg-card` con bordo `--clr-border`;
+- tendine `--clr-text-primary`;
+- etichetta e ∞ `--clr-text-muted`;
+- date `--clr-text-secondary`;
+- pillola accesa: fondo `--clr-primary` e testo `--clr-on-primary`, oppure, se si sceglie la variante leggera, `--clr-primary-light` con testo `--clr-primary` (decisione aperta);
+- passaggio del mouse: bordo `--clr-primary`;
+- fuoco e anello: `--clr-primary`, `--clr-primary-light`.
+
+Stati:
+- Normale: come sopra.
+- Aperto (una tendina aperta o con il fuoco): il riquadro prende il bordo `--clr-primary` e un alone `0 0 0 3px var(--clr-primary-light)` (`:focus-within`).
+- Fuoco da tastiera (`:focus-visible`) su tendine e pillole: contorno 2 px `--clr-primary`, staccato di 2 px.
+- Spento: gli anni con «Ultimi 12 mesi», la parte dell'anno con più anni; opacità .5 e il perché nel `title`, come oggi.
+- Condiviso: ∞ con `role=img`, `aria-label` «Periodo condiviso» e il title completo, preso da `SHARED_PAGES` («vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget»). Non c'è nei periodi propri (Panoramica finanziaria, Previsioni, Promemoria, Ricorrenti, Fisco, Rendite, Lavoretti, Bollette).
+- Cambiato (arrivando da un link con un altro periodo): al posto dell'avviso «Periodo: …» in alto, che oggi sposta le schede, il riquadro e le date si evidenziano (`--clr-primary-light`) con «Cambiato dal link» per 6 secondi, in una zona `role=status`, senza spostare niente. Con «riduci animazioni» il colore cambia senza dissolvenza.
+
+Comportamento: cambiare il periodo ricarica la stessa scheda, perché il riquadro porta con sé `view` (dashboard), `tab` (Promemoria, Previsioni, Budget) e `kind` (Ricorrenti). Oggi la dashboard torna a Panoramica, Promemoria a Prossimi e Previsioni a Prossimi 12 mesi.
+
+Tastiera: l'ordine di Tab è quello visivo (schede → azioni → Dal → Al → Parte → interruttori → contenuto). Le tendine sono native (Alt+↓ apre, frecce, Invio); le pillole sono link con `aria-pressed`, e gli scenari un `role=radiogroup`. La riga ha `role=group` con `aria-label` «Periodo della pagina». Facoltativo: il tasto «p» (fuori dai campi, come «n») porta il fuoco sulla prima tendina e la riporta in vista.
+
+## Riga dei numeri
+
+La riga dei numeri sta sempre sotto la riga del periodo (e sotto gli avvisi della pagina), mai sopra le schede. Le ragioni:
+1. Il periodo deve stare sopra tutto quello che cambia, e i numeri sono la prima cosa che cambia.
+2. Le schede restano attaccate alla barra in alto in ogni pagina e in ogni scheda. Oggi in Previsioni, Budget, Promemoria, Debiti e Obiettivi la riga dei numeri sta sopra le schede (UI-21): passando a «Pensione e FIRE», che non la ha, le schede salgono di quasi 100 px.
+3. Dall'alto si legge: dove sono (schede) → quale periodo → quanto fa → il dettaglio.
+
+Non serve toccare la macro: basta spostare le schede nel blocco `page_tabs` di base.html, e la `stat_row` resta prima in `content`, quindi finisce da sola sotto. Una cifra che non segue il periodo dice la sua finestra nell'etichetta («Risparmio del mese», «Interessi nell'anno», «Saldo tra 12 mesi»). Questo aggiorna UI-21 e UI-51.
+
+## Barra in alto
+
+Su ogni pagina, sempre uguale, 60 px, ferma in alto come oggi.
+- A sinistra: ☰ (solo sotto 992 px); ← «Torna indietro», con il suo posto di 36 px sempre tenuto e acceso solo se c'è una pagina dell'app a cui tornare; titolo h1 e percorso «Home / …».
+- A destra: niente. Spariscono `<div class=topbar-actions>`, il blocco `topbar_actions` lì dentro (il nome resta, ma si disegna nella riga delle schede, così i 47 template non cambiano nome), l'hamburger «Periodo e modifica» e lo span vuoto della data.
+- Sul telefono non va più a capo.
+- Nei pop-up (`embed=1`) e nelle pagine a tutto schermo non c'è, come oggi, e non ci sono nemmeno la riga delle azioni e quella del periodo.
+
+## Larghezze
+
+- 1200 px e oltre (menu aperto, contenuto di circa 880–1124 px): schede e azioni sulla stessa riga, con i nomi; la riga del periodo su una riga, con la parola «Periodo».
+- Da 993 a 1199 px: quando schede e azioni non ci stanno, le azioni leggere diventano solo icone (`.page-head.is-compact`, il nome nel title e in aria-label), l'arancio tiene il nome. Le schede lunghe scorrono di lato con le frecce che ci sono già. In Previsioni gli scenari possono andare a capo, allineati a destra.
+- Da 769 a 992 px: il menu laterale si nasconde e compare ☰ nella barra; il contenuto usa tutta la larghezza; nessun controllo si nasconde.
+- Da 577 a 768 px: la riga del periodo va a capo quando serve (riquadro sopra; date e interruttori sotto, interruttori a destra).
+- 576 px e meno (375): la barra non va a capo. Le schede usano tutta la larghezza e scorrono. Le azioni hanno una riga loro sotto la linea delle schede, a destra, solo icone tranne l'arancio. La riga del periodo va su due righe: il riquadro a tutta larghezza (icona del calendario al posto della parola, ∞, tendine; la parte dell'anno al massimo 130 px), poi date e interruttori. Margine di 16 px, nessuno scorrimento laterale della pagina.
+- Hamburger della dashboard: tolto del tutto (pulsante, `topbar-tools`, script, blocco a 1200 px). A nessuna larghezza il periodo o le azioni finiscono dietro un menu.
+- Si usano solo le quattro larghezze di DESIGN.md §6.2: 576, 768, 992, 1200.
+
+## Scorrimento
+
+La riga del periodo non resta ferma: scorre con la pagina, come le schede. Resta ferma solo la barra in alto di 60 px, come oggi.
+1. Il periodo si sceglie prima di leggere, e i titoli dei riquadri lo ripetono («Entrate e uscite — 2026», «Flusso di cassa e risparmio — 2026»).
+2. Una riga ferma in più toglierebbe 40 px (64 sul telefono) a ogni schermata.
+3. Gli elementi già fermi dentro le pagine (riepilogo di Report, menu delle Impostazioni, barra «Salva» dell'import) contano solo i 60 px della barra.
+4. Un periodo che si attacca in alto quando si scorre sarebbe di nuovo «qualcosa in alto che compare e scompare».
+Per tornarci bastano la bolla «torna su» o, se lo vuoi, il tasto «p».
+
+## Dove va ogni comando
+
+- **Periodo condiviso (`period_box`: Dal–Al + parte dell'anno): Dashboard, Transazioni, Entrate, Uscite, Flussi, Report, Transazioni › Investimenti**: Riga del periodo, a sinistra, con la stessa macro di oggi più le date per esteso — Sta sopra tutto quello che cambia, nello stesso posto in ogni pagina che lo condivide, e non dipende più da quanto è piena la barra in alto (UI-05, UI-52 aggiornate).
+- **Scelta unica (`choice_box`): data dello Stato patrimoniale, mesi di Crescita, mese del Budget, periodo delle Bollette**: Riga del periodo, a sinistra; con una sola opzione il valore è scritto — È lo stesso selettore con meno controlli: un solo posto per il periodo, qualunque forma abbia.
+- **Orizzonte (`choice_box`): Previsioni, Promemoria, Entrate e uscite ricorrenti**: Riga del periodo, a sinistra, con «fino al …» per esteso — È il periodo delle pagine che guardano avanti; cambia la riga dei numeri, quindi sta sopra di lei.
+- **Anno (`year_box`, `partials/year_select.html`): Riepilogo, Ritmo, Bilancio dell'anno, Conto economico, Flusso di cassa, Fisco, Lavoretti, Rendite**: Riga del periodo, a sinistra; in Report con ∞ (l'anno del periodo condiviso) — Stessa regola; le date dicono se il periodo condiviso è più stretto dell'anno.
+- **«Confronta» della Dashboard**: Riga del periodo, a destra, `.pill-switch`; solo in Panoramica — Agisce solo su «Entrate e uscite del periodo», che sta in Panoramica (verificato nel codice); è un modo di leggere il periodo.
+- **«Confronta con il 2025» della Panoramica finanziaria**: Riga del periodo, a destra, `.pill-switch` con `aria-pressed`, non più `btn-primary` quando è acceso — Stessa forma degli altri interruttori; il pieno resta all'azione principale (UI-10).
+- **Scenari «Prudente · Base · Ottimista» di Previsioni (oggi [pill])**: Riga del periodo, a destra dell'orizzonte, gruppo di `.pill-switch` (`role=radiogroup`); il link porta anche `tab` — Cambiano la lettura dell'orizzonte e della riga dei numeri su tutte e quattro le schede.
+- **Persona («Tutta la famiglia ▾»: Rendimenti, Composizione)**: Riga delle schede, a destra, primo delle azioni (filtri della pagina) — È un filtro, non un periodo: non deve far comparire la riga del periodo dove il periodo non c'è.
+- **«Filtri» (conto) di Report, Entrate e Uscite**: Riga delle schede, a destra, prima di Modifica; in Entrate e Uscite sale dalla riga che oggi ha a sé — In Report è già così (`report-bar`): i filtri della pagina stanno con le azioni, il periodo da solo nella sua riga.
+- **Righe per pagina (select page_size) e «Salva» [primary] del «Gestisci» di Transazioni**: Intestazione del riquadro dell'elenco, come «Righe e colonne» (`<details>` come oggi, il «Salva» nel pop-up) — Sono impostazioni della tabella (§7.2); così in Transazioni le azioni della riga delle schede (Cerca duplicati, Storni) restano con il nome, e in Entrate e Uscite non ci sono due «Gestisci».
+- **«Modifica» e, in modifica, «Nascosti», «Ripristina predefinito», «Fatto»[primary] (Dashboard, Entrate, Uscite, Previsioni, Promemoria, Eventi)**: Riga delle schede, a destra. In modifica restano visibili solo questi (`.fc-editing .page-actions > :not(.edit-tools)` nascosti) e «Fatto» è l'unico pieno — Agiscono su tutta la scheda; spegnere le altre azioni evita due arancio pieni (Promemoria).
+- **«Gestisci»: Dashboard → Impostazioni; Entrate e Uscite → Categorie**: Riga delle schede, ultimo dei leggeri, subito dopo Modifica — È l'ordine di oggi (UI-06), spostato su `.page-actions`.
+- **Export: CSV, Excel, PDF, «PDF di gruppo»**: Riga delle schede, a destra, leggeri; il PDF di Bilancio dell'anno è l'arancio e tiene il nome — Sono azioni sulla scheda: scendono di un gradino senza cambiare forma.
+- **«Scarica .ics», «Importa tutte le scadenze future», «Importa in Google Calendar» (Promemoria, Eventi)**: Riga delle schede, a destra, in un solo menu «Calendario ▾» (`<details>` come `tx-manage`) — Sono tre modi della stessa cosa e lasciano spazio a Modifica e «Nuovo promemoria».
+- **«Segna tutti come visti» (Promemoria, Eventi)**: Intestazione del riquadro «Promemoria» — Agisce solo su quella lista (§7.2: il comando dentro il riquadro a cui serve).
+- **Link ad altre pagine: Cerca duplicati, Storni, Flusso di cassa →, Importa da file, Gestione PSD2, Conti, Esporta e backup, Primi passi, Modifica modello, Portafogli modello**: Riga delle schede (o riga delle azioni se non ci sono schede), a destra, come `btn-ghost btn-sm` — Un posto solo per tutte le azioni della pagina.
+- **Link «Pensione e FIRE» di Previsioni**: Tolto — È già una scheda della stessa riga.
+- **Pulsante arancio di creazione: Nuovo conto, Nuovo obiettivo, Nuovo promemoria, Aggiungi posizione, Nuovo conto titoli, Nuovo PAC, Nuovo debito, Nuova polizza (e Nuovo modello, Nuova operazione nelle pagine di dettaglio)**: Ultimo a destra della riga delle schede, o da solo a destra se la pagina non ha schede; tiene sempre il nome — L'unico arancio della vista, sempre nello stesso punto, mai ridotto a icona (UI-10).
+- **Azioni di servizio: Aggiorna prezzi, Scarica i cambi BCE, Ripristina i predefiniti**: Riga delle schede, a destra, o da sole a destra senza schede — Stessa regola di tutte le azioni.
+- **Hamburger «Periodo e modifica» della Dashboard sotto 1200 px (`topbar-menu-btn`, `topbar-tools`)**: Tolto: pulsante, script, `.dash-center`, `.dash-presets` e le regole CSS — Era il «compare e scompare» che non ti piace: periodo, Confronta, Modifica e Gestisci restano visibili a ogni larghezza.
+- **☰ «Espandi il menu» e ← «Torna indietro»**: Restano nella barra in alto, a sinistra; il ← tiene il suo posto (visibility al posto di hidden) — Sono la navigazione dell'app; tenendo il posto, il titolo non si sposta più.
+- **Data a destra della barra (span con `moment`)**: Tolta — `moment` non esiste: lo span è sempre vuoto e occupava il lato destro.
+- **Avviso «Periodo: …» (flash da shared_period._share) e altri messaggi dopo un'azione**: Il primo diventa lo stato «cambiato» della riga del periodo; gli altri vanno in basso, fuori dal flusso (`.flash-stack`, come `.toast`) — Oggi stanno tra la barra e le schede e le spingono giù per qualche secondo.
+- **Intervalli dentro i riquadri: 1M…Max e «Periodo» di Contributo dei titoli (Rendimenti), Dal–Al di Ordini, frecce del Calendario, anni del Tasso di risparmio, «Ultimi N mesi» del grafico del saldo di un conto**: Restano nella testata del loro riquadro, a `.pill-switch` dove sono pulsanti (mai `btn-primary`) — Cambiano un solo riquadro: nella riga del periodo direbbero che cambia la pagina, e non è vero (UI-62).
+
+## Pagina per pagina
+
+| Sezione | Pagina o scheda | Periodo | Controllo | Note |
+|---|---|---|---|---|
+| Dashboard | (pagina) = Panoramica | sì | period_box condiviso + «Confronta» a destra | Seguono il periodo: il patrimonio di «Come sto» (alla fine del periodo; l'etichetta lo dice), «Entrate e uscite del periodo» (con Confronta) e il Flusso del denaro se il periodo è un mese. Risparmio del mese, Liquidità e Da sistemare lo dicono nell'etichetta. Modifica e Gestisci a destra delle schede; l'avviso dei budget sotto la riga del periodo; niente hamburger. |
+| Dashboard | Questo mese | sì | period_box condiviso, senza Confronta (keep view) | Seguono il periodo: bridge, Dove va il denaro, ciambelle, Totale del periodo, Flusso di cassa, Uscite nel tempo, Sankey. Entrate e uscite del mese, ritmo, budget e prossimi 30 giorni sono del mese in corso, e lo dice il titolo (decisione aperta). |
+| Dashboard | Nel tempo | sì | period_box condiviso (keep view) | Flusso di cassa, andamento del patrimonio, categorie nel tempo, debiti alla fine del periodo. |
+| Dashboard | Nel tempo: anni a pulsanti di «Tasso di risparmio mese per mese» | no | restano nel riquadro (UI-50), a .pill-switch | Scelgono gli anni di un solo grafico. |
+| Dashboard | Futuro | no | — | Tutto parte da oggi (verificato in VIEWS). Le schede e Modifica/Gestisci restano dove sono; il contenuto sale di circa 56 px. |
+| Dashboard | Patrimonio | sì | period_box condiviso (keep view) | Andamento del patrimonio sui mesi del periodo e debito alla sua fine; Salute finanziaria dice «ultimi 12 mesi». |
+| Dashboard | Investimenti | no | — | Blocchi a oggi. Modifica e Gestisci a destra delle schede. |
+| Transazioni | (pagina) = elenco | sì | period_box condiviso | Le date non sono filtri (UI-17). A destra delle schede: Cerca duplicati, Storni. «Righe e colonne» (righe per pagina, colonne, Salva) nell'intestazione del riquadro dell'elenco. Duplicati e Annulla/Ripeti sotto la riga del periodo. |
+| Transazioni | Entrate | sì | period_box condiviso | A destra delle schede: Filtri (conto), Modifica, Gestisci. La previsione dei prossimi mesi dice la sua finestra nel titolo. |
+| Transazioni | Uscite | sì | period_box condiviso | Come Entrate; «Spese e tendenze» scrive l'anno del periodo. |
+| Transazioni | Entrate e uscite ricorrenti (Abbonamenti e spese fisse · Entrate ricorrenti) | sì | choice_box orizzonte, proprio (keep kind, già oggi) | La riga sta sotto la seconda riga di schede. L'orizzonte cambia la cifra «Prossimi N giorni»; nessuna azione. |
+| Transazioni | Investimenti | sì | period_box condiviso (raccomandato; decisione aperta) | orders_response prende start/end dal periodo condiviso; Dal/Al escono dalla riga dei filtri del riquadro, gli altri filtri restano. CSV ed Excel a destra delle schede. Così tutte le schede di Transazioni con dati del periodo hanno la stessa riga. |
+| Transazioni | Flussi | sì | period_box condiviso | Il grafo è del periodo; «Ridisponi» resta nel riquadro. Nessuna azione. |
+| Transazioni | Storni | no | — | Niente schede né azioni: il contenuto parte sotto la barra. |
+| Conti e carte | (pagina) = Conti | no | — | Due righe di schede; «Nuovo conto» (arancio) a destra della seconda; «Conti in breve» sotto, come già oggi. |
+| Conti e carte | Carte | no | — | «Speso nel mese» è del mese in corso e lo dice la colonna. Nuovo conto a destra. |
+| Conti e carte | Riconciliazioni | no | — | Come Conti. |
+| Conti e carte | Collegamenti bancari | no | — | Importa da file e Gestione PSD2 a destra della seconda riga, che passa a level=2. |
+| Report | (pagina) = Spese, Entrate, Flusso di cassa | sì | period_box condiviso | La `report-bar` si scioglie: schede in page_tabs, Filtri a destra delle schede. |
+| Report | Riepilogo | sì | year_box condiviso (∞) | CSV ed Excel a destra delle schede. I link delle schede non portano più `year=`, così passare a Ritmo non allarga il periodo condiviso. |
+| Report | Ritmo | sì | year_box condiviso | «Cosa è cambiato il mese scorso» dice la sua finestra. |
+| Report | Bilancio dell'anno | sì | year_box condiviso | PDF di gruppo (leggeri) e PDF (arancio) a destra delle schede. |
+| Panoramica finanziaria | (pagina) | sì | come Stato patrimoniale | /accounting/ apre la prima scheda. |
+| Panoramica finanziaria | Stato patrimoniale | sì | choice_box data + «Confronta con il 2025» (.pill-switch) | La tendina dice già la data: niente date accanto. Nessuna azione. |
+| Panoramica finanziaria | Conto economico | sì | year_box proprio + Confronta con il 2025 | PDF a destra delle schede. |
+| Panoramica finanziaria | Flusso di cassa | sì | year_box proprio + Confronta con il 2025 | PDF a destra delle schede. |
+| Panoramica finanziaria | Crescita del patrimonio | sì | choice_box mesi | Grafico, tabella e numeri sono dei mesi scelti. |
+| Panoramica finanziaria | Bilanci annuali | no | — | Elenco degli anni chiusi; le schede restano ferme. |
+| Previsioni | (pagina) = Prossimi 12 mesi | sì | choice_box orizzonte + scenari a destra | La riga dei numeri scende sotto schede e periodo. A destra delle schede: Flusso di cassa →, Modifica; via il link «Pensione e FIRE». Orizzonte e scenari conservano la scheda. Senza movimenti niente riga dei numeri, la riga del periodo resta. |
+| Previsioni | Mese per mese | sì | orizzonte + scenari | La tabella arriva fino all'orizzonte. |
+| Previsioni | Entrate e uscite ricorrenti | sì | orizzonte + scenari | I riquadri non seguono l'orizzonte, ma la riga dei numeri sì («Saldo tra N mesi»): verificato nel codice. Decisione aperta n. 1. |
+| Previsioni | Metodi | sì | orizzonte + scenari | Come Ricorrenti: cambia solo la riga dei numeri. |
+| Previsioni | Pensione e FIRE | no | — | Le ipotesi sono campi del modulo; niente riga dei numeri; le schede restano dove sono. |
+| Obiettivi | (pagina) e Raggiunti, Fondo d'emergenza, Suggeriti | no | — | «Nuovo obiettivo» a destra delle schede; «Obiettivi in breve» scende sotto le schede. |
+| Budget | (pagina) = Questo mese, e Categorie, Accantonamenti, Storico | sì | choice_box mese condiviso (∞), keep tab già oggi | Tutte le schede leggono il mese (lo Storico mostra i 12 mesi fino a quello scelto; in Accantonamenti cambia la riga dei numeri). «Il mese in breve» sotto la riga del periodo. Nessuna azione. |
+| Eventi | (pagina) = scheda Eventi di Promemoria | sì | orizzonte (per la regola: cambia due cifre della riga dei numeri) | L'elenco degli eventi non segue l'orizzonte. Senza scadenze non ci sono né riga dei numeri né riga del periodo. Azioni come Promemoria. Decisione aperta n. 1. |
+| Promemoria | (pagina) = Prossimi | sì | choice_box orizzonte, proprio (keep tab) | A destra delle schede: Calendario ▾, Modifica, Nuovo promemoria (arancio). «Segna tutti come visti» nell'intestazione del riquadro Promemoria. |
+| Promemoria | Calendario | sì | orizzonte (per la regola) | Il mese del calendario resta nelle frecce del suo riquadro (UI-62). |
+| Promemoria | Le tue scadenze | sì | orizzonte (per la regola) | L'elenco è completo; cambiano due cifre della riga dei numeri. |
+| Portafoglio | (pagina) = Posizioni | no | — | Due righe di schede; Aggiorna prezzi e Aggiungi posizione (arancio) a destra della seconda; l'avviso degli ordini teorici sotto le schede. |
+| Portafoglio | Riepilogo | no | — | Tutto a oggi. |
+| Portafoglio | Portafogli e conti titoli | no | — | Nuovo conto titoli (arancio) a destra. |
+| Portafoglio | Rendimenti | no | Persona a destra delle schede | I numeri in alto contano dall'inizio: la pagina non ha un periodo suo. |
+| Portafoglio | Rendimenti: 1M · 3M · Da inizio anno · 1A · 3A · 5A · Max (Valore giorno per giorno) e «Periodo» di Contributo dei titoli | no | nella testata del loro riquadro, .pill-switch (non più btn-primary) | Ognuno cambia solo il suo riquadro (UI-62). |
+| Portafoglio | Ordini (Eseguiti), con il suo Dal–Al | no | Dal–Al restano nella riga dei filtri del riquadro | Il Portafoglio non ha un periodo della pagina; CSV ed Excel a destra della seconda riga di schede. Se scegli l'opzione B della decisione n. 3, la riga del periodo compare anche qui. |
+| Portafoglio | Ordini teorici | no | — | Nessuna azione. |
+| Portafoglio | Calcolo commissioni | no | — | Calcolatore. |
+| Portafoglio | In evidenza | no | — | Due finestre fisse affiancate, nessuna scelta. |
+| Portafoglio | Rendite | sì | year_box proprio | Seguono l'anno «Nel 2026», il grafico e la colonna dell'anno; Ultimi 12 mesi e Prossimi 12 lo dicono nell'etichetta. |
+| Portafoglio | Composizione | no | Persona a destra delle schede | La composizione è a oggi. |
+| Portafoglio | Portafoglio modello | no | — | Modifica modello e Portafogli modello a destra. |
+| Portafoglio | Backtest | no | — | Una riga di schede, pagina in arrivo. |
+| Portafoglio | Regole e PAC | no | — | Nuovo PAC (arancio) a destra. |
+| Portafoglio | Importa dal broker | no | — | Una riga di schede; nel pop-up niente schede, come oggi. |
+| Debiti | (pagina) e Elenco dei debiti, Ammortamento, Strumenti dei debiti | no | — | «Interessi nell'anno» dice l'anno nell'etichetta. Nuovo debito (arancio) a destra; «Debiti in breve» sotto le schede. |
+| Lavoretti | (pagina) | sì | year_box proprio; con un solo anno il valore è scritto, senza tendina | Niente schede: la riga è il primo elemento della pagina. |
+| Prestiti tra persone | (pagina) | no | — | Niente testata. |
+| Assicurazioni | (pagina) | no | — | Niente schede: «Nuova polizza» da sola a destra, in una riga. |
+| Bollette | (pagina), una scheda per utenza | sì | choice_box periodo (Ultimi 12 mesi, Anno 2025…); con una sola scelta il valore è scritto | Seguono il periodo le cifre e le stagioni; il testo introduttivo scende sotto la riga del periodo. |
+| Documenti | (pagina) e In scadenza | no | — | «Anno fiscale» è un filtro dell'archivio e resta nella sua barra; le schede vanno in page-tabs. |
+| Fisco | (pagina) e 730, Plusvalenze, Bollo e IVAFE, Tetti di versamento, Lavori occasionali | sì | year_box proprio | Tutte le schede sono dell'anno scelto. La nota «Stime per pianificare…» esce da tax/_tabs.html e diventa un avviso della pagina sotto la riga del periodo. |
+| Cambi | (pagina) | no | — | Scarica i cambi BCE a destra delle schede Cambi · Prezzi storici. |
+| Prezzi storici | (pagina) | no | — | Nessuna azione. |
+| Importa | (pagina) | no | — | Conti ed Esporta e backup da soli a destra, in una riga. |
+| Esporta e backup, Istantanee, Salute dei dati, Clienti, Gruppi e famiglia | (pagine) | no | — | Niente testata; nel Consolidato di un gruppo CSV ed Excel da soli a destra. |
+| Primi passi | (pagina) e Lingua e valuta, I tuoi conti, Ripristina un backup | no | — | I passi a tutto schermo (UI-37) non cambiano. |
+| Impostazioni | (pagina) | no | — | Primi passi e Ripristina i predefiniti da soli a destra; il menu interno resta com'è. |
+| Impostazioni | Categorie, Regole di categorizzazione, Valute e cambi, Modelli AI, Classificazioni dei titoli | no | — | Niente testata. |
+| Conti e carte (fuori dal menu) | Dettaglio di un conto | no | «Ultimi N mesi» nella testata del grafico del saldo | Oggi sta nella barra in alto ma cambia solo quel grafico (UI-62). Transazioni e Modifica da soli a destra. |
+
+## Decisioni
+
+- **Nelle schede dove il periodo cambia solo qualche cifra della riga dei numeri (Previsioni › Ricorrenti e Metodi; Promemoria › Calendario, Le tue scadenze, Eventi) la riga del periodo deve esserci?** Opzioni: Sì, per la regola unica: c'è se cambia qualcosa sotto, riga dei numeri compresa / No: c'è solo dove cambia il contenuto della scheda, e quelle cifre scrivono la loro finestra nel nome («Saldo tra 12 mesi») / Promemoria: riga dei numeri solo in «Prossimi», e nelle altre schede niente periodo. Raccomandazione: Sì: altrimenti un numero cambia per un controllo che in quella scheda non si vede (verificato nel codice), e la riga resterebbe ferma in tutte le schede della stessa pagina.
+- **Nelle schede senza periodo dentro una sezione che lo ha (Dashboard › Futuro e Investimenti, Bilanci annuali, Pensione e FIRE) cosa succede allo spazio della riga?** Opzioni: La riga sparisce e il contenuto sale di circa 56 px (le schede restano ferme) / La riga resta con una frase grigia («Qui il periodo non conta: si parte da oggi»). Raccomandazione: La riga sparisce: hai chiesto che il periodo compaia solo dove si usa, e le schede, cioè la cosa che si clicca, non si muovono comunque.
+- **Transazioni › Investimenti e Portafoglio › Ordini: dove vanno le date Dal–Al?** Opzioni: Investimenti segue il periodo condiviso nella riga (come le altre schede di Transazioni); Ordini tiene Dal–Al nel riquadro / Tutte e due restano un filtro dentro il riquadro, come oggi / Tutte e due nella riga del periodo, con un periodo loro che parte da «Tutte le date». Raccomandazione: La prima: in Transazioni ogni scheda di dati ha la stessa riga del periodo condiviso (UI-17: le date non sono filtri), e il Portafoglio, che non ha un periodo della pagina, resta com'è.
+- **I messaggi dopo un'azione (Salvato, errori, «Periodo: …»), che oggi spingono giù le schede, dove vanno?** Opzioni: Tutti in basso, come i toast, fuori dal flusso / In basso solo le conferme; gli errori nella pagina, sotto la riga del periodo / Sotto la testata, nel flusso (spostano il contenuto, non le schede). Raccomandazione: Tutti in basso, tranne «Periodo: …», che diventa l'evidenza «cambiato» della riga del periodo: niente sopra le schede si muove più.
+- **Dashboard › Questo mese mescola blocchi del periodo (ciambelle, Dove va il denaro, Totale del periodo, Flusso di cassa) e blocchi del mese in corso. Come la teniamo?** Opzioni: Così com'è, con la riga del periodo / Spostiamo i blocchi del periodo in «Nel tempo», e «Questo mese» resta senza periodo. Raccomandazione: Così com'è in questo giro, controllando che i titoli dei blocchi del mese in corso lo dicano; lo spostamento dei blocchi è un lavoro a parte.
+- **Gli interruttori del periodo accesi (Confronta, Confronta con il 2025, scenari) di che colore sono?** Opzioni: Arancio pieno, come la pillola accesa di oggi / Arancio chiaro (`--clr-primary-light` con testo arancio), così il pieno resta solo all'azione principale. Raccomandazione: Arancio chiaro: in Panoramica finanziaria e in Previsioni oggi l'interruttore acceso è un secondo arancio pieno accanto all'azione principale (UI-10).
+- **Le azioni di Transazioni: «Gestisci» (righe per pagina e colonne) resta a destra delle schede o entra nel riquadro dell'elenco?** Opzioni: Nel riquadro dell'elenco, come «Righe e colonne» / Resta a destra delle schede, con Cerca duplicati e Storni (a 1440 px probabilmente solo icone). Raccomandazione: Nel riquadro: sono impostazioni della tabella, e così le azioni rimaste in riga tengono il nome.
+- **Previsioni: la scheda «Prossimi 12 mesi» va rinominata, visto che l'orizzonte va da 3 a 24 mesi?** Opzioni: Sì, «Prossimi mesi» / Sì, «Saldo previsto» / No, resta «Prossimi 12 mesi». Raccomandazione: «Prossimi mesi»: è il nome più vicino a oggi e non contraddice l'orizzonte scritto nella riga del periodo.
+
+## Registro (da portare in DESIGN.md)
+
+- UI-57 (28 nov 2026) — Barra in alto vuota (aggiorna UI-06): su ogni pagina solo ☰ (sotto 992 px), ← con il posto sempre tenuto, titolo e percorso; a destra niente, a ogni larghezza. Via periodo, azioni, l'hamburger «Periodo e modifica» e la data vuota; sul telefono non va più a capo.
+- UI-58 — Riga del periodo (aggiorna UI-05 e UI-52): un solo posto, subito sotto le schede (o in cima alla pagina se non ce ne sono), solo nelle schede dove cambiare il periodo cambia qualcosa sotto, riga dei numeri compresa. Dentro: il riquadro di partials/period_box.html, le date per esteso e al più un gruppo di interruttori del periodo. Cambiarlo resta sulla stessa scheda; la riga scorre con la pagina. «Niente selettori dentro la pagina» di UI-52 diventa «nessun periodo fuori dalla riga del periodo, salvo gli intervalli di un riquadro (UI-62)».
+- UI-59 — Azioni della pagina (aggiorna UI-06): a destra dell'ultima riga di schede, ordine fisso su `.page-actions` (filtri → servizio ed export → link → Modifica → Gestisci → l'unico arancio). Senza schede stanno da sole a destra; se non ci stanno restano solo le icone, mai l'arancio; sotto 576 px vanno su una riga loro. In modifica restano solo i comandi della modifica.
+- UI-60 — Ordine di ogni pagina (aggiorna UI-21 e UI-51): barra in alto → schede con le azioni → riga del periodo → avvisi della pagina → riga dei numeri → contenuto. La riga dei numeri non sta mai sopra le schede: cambiano Previsioni, Budget, Promemoria, Debiti e Obiettivi.
+- UI-61 — Niente sopra le schede si muove: i messaggi dopo un'azione compaiono in basso come i toast, fuori dal flusso; l'avviso «Periodo: …» diventa lo stato «cambiato» della riga del periodo.
+- UI-62 — Un intervallo che cambia un solo riquadro resta nella testata del riquadro (1M…Max e Contributo dei titoli in Rendimenti, frecce del Calendario, anni del Tasso di risparmio, mesi del grafico del saldo di un conto, Dal–Al di Ordini). Precisa UI-50 e UI-52.
+- UI-63 — Dashboard (aggiorna UI-56): la riga del periodo c'è in Panoramica, Questo mese, Nel tempo e Patrimonio, non in Futuro e Investimenti (costante `PERIOD_VIEWS`); «Confronta» solo in Panoramica; Modifica e Gestisci a destra delle schede; cambiare il periodo resta sulla vista.
+- UI-64 — Un solo interruttore a pillola `.pill-switch` (ex `.preset-btn`: i preset non ci sono più) per Confronta, Confronta con l'anno prima, scenari e intervalli dei riquadri; mai `btn-primary` per dire uno stato.
+- UI-65 — Piccoli tagli: via il link «Pensione e FIRE» da Previsioni; le tre azioni del calendario in un menu «Calendario ▾»; «Segna tutti come visti» nel riquadro Promemoria; il «Gestisci» di Transazioni diventa «Righe e colonne» nel riquadro dell'elenco; Transazioni › Investimenti segue il periodo condiviso (se approvato).
+- Aggiornamenti dei testi: DESIGN.md §6.1 (barra in alto, schede con azioni, riga del periodo), §7.1 (ordine delle azioni), §13 (checklist); REDESIGN_SCHERMATE.md, punto 2 della checklist «pagina allineata»: «periodo solo nella riga del periodo (UI-58)». UI-05, UI-06, UI-21, UI-51, UI-52 restano nel registro con il rimando.
+
+## Lavoro
+
+Circa 2 giornate, una sezione alla volta come nel riallineamento del 26 nov, con un commit per sezione.
+- Mezza giornata per la parte centrale: base.html, period_box.html, shared_period, dashboard_prefs/dashboard, CSS (circa 130 righe nuove e 70 tolte), main.js (circa 30 righe).
+- Un giorno per lo spostamento meccanico in circa 50 template di pagina più 6 partial (47 hanno oggi `topbar_actions`, 52 disegnano schede, in gran parte gli stessi), e per i casi particolari: Dashboard, Previsioni, Promemoria, Report, Panoramica finanziaria, Transazioni.
+- Mezza giornata per test (3 da adattare e 4 nuovi), design_audit, documenti, traduzioni e prove a schermo sul server demo a 1440, 992 e 375 px nei due temi.
+- A parte, se approvato, Transazioni › Investimenti con il periodo condiviso: circa 2 ore.
+
+- `app/templates/base.html`: Nell'header restano ☰, ← (visibility al posto di hidden) e titolo con percorso; via `topbar-actions` e lo span della data. In `<main>`, prima di `content` e solo se `not embedded`: `.page-head` con il blocco nuovo `page_tabs` e `.page-actions` con il blocco `topbar_actions` (stesso nome), poi `.period-row` con il blocco nuovo `period_row`. Ognuno si disegna solo se non è vuoto (`self.blocco()|trim`, come già `page_title`). I flash vanno in `.flash-stack` fisso in basso, saltando la categoria 'period'.
+- `circa 45 template con schede (dashboard, transactions/*, reports/*, accounting/base, accounts, banking, subscriptions, forecast/index e retirement, lifestyle/budget e goals, deadlines, debt, utilities, data, documents, tax ×5, portfolio ×17) e i partial transactions/_tabs, forecast/_tabs, tax/_tabs, data/_tabs, documents/_tabs, portfolio/_nav`: La chiamata delle schede passa da `content` a `{% block page_tabs %}`. Le variabili create con `{% set %}` dentro `content` (`tab_items` e `link()` del Report, `month_arg` del Budget, `utility_tabs`, `nav_active`, `view_tabs`) salgono in cima al template. La `stat_row` resta prima in `content`.
+- `circa 24 template con un periodo (dashboard, transactions/index, flows, investments, reports ×4, accounting ×4, forecast/index, lifestyle/budget, deadlines, subscriptions, portfolio/income, gigs, utilities, tax ×5)`: Il riquadro e gli interruttori del periodo passano da `topbar_actions` a `{% block period_row %}`; `keep` porta view, tab o kind.
+- `app/templates/dashboard/index.html`: Via `topbar-menu-btn`, `topbar-tools`, `dash-center`, `dash-presets` e lo script. `period_row` solo se `period_on_page`; `period_box(..., keep={'view': view})`; Confronta (.pill-switch) solo in Panoramica, con view nel link. `edit_controls` in `topbar_actions`.
+- `app/services/dashboard_prefs.py, app/routes/dashboard.py`: `PERIOD_VIEWS = {'overview', 'month', 'time', 'wealth'}` con il commento sul perché; la route passa `period_on_page` e `compare_on_page`, e mantiene `view` quando cambia compare.
+- `app/templates/partials/period_box.html`: Classi `period-box`, `period-title`, `period-word` al posto di `dash-period-*`. Dopo il riquadro `.period-range` (da `period.range_text()`, o il parametro `range` per choice_box e year_box). Con una sola opzione il valore è scritto. Title del ∞ da `SHARED_PAGES`. Stato «cambiato» da `get_flashed_messages(category_filter=['period'])`. Macro nuova `period_switches(items)`.
+- `app/services/shared_period.py`: `Period.range_text(today)`; `SHARED_PAGES` (Dashboard, Transazioni, Entrate, Uscite, Flussi, Report, Budget); in `_share()` `flash(found.label(), 'period')` al posto dell'avviso «Periodo: …».
+- `app/templates/forecast/index.html, app/routes/forecast.py`: Via il link «Pensione e FIRE»; scenari con `period_switches` e `tab` nel link; l'orizzonte porta `tab` e il redirect di `remember=1` lo conserva.
+- `app/templates/deadlines/index.html`: `choice_box('horizon', ..., keep={'tab': tab})`; le tre azioni del calendario in un `<details>` «Calendario ▾»; «Segna tutti come visti» nell'intestazione del riquadro Promemoria.
+- `app/templates/accounting/_compare.html`: `.pill-switch` (`is-active`, `aria-pressed`) al posto di `btn-primary`/`btn-ghost`, dentro `period_row`.
+- `app/templates/reports/index.html, summary.html, rhythm.html, year_review.html`: La `report-bar` si scioglie: schede in `page_tabs`, Filtri in `topbar_actions`; i link delle schede senza `year=`.
+- `app/templates/transactions/index.html, _register.html`: Il `<details class=tx-manage>` (righe per pagina, colonne, Salva) passa nell'intestazione del riquadro dell'elenco come «Righe e colonne»; Cerca duplicati e Storni restano in `topbar_actions`.
+- `app/routes/portfolio_securities.py, app/templates/portfolio/_orders_body.html, transactions/investments.html (se approvato)`: Chiamata da Transazioni, `orders_response` prende start/end da `shared_period.current().bounds()` e il riquadro non mostra Dal/Al; in Portafoglio › Ordini resta tutto com'è. CSV ed Excel portano il periodo.
+- `app/templates/banking/index.html, tax/_tabs.html, utilities/index.html, data/_tabs.html, documents/_tabs.html, portfolio/performance.html`: Collegamenti bancari a level=2; la nota del Fisco e il testo delle Bollette sotto la riga del periodo; `section-tabs` e `mb-16` diventano `page-tabs`; gli intervalli 1M…Max a `.pill-switch`.
+- `app/static/css/main.css`: Nuove sezioni «Page head» (`.page-head`, `.page-actions` con l'ordine spostato da `.topbar-actions > …`, `.is-compact`, telefono) e «Period row» (`.period-row`, `.period-box`, `.period-range`, `.is-changed`, `.pill-switch`, `:focus-within`, riduci animazioni), più `.flash-stack`. Via `.topbar-menu-btn`, `.topbar-tools`, `.topbar-actions:has(...)`, `.topbar:has(...)`, `.dash-center`, `.dash-presets`, `.dash-period-*`, la regola a 1600 px e il «va a capo» della barra a 768 px.
+- `app/static/js/main.js`: `initPageHead()`: un ResizeObserver mette `.is-compact` quando schede e azioni non ci stanno (calcolato prima del primo disegno); `initFlash` lavora sul contenitore in basso; lo stato «cambiato» torna normale dopo 6 s; tasto «p» facoltativo.
+- `scripts/design_audit.py`: Contatori con obiettivo 0: `topbar-actions` nell'header, period_box/choice_box/year_box fuori da `period_row`, `tab_bar` fuori da `page_tabs`, `.preset-btn` rimasti.
+- `tests/test_dashboard_bar.py, tests/test_period_notice.py, tests/test_pages.py, più test nuovi`: Periodo e Confronta si cercano in `.period-row`; l'avviso diventa lo stato «cambiato»; `<header>` non contiene moduli né pulsanti oltre ☰ e ←. Test nuovi: Futuro e Investimenti senza `.period-row`; in Previsioni e Budget le schede vengono prima della riga dei numeri; cambiare il periodo su «Nel tempo» resta su «Nel tempo»; Promemoria e Previsioni conservano la scheda. Da lanciare a fine sessione.
+- `docs/tecnica/DESIGN.md, docs/piano/REDESIGN_SCHERMATE.md, app/translations`: §6.1, §7.1, §13 e registro UI-57…UI-65 con gli aggiornamenti; punto 2 della checklist. Testi nuovi («Cambiato dal link», «in corso», «giorno %(n)s di %(m)s», «Calendario», «Righe e colonne», «Periodo della pagina») con `python scripts/translations.py update` e `compile`.
+
+## Rischi
+
+- Circa 50 template toccati: una chiamata delle schede rimasta in `content` le disegna sotto il periodo o due volte. Rimedio: i contatori di design_audit.py e un test che apre tutte le pagine del menu.
+- Ambito dei blocchi Jinja: le variabili create con `{% set %}` dentro `content` non si vedono in `page_tabs` e `period_row`; vanno portate in cima al template. Un errore qui rompe la pagina, non solo l'aspetto.
+- base.html disegna due volte i blocchi per sapere se sono vuoti (`|trim`): `period_view()` e `shared_period.current()` girano due volte. Va verificato che il flash 'period' non si consumi al primo passaggio (leggerlo una volta sola nel contesto).
+- Nelle schede senza periodo in una sezione che lo ha (Dashboard › Futuro e Investimenti, Bilanci annuali, Pensione e FIRE) il contenuto sale di circa 56 px. Le schede no. È l'effetto chiesto («solo dove serve»), ma si vede: vedi la decisione n. 2.
+- Dove il periodo cambia solo la riga dei numeri (Previsioni › Ricorrenti e Metodi, Promemoria › Calendario, Le tue scadenze ed Eventi, Budget › Accantonamenti) la riga c'è per la regola, ma può sembrare di troppo.
+- «Come sto» mescola il patrimonio alla fine del periodo con cifre di oggi: sotto la riga del periodo può sembrare tutto del periodo; le etichette vanno controllate. Già oggi «dalla fine del mese scorso» del patrimonio è sbagliato con un periodo passato.
+- I messaggi in basso possono coprire per qualche secondo «Primi passi» e le bolle; e un errore in basso si nota meno che in alto (decisione n. 4).
+- Pop-up (`embed=1`): la riga delle azioni e quella del periodo vanno disegnate solo fuori dai pop-up, altrimenti compaiono nelle finestre.
+- Transazioni ha 7 schede lunghe: anche spostando «Righe e colonne» nel riquadro, sotto i 1280 px Cerca duplicati e Storni diventano icone; le icone vanno scelte bene (↺ è già usata per Ripristina).
+- Transazioni › Investimenti con il periodo condiviso: di base si vedono solo le operazioni del periodo e non più tutte; i link salvati con start/end devono continuare a funzionare.
+- Spostare la riga dei numeri sotto le schede cambia su cinque pagine un'impaginazione approvata il 21 nov (UI-21).
+- Da adattare: tests/test_dashboard_bar.py, tests/test_period_notice.py, tests/test_pages.py; i test live (Playwright) che cercano il periodo nella barra non girano su Windows, quindi un errore si vede tardi.
+
+## Disegni (1440 px)
+
+```
+Legenda: ▾ tendina · ∞ periodo condiviso · (i) spiegazione · ━ scheda attiva · ⇄ Confronta · ✎ Modifica · ≡ Gestisci
+· [ ] pulsante · ( ) pillola o riquadro · (testo in corsivo tra parentesi) = nota. Menu laterale (260 px) non disegnato.
+
+1) Dashboard › Panoramica — 1440 px
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ←  Dashboard                                                                                     │
+│    Home / Dashboard                                                    (a destra niente, sempre) │
+├──────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Panoramica  Questo mese  Nel tempo  Futuro  Patrimonio  Investimenti   [✎ Modifica] [≡ Gestisci] │
+│ ━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────── │
+│ ( ▦ PERIODO ∞ (i) [2026▾]–[2026▾] [Tutto l'anno▾] )  1 gen – 31 dic 2026 · in corso  (⇄ Confronta) │
+│                                                                                                  │
+│ ! Budget del mese: Ristoranti 108 % (superato). Vedi i budget →                                  │
+│ COME STO                                                                                         │
+│ ┌──────────────────────────────────┬────────────────────┬────────────────────┬─────────────────┐ │
+│ │ PATRIMONIO NETTO al 31 dic       │ RISPARMIO DEL MESE │ LIQUIDITÀ (i)      │ DA SISTEMARE    │ │
+│ │ € 184.320          ▁▂▃▅▆         │ 31 %               │ 7,4 mesi           │ 3               │ │
+│ │ +€ 2.140 dal mese scorso         │ media 12 mesi 27 % │ ▓▓▓▓▓▓░░ su 6      │ 2 da confermare │ │
+│ └──────────────────────────────────┴────────────────────┴────────────────────┴─────────────────┘ │
+│ ┌ Entrate e uscite — 2026 (i) ─────────────────────────────────────────────────────────────────┐ │
+│ │ ENTRATE € 38.400   USCITE € 29.120   RISPARMIO 24,2 %   PORTAFOGLIO E DEBITI € 61.900        │ │
+│ │ ⇄ 2025: € 36.950   ⇄ € 28.310        ⇄ 23,4 %                         (solo con «Confronta») │ │
+│ └──────────────────────────────────────────────────────────────────────────────────────────────┘ │
+│ › Questo mese                                                                  Tutti i grafici → │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+Questo mese, Nel tempo, Patrimonio: stessa riga, senza «Confronta». Futuro e Investimenti: niente riga del periodo;
+schede e azioni restano esattamente lì, il contenuto parte circa 56 px più in alto. Nessun hamburger a nessuna larghezza.
+
+2) Budget › Questo mese — una sola scelta (il mese, condiviso)
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ←  Budget                                                                                        │
+│    Home / Stile di vita / Budget                                       (a destra niente, sempre) │
+├──────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Questo mese  Categorie  Accantonamenti  Storico                                                  │
+│ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────── │
+│ ( ▦ PERIODO ∞ (i) [Novembre 2026 ▾] )  1–30 nov 2026 · giorno 28 di 30                           │
+│                                                                                                  │
+│ ┌────────────────────┬─────────────────┬─────────────────┬───────────────────┬─────────────────┐ │
+│ │ SPESO / PREVISTO   │ RIMANE          │ GIORNI DEL MESE │ CATEGORIE SFORATE │ FUORI BUDGET    │ │
+│ │ € 1.840            │ € 410           │ 28 / 30         │ 1                 │ € 95            │ │
+│ │ su € 2.250 ▓▓▓▓▓░  │ riportati € 40  │ passati         │ Ristoranti        │ senza budget    │ │
+│ └────────────────────┴─────────────────┴─────────────────┴───────────────────┴─────────────────┘ │
+│ ┌ Ritmo di spesa (i) ──────────────────────────────────────── A questo ritmo chiudi a € 2.010 ┐  │
+│ │   ╱‾‾╱‾‾  speso nel mese      - - - ritmo ideale      ····· mese scorso                     │  │
+│ └─────────────────────────────────────────────────────────────────────────────────────────────┘  │
+│ ┌ Le categorie, dalla più vicina al limite (i) ────────────────────────── [✎ Cambia i budget] ┐  │
+│ │ Ristoranti      ▓▓▓▓▓▓▓▓▓▓▓▓|▓▓  € 260 / € 240 · 108 %                                      │  │
+│ └─────────────────────────────────────────────────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+Nessuna azione a destra delle schede. «Il mese in breve», oggi sopra le schede, è sceso sotto il periodo.
+Fisco ha la stessa forma: ( ▦ PERIODO (i) [2026 ▾] ), senza ∞, e la nota «Stime…» sotto, come avviso della pagina.
+
+3) Debiti › Panoramica — senza periodo
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ←  Debiti                                                                                        │
+│    Home / Debiti                                                       (a destra niente, sempre) │
+├──────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Panoramica  Debiti  Ammortamento  Strumenti                                     [+ Nuovo debito] │
+│ ━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────── │
+│                                                                                                  │
+│ ┌──────────────────┬────────────────┬────────────────────┬─────────────────────┬───────────────┐ │
+│ │ DEBITO RESIDUO   │ RATE MENSILI   │ RATE / REDDITO     │ INTERESSI NELL'ANNO │ ULTIMA RATA   │ │
+│ │ € 96.400 (viola) │ € 780          │ 18,4 %             │ € 1.920             │ 03/2041       │ │
+│ │ 3 debiti         │ rate in corso  │ su € 4.240 al mese │ dal piano           │ ai piani      │ │
+│ └──────────────────┴────────────────┴────────────────────┴─────────────────────┴───────────────┘ │
+│ ┌ Debito residuo nei prossimi anni ─────────────────┐ ┌ Per debito ────────────────────────────┐ │
+│ │ ▇▇▆▆▅▅▄▄▃▃▂▂▁  (viola, contratto tratteggiato)    │ │ Mutuo casa        € 88.900             │ │
+│ └───────────────────────────────────────────────────┘ └────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+Niente riga del periodo: la riga dei numeri viene 16 px sotto la linea delle schede. «Nuovo debito» è l'unico arancio.
+```
+
+## Disegni (375 px)
+
+```
+375 px, margine di 16 px. ▣ = icona del calendario (sul telefono sostituisce la parola «Periodo»).
+
+1) Dashboard › Panoramica
+┌──────────────────────────────────────┐
+│ ☰ ←  Dashboard                       │
+│      Home / Dashboard                │
+├──────────────────────────────────────┤
+│ Panoramica  Questo mese  Nel tem ›   │
+│ ━━━━━━━━━━────────────────────────── │
+│                              [✎] [≡] │
+│ ( ▣ ∞ [2026▾]–[2026▾] [Tutto l'a▾] ) │
+│ 1 gen–31 dic 2026      (⇄ Confronta) │
+│                                      │
+│ COME STO                             │
+│ ┌──────────────────────────────────┐ │
+│ │ PATRIMONIO NETTO                 │ │
+│ │ € 184.320          ▁▂▃▅▆         │ │
+│ │ +€ 2.140 dal mese scorso         │ │
+│ ├──────────────────────────────────┤ │
+│ │ RISPARMIO DEL MESE 31 %          │ │
+│ ├──────────────────────────────────┤ │
+│ │ LIQUIDITÀ 7,4 mesi  ▓▓▓▓▓░       │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+
+2) Budget › Questo mese
+┌──────────────────────────────────────┐
+│ ☰ ←  Budget                          │
+│      Home / Stile di vita / Budget   │
+├──────────────────────────────────────┤
+│ Questo mese  Categorie  Accanton ›   │
+│ ━━━━━━━━━━━───────────────────────── │
+│ ( ▣ ∞ [Novembre 2026          ▾] )   │
+│ 1–30 nov 2026 · giorno 28 di 30      │
+│                                      │
+│ ┌─────────────────┬────────────────┐ │
+│ │ SPESO / PREV.   │ RIMANE         │ │
+│ │ € 1.840 ▓▓▓▓░   │ € 410          │ │
+│ ├─────────────────┼────────────────┤ │
+│ │ GIORNI DEL MESE │ SFORATE        │ │
+│ │ 28 / 30         │ 1 Ristoranti   │ │
+│ └─────────────────┴────────────────┘ │
+│ ┌ Ritmo di spesa (i) ──────────────┐ │
+│ │ ╱‾‾╱‾‾ speso  - - ideale         │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+
+3) Debiti › Panoramica
+┌──────────────────────────────────────┐
+│ ☰ ←  Debiti                          │
+│      Home / Debiti                   │
+├──────────────────────────────────────┤
+│ Panoramica  Debiti  Ammortamen ›     │
+│ ━━━━━━━━━━────────────────────────── │
+│                     [+ Nuovo debito] │
+│                                      │
+│ ┌─────────────────┬────────────────┐ │
+│ │ DEBITO RESIDUO  │ RATE MENSILI   │ │
+│ │ € 96.400        │ € 780          │ │
+│ ├─────────────────┼────────────────┤ │
+│ │ RATE / REDDITO  │ INTERESSI ANNO │ │
+│ │ 18,4 %          │ € 1.920        │ │
+│ └─────────────────┴────────────────┘ │
+│ ┌ Debito residuo nei prossimi… ────┐ │
+│ │ ▇▆▅▄▃▂▁ (viola)                  │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+Sul telefono la barra in alto non va più a capo. Le schede scorrono di lato. Le azioni hanno una riga loro
+sotto la linea delle schede, a destra: solo icone (il nome nel title e in aria-label), tranne l'arancio, che
+tiene il nome. La riga del periodo va su due righe: il riquadro a tutta larghezza, poi date e interruttori.
+```
