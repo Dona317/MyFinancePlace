@@ -1171,6 +1171,38 @@ def test_no_alignment_while_movements_wait_or_without_a_booked_balance(client, d
     assert results[0].aligned is None and link.account.opening_balance in (None, 0)  # with pending: not comparable
 
 
+def test_two_bank_accounts_of_one_account_are_compared_on_their_sum(client, db, bank, monkeypatch):
+    """29 Nov 2026: a bank listing the same IBAN twice (a main account and a sub-account at zero). Compared one by one,
+    each pulled the account to its own balance: every download wrote a pair of «Riconciliazione» cancelling each other."""
+    from app.services import accounts as account_service
+    bank.accounts = [{"uid": "acc-1", "account_id": {"iban": IBAN}, "name": "Conto Fineco", "currency": "EUR"},
+                     {"uid": "acc-2", "account_id": {"iban": IBAN}, "name": "Conto Fineco", "currency": "EUR"}]
+    real = FakeBank.__call__
+
+    def zero_for_the_second(self, creds, method, path, params=None, body=None, psu=None):
+        if path == "/accounts/acc-2/balances":
+            return {"balances": [{"balance_type": "CLBD", "balance_amount": {"amount": "0.00"}, "reference_date": "2026-11-20"}]}
+        return real(self, creds, method, path, params, body, psu)
+    monkeypatch.setattr(FakeBank, "__call__", zero_for_the_second)
+    connection, _link = _auto_saving(client, bank)
+    for link in connection.links:
+        link.pending, link.last_booked = None, None
+    db.session.commit()
+    links = BankAccountLink.query.order_by(BankAccountLink.id).all()
+    assert len(links) == 2 and links[0].account_id == links[1].account_id is not None
+    fineco = links[0].account
+    open_banking.sync_connection(connection)
+    # the account follows the sum of the two (1234,56 + 0), recorded once
+    assert account_service.balance(fineco, date(2026, 11, 20)) == pytest.approx(1234.56)
+    assert fineco.reconciled_balance == Decimal("1234.56")
+    recorded = len(account_service.reconciliations(fineco))
+    assert recorded <= 1
+    for _ in range(3):  # later downloads: nothing more, no pair that cancels itself
+        assert all(r.aligned is None for r in open_banking.sync_connection(connection))
+    assert len(account_service.reconciliations(fineco)) == recorded
+    assert account_service.balance(fineco, date(2026, 11, 20)) == pytest.approx(1234.56)
+
+
 # ── A period refused, an account refused (25 Nov 2026) ───────────────────────
 
 def test_the_first_day_asked_to_the_bank(app):

@@ -71,6 +71,7 @@ class SyncResult:
     error: str | None = None
     created: list = field(default_factory=list)  # the transactions saved by this download
     aligned: Decimal | None = None  # the difference with the bank's balance, recorded by this download
+    comparable: bool = False        # the bank gave a booked balance in the account's currency
 
 
 @dataclass
@@ -592,6 +593,11 @@ def _balance(link: BankAccountLink, items: list[dict]) -> bool:
     return (chosen.get("balance_type") or "").upper() in BOOKED_BALANCES and currency == (link.currency or "EUR").upper()
 
 
+def _account_links(account: Account) -> list[BankAccountLink]:
+    """Every active bank account that brings its movements to this account of the app."""
+    return BankAccountLink.query.filter_by(account_id=account.id, active=True).order_by(BankAccountLink.id).all()
+
+
 def align(link: BankAccountLink) -> Decimal | None:
     """
     22 Nov 2026: the account follows the bank. The app's balance on the day of the bank's booked balance is compared
@@ -599,14 +605,21 @@ def align(link: BankAccountLink) -> Decimal | None:
     from the bank connection (the money that was there before the history read), else as a «Riconciliazione»
     movement (accounts.reconcile). Movements edited by the user stay as they are. Skipped while movements of the
     account wait in the preview: the bank's balance already counts them. Returns the difference recorded.
+    29 Nov 2026: an account of the app fed by several bank accounts (a bank listing the same IBAN as a main account
+    and sub-accounts at zero) is compared once with the SUM of their balances — compared one by one, each pulled the
+    account to its own balance and every download wrote a pair of «Riconciliazione» movements cancelling each other.
     """
     account = link.account
-    if account is None or not account.active or link.pending or link.balance is None or not link.balance_date:
+    if account is None or not account.active:
         return None
-    on = min(link.balance_date, date.today())
-    difference = money.cents(Decimal(str(link.balance)) - Decimal(str(accounts.balance(account, on))))
+    links = _account_links(account) or [link]
+    if any(k.pending or k.balance is None or not k.balance_date for k in links):
+        return None
+    on = min(min(k.balance_date for k in links), date.today())
+    bank_balance = money.cents(sum((Decimal(str(k.balance)) for k in links), Decimal("0")))
+    difference = money.cents(bank_balance - Decimal(str(accounts.balance(account, on))))
     if not difference:
-        account.reconciled_on, account.reconciled_balance = on, link.balance
+        account.reconciled_on, account.reconciled_balance = on, bank_balance
         return None
     first_day = db.session.query(db.func.min(Transaction.date)).filter(
         (Transaction.account_id == account.id) | (Transaction.counter_account_id == account.id)).scalar()
@@ -614,10 +627,10 @@ def align(link: BankAccountLink) -> Decimal | None:
         and first_day >= link.connection.created_at.date() - timedelta(days=INITIAL_DAYS + OVERLAP_DAYS)
     if account.reconciled_on is None and history_from_bank and not accounts.reconciliations(account, 1):
         account.opening_balance = money.cents(Decimal(str(account.opening_balance or 0)) + difference)
-        account.reconciled_on, account.reconciled_balance = on, link.balance
+        account.reconciled_on, account.reconciled_balance = on, bank_balance
         request_cache.clear()  # the opening balances summed so far
     else:
-        accounts.reconcile(account, on, Decimal(str(link.balance)))
+        accounts.reconcile(account, on, bank_balance)
     return difference
 
 
@@ -672,11 +685,22 @@ def sync_link(link: BankAccountLink, creds: client.Credentials, today: date | No
         comparable = _balance(link, client.balances(creds, link.uid, psu=psu))
     except client.ProviderError:
         comparable = False  # the movements matter; the balance comes with the next download
-    if comparable:
-        db.session.flush()
-        result.aligned = align(link)
+    result.comparable = comparable  # aligned once per account of the app, after all its links (sync_connection)
     link.last_sync_at = _utcnow()
     return result
+
+
+def _align_accounts(results: list[SyncResult]) -> None:
+    """Each account of the app compared with the bank once per download, on the sum of its bank accounts (align)."""
+    done = set()
+    for result in results:
+        account_id = result.link.account_id
+        if not result.comparable or account_id is None or account_id in done:
+            continue
+        done.add(account_id)
+        db.session.flush()
+        result.aligned = align(result.link)
+        db.session.commit()
 
 
 def sync_connection(connection: BankConnection, today: date | None = None, psu: dict | None = None,
@@ -708,6 +732,7 @@ def sync_connection(connection: BankConnection, today: date | None = None, psu: 
             # named after its account when the consent has several
             errors.append(_("%(account)s — %(error)s", account=_link_name(link), error=_message(exc))
                           if len(links) > 1 else _message(exc))
+    _align_accounts(results)
     connection.last_error = "; ".join(errors) or None
     log(connection, kind, results, connection.last_error)
     db.session.commit()
