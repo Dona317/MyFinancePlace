@@ -171,8 +171,10 @@
     const href = target(box, node, side);
     const g = el(href ? "a" : "g", { class: `sankey-item sankey-${node.kind}`, href: href || undefined });
     if (href) {
+      // what the link opens: the month's report for «Altre», the trades for the securities, else the transactions
+      const opens = node.kind === "other" ? t.aria_report : (node.kind === "invest" || node.kind === "sold") ? t.aria_invest : t.aria_open;
       g.classList.add("sankey-link");
-      g.setAttribute("aria-label", `${node.label}, ${whole(node.amount)}, ${shareText(box, data, node)}: ${t.aria_open || ""}`.replace(/: $/, ""));
+      g.setAttribute("aria-label", `${node.label}, ${whole(node.amount)}, ${shareText(box, data, node)}: ${opens || ""}`.replace(/: $/, ""));
     }
     g._node = node;
     g._hint = href ? (node.kind === "other" ? t.open_report : (node.kind === "invest" || node.kind === "sold") ? t.open_invest : t.open_tx) : "";
@@ -260,7 +262,9 @@
         const li = document.createElement("li");
         li.dataset.kind = side;
         li.className = `sankey-legend-${n.kind}`;
-        const href = target(box, n, side);
+        // links only where the list is seen: read aloud only, the drawing's links are the ones to tab to (no
+        // stop on something invisible)
+        const href = visible ? target(box, n, side) : null;
         const row = href ? Object.assign(document.createElement("a"), { href }) : document.createElement("span");
         row.className = "sankey-legend-row";
         const dot = Object.assign(document.createElement("span"), { className: `sankey-dot sankey-dot-${n.kind}` });

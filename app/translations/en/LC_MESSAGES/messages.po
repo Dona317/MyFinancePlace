@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 11:59+0100\n"
+"POT-Creation-Date: 2026-11-29 12:17+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -16751,8 +16751,14 @@ msgstr "yearly money-weighted (XIRR) · TWR %(twr)s"
 msgid "aperto"
 msgstr "open"
 
+msgid "apri gli investimenti"
+msgstr "open the investments"
+
 msgid "apri il promemoria"
 msgstr "open the reminder"
+
+msgid "apri il report del mese"
+msgstr "open the month's report"
 
 msgid "apri le transazioni"
 msgstr "open the transactions"

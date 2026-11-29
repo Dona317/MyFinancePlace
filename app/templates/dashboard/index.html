@@ -336,7 +336,8 @@
                           'of_income': _('%(share)s delle entrate', share='{share}'), 'of_expenses': _('%(share)s delle uscite', share='{share}'),
                           'open_tx': _('Clic: apri le transazioni'), 'open_report': _('Clic: apri il report del mese'),
                           'open_invest': _('Clic: apri gli investimenti'), 'more': _('e altre %(n)s', n='{n}'),
-                          'aria_open': _('apri le transazioni')}|tojson }}'>
+                          'aria_open': _('apri le transazioni'),
+                          'aria_report': _('apri il report del mese'), 'aria_invest': _('apri gli investimenti')}|tojson }}'>
         <script type="application/json">{{ sk|tojson }}</script>
       </div>
       {# the names and figures as a list: read aloud on a wide block, shown under the drawing on a phone #}
@@ -617,17 +618,25 @@
 {# UI-68: the arrangement saved before was put back to the new default (every chart in «Panoramica»), once — said at
    the bottom like the other messages (UI-61), with the way back #}
 {% if layout_notice %}
-<div class="flash-stack layout-notice" id="layout-notice" role="status">
-  <div class="alert alert-info">
+<div class="flash-stack" id="layout-notice-stack" role="status">
+  <div class="alert alert-info layout-notice" id="layout-notice">
     <i class="bi bi-info-circle"></i>
     <span class="layout-notice-text">{{ _('La Panoramica ora mostra tutti i grafici, in un ordine nuovo.') }}</span>
     <form method="POST" action="{{ url_for('dashboard.restore_layout') }}" class="layout-notice-form">
       <button type="submit" class="btn btn-ghost btn-sm">{{ _('Ripristina la disposizione di prima') }}</button>
     </form>
     <button type="button" class="layout-notice-close" aria-label="{{ _('Chiudi') }}" title="{{ _('Chiudi') }}"
-            onclick="document.getElementById('layout-notice').remove()"><i class="bi bi-x-lg"></i></button>
+            onclick="this.closest('.alert').remove()"><i class="bi bi-x-lg"></i></button>
   </div>
 </div>
+<script>
+  // another message at the bottom already (UI-61): this one joins its stack, so that the two do not cover each other
+  (() => {
+    const own = document.getElementById("layout-notice-stack");
+    const other = [...document.querySelectorAll(".flash-stack")].find(stack => stack !== own);
+    if (own && other) { other.appendChild(document.getElementById("layout-notice")); own.remove(); }
+  })();
+</script>
 {% endif %}
 
 {% endblock %}

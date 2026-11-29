@@ -108,6 +108,8 @@ def test_the_reset_is_said_once_and_the_arrangement_before_can_come_back(client,
     saved = [dict(w, span=1, visible=w["id"] in ("cashflow", "sankey")) for w in dashboard_prefs.default_layout()]
     settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
     settings_store.set_json(dashboard_prefs.REVEALED_SETTING, BEFORE_RESET)
+    # saved on the page in bands, as a real arrangement is: without it upgrade() drops it before reveal() runs
+    settings_store.set(dashboard_prefs.VERSION_SETTING, str(dashboard_prefs.LAYOUT_VERSION))
     page = client.get("/dashboard").get_data(as_text=True)
     assert 'id="layout-notice"' in page and "Ripristina la disposizione di prima" in page
     assert 'action="/dashboard/layout/restore"' in page

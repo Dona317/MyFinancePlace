@@ -1639,7 +1639,7 @@ a.sankey-legend-row:hover .sankey-legend-name { text-decoration: underline; }
 .dash-band-more { margin-left: auto; font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-primary); text-decoration: none; }
 .dash-band-more:hover { text-decoration: underline; }
 /* UI-68: the one-time message after the new default of «Panoramica», with the way back */
-.layout-notice .alert { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.alert.layout-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .layout-notice-text { flex: 1 1 220px; min-width: 0; }
 .layout-notice-form { margin: 0; }
 .layout-notice-close { border: 0; background: none; color: inherit; cursor: pointer; padding: 2px; opacity: .8; }
