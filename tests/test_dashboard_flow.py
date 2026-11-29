@@ -26,7 +26,7 @@ def test_sankey_flows_from_income_to_expenses_and_savings(app, db):
     assert [(n["label"], n["amount"]) for n in flow["expenses"]] == [("Casa", 800.0), ("Alimentari", 300.0),
                                                                      ("Risparmio", 1400.0)]
     assert flow["middle"] == {"label": "Entrate", "amount": 2500.0, "kind": "income"} and flow["other"] == "Altre"
-    # UI-69: what each node is, for its colour; its share of the middle
+    # UI-70: what each node is, for its colour; its share of the middle
     assert [n["kind"] for n in flow["incomes"]] == ["income", "income"]
     assert [n["kind"] for n in flow["expenses"]] == ["expense", "expense", "saving"]
     assert flow["expenses"][-1]["category"] is None and flow["expenses"][0]["share"] == 32.0

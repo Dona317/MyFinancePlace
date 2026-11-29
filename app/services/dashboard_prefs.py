@@ -85,7 +85,7 @@ WIDGETS = {
 }
 # UI-18: the bands of the page, from the most urgent to the slowest, every one open (UI-25: «Nel tempo» and «Futuro»
 # started closed, and nobody opened them).
-# UI-68 (29 Nov 2026): «Panoramica» shows every chart again, read top to bottom as a story — how I am, where the money
+# UI-69 (29 Nov 2026): «Panoramica» shows every chart again, read top to bottom as a story — how I am, where the money
 # goes this month, how it goes over time, what is coming. At three columns each band closes in full rows: the whole
 # row for the Sankey and the rows of figures, two thirds for the charts along the months or the days, a third for
 # lists, doughnuts, cards and sketches; the two halves of a row speak of the same thing.
@@ -104,7 +104,7 @@ BANDS = {
     "future": (_l("Futuro"), ("future_balance", "big_expenses", "future_net_worth", "fire", "goals_eta",
                                "debt_payoff", "future_income"), True),
 }
-# UI-49: the tab of a band, linked from the band's title in «Panoramica» («Apri la scheda →», UI-68)
+# UI-49: the tab of a band, linked from the band's title in «Panoramica» («Apri la scheda →», UI-69)
 BAND_VIEW = {"month": "month", "time": "time", "future": "future"}
 BAND_OF = {widget: band for band, (_title, members, _open) in BANDS.items() for widget in members}
 
@@ -113,11 +113,11 @@ SPANS = (1, 2, 3)
 HEIGHTS = (0, 1, 2, 3)  # 0: as tall as its content (and its row); 1–3: medium, tall, very tall
 
 
-# Hidden at first (Modifica shows them again). UI-68: only three blocks that are not charts and repeat figures already
+# Hidden at first (Modifica shows them again). UI-69: only three blocks that are not charts and repeat figures already
 # on the page — the month's totals (in the Sankey's header now), the period's total (the figures of «Come sto» drawn
 # as bars), «Da sistemare» (the card on top, with its links)
 DEFAULT_HIDDEN = {"to_fix", "month_totals", "year_total"}
-# UI-49 (26 Nov 2026, replaced by UI-68): «Panoramica» kept «Come sto» and one chart of each band; the others went to
+# UI-49 (26 Nov 2026, replaced by UI-69): «Panoramica» kept «Come sto» and one chart of each band; the others went to
 # the tabs. Kept for the step «tabs-ui49» below, which an older archive may still have pending.
 MOVED_TO_TABS = ("month_totals", "pace", "bridge", "money_map", "budget_top", "next_days", "expense_pie", "income_pie",
                  "year_total", "net_worth", "investments_trend", "savings_trend", "net_worth_bridge", "expense_trend",
@@ -131,7 +131,7 @@ REVEALED_SHAPES = {"sankey-2x2": ("sankey", {"span": 2, "height": 2})}
 # a step of REVEALED that hides blocks instead (they went to a tab of their own)
 HIDDEN_STEPS = {"tabs-ui49": MOVED_TO_TABS}
 # a step of REVEALED that puts the arrangement back to the default once, keeping a copy of the one saved before
-# (UI-68: every chart in «Panoramica», in the new order and sizes); the steps before it are marked done unapplied
+# (UI-69: every chart in «Panoramica», in the new order and sizes); the steps before it are marked done unapplied
 RESET_STEPS = ("all-charts-ui68",)
 BEFORE_SETTING = "dashboard.layout.before_ui68"
 REVEALED_SETTING = "dashboard.revealed"
@@ -346,12 +346,12 @@ def reveal() -> list[str]:
 
 
 def previous_layout() -> list | None:
-    """The arrangement saved before the reset of UI-68, while it can still be put back."""
+    """The arrangement saved before the reset of UI-69, while it can still be put back."""
     return settings_store.get_json(BEFORE_SETTING, None, expect=list) or None
 
 
 def restore_previous_layout() -> bool:
-    """Puts back the arrangement saved before the reset of UI-68 (its copy is then dropped); False when there is none."""
+    """Puts back the arrangement saved before the reset of UI-69 (its copy is then dropped); False when there is none."""
     saved = previous_layout()
     if not saved:
         return False

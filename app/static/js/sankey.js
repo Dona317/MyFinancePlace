@@ -1,4 +1,4 @@
-/* The money flow (Sankey) drawn on the block's real size (22 Nov 2026, UI-33; redrawn by meaning, UI-69).
+/* The money flow (Sankey) drawn on the block's real size (22 Nov 2026, UI-33; redrawn by meaning, UI-70).
 
    The server writes the figures in a <script type="application/json"> inside the .sankey-box (services/sankey.py):
    the income categories, the expense ones, the middle, each node with its `kind`. Here they are laid out on the

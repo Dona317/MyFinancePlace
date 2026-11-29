@@ -184,7 +184,9 @@ def test_dashboard_renders_with_data(client, sample_data):
 def test_the_period_can_span_several_years(client, sample_data):
     html = client.get("/dashboard?year=2026&year_to=2025&part=Q2").get_data(as_text=True)
     # from 2025 to 2026 (any order), whole years: no quarter, the cards and the charts over both
-    assert "2025–2026" in html and 'class="period-more" open' in html and 'name="year_to" class="form-control"' in html
+    assert "2025–2026" in html and 'class="period-more" open' in html
+    # UI-67: «Più anni» with steppers, the years in hidden fields sent by Applica
+    assert 'name="year" value="2025" data-more-input="from"' in html and 'name="year_to" value="2026" data-more-input="to"' in html
     assert "start=2025-01-01" in html and "end=2026-12-31" in html
     single = client.get("/dashboard?year=2026&year_to=2026&part=year").get_data(as_text=True)
     assert "Tutto il 2026" in single and "2025–2026" not in single

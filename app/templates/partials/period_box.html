@@ -3,7 +3,9 @@
    the five quick choices of the calendar (fixed, not presets), the year with its arrows (they change the grid only,
    no reload), the months in rows of quarters, the halves and the whole year, «Più anni». Every choice is a link to
    the page itself with year, year_to and part, and the page's own parameters (`keep`) kept. After the chip: the days
-   written out, the grey «in corso» tag, the shared ∞ and «Torna a…» when the period does not hold today. #}
+   written out, the grey «in corso» tag, the shared ∞ and «Torna a…» when the period does not hold today.
+   On a phone (≤ 576 px) the panel is a sheet from the bottom of the screen over a dimmed page, with a title and ✕
+   (main.css, main.js initPeriodPicker). Keyboard: ←/→ on the chip step, PageUp/PageDown move a year, «p» opens it. #}
 
 {% macro _step(target, rel, label, off_title) -%}
 {% if target %}<a class="period-step" href="{{ target.url }}" rel="{{ rel }}" data-period-step="{{ rel }}"
@@ -13,20 +15,42 @@
 {%- endmacro %}
 
 {% macro _trigger(long, short, full) -%}
-<summary class="period-trigger" aria-haspopup="dialog" aria-label="{{ _('Periodo') }}: {{ full }}" title="{{ full }}">
+<summary class="period-trigger" aria-haspopup="dialog" aria-label="{{ _('Periodo') }}: {{ full }}" title="{{ full }} (P)" aria-keyshortcuts="p">
   <i class="bi bi-calendar3"></i>
   <span class="period-label"><span class="period-label-long">{{ long }}</span><span class="period-label-short">{{ short }}</span></span>
   <i class="bi bi-chevron-down period-caret"></i>
 </summary>
 {%- endmacro %}
 
+{# the dimmed page behind the sheet and the sheet's head (a handle, the title, ✕): drawn on a phone only #}
+{% macro _scrim() -%}
+<div class="period-scrim" data-period-scrim aria-hidden="true"></div>
+{%- endmacro %}
+
+{% macro _sheet_head() -%}
+<div class="period-sheet-head">
+  <span class="period-sheet-handle" aria-hidden="true"></span>
+  <span class="period-sheet-title">{{ _('Scegli il periodo') }}</span>
+  <button type="button" class="period-sheet-close" data-period-close aria-label="{{ _('Chiudi') }}" title="{{ _('Chiudi') }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>
+{%- endmacro %}
+
+{# a year of «Più anni» between ‹ and ›: the arrows change the hidden field, Applica shows the years #}
+{% macro _year_stepper(which, value, label, before, after, off_before, off_after) -%}
+<span class="period-stepper" role="group" aria-label="{{ label }}" data-more-stepper="{{ which }}">
+  <button type="button" class="period-year-step" data-more-step="-1" aria-label="{{ before }}"{{ ' disabled' if off_before }}><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+  <span class="period-stepper-num" aria-live="polite">{{ value }}</span>
+  <button type="button" class="period-year-step" data-more-step="1" aria-label="{{ after }}"{{ ' disabled' if off_after }}><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+</span>
+{%- endmacro %}
+
 {% macro _shared_note() -%}
 <p class="period-note"><span aria-hidden="true">∞</span> {{ _('Vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget') }}</p>
 {%- endmacro %}
 
-{# the days, «in corso» as a grey tag of its own, the shared ∞ #}
-{% macro _after(text, shared=false) -%}
-{% if text %}{% set days, running = split_running(text) %}<span class="period-range">{{ days }}</span>
+{# the days, how far the month has gone (Budget: «· giorno 28 di 30»), «in corso» as a grey tag of its own, the shared ∞ #}
+{% macro _after(text, shared=false, day=none) -%}
+{% if text %}{% set days, running = split_running(text) %}<span class="period-range">{{ days }}{% if day %}<span class="period-day"> · {{ day }}</span>{% endif %}</span>
 {%- if running %} <span class="period-tag">{{ _('in corso') }}</span>{% endif %}{% endif %}
 {% if shared %}<span class="period-shared" role="img" aria-label="{{ _('Periodo condiviso') }}" title="{{ _('Periodo condiviso: vale anche per Dashboard, Transazioni, Entrate, Uscite, Flussi, Report e Budget') }}">∞</span>{% endif %}
 {%- endmacro %}
@@ -40,11 +64,13 @@
 {% macro period_box(period, years, keep={}, shared=true) -%}
 {% set nav = period_nav(period, years, keep) %}
 {% set rolling = period.part == 'last12' %}
-<div class="period-chip" role="group" aria-label="{{ _('Periodo') }}" data-period-chip>
+<div class="period-chip" role="group" aria-label="{{ _('Periodo') }}" data-period-chip data-year-prev="{{ nav.year_before }}" data-year-next="{{ nav.year_after }}">
   {{ _step(nav.before, 'prev', _('Periodo precedente'), _('Gli ultimi 12 mesi arrivano sempre a oggi') if rolling else _('Niente prima')) }}
   <details class="period-picker">
     {{ _trigger(period.title(), period.title(short=True), period.label() if period.unit == 'quarter' else period.title()) }}
+    {{ _scrim() }}
     <div class="period-pop" role="dialog" aria-label="{{ _('Scegli il periodo') }}">
+      {{ _sheet_head() }}
       <div class="period-quick">
         {% for label, url, on in nav.quick %}<a class="pill-switch{{ ' is-active' if on }}" href="{{ url }}"{% if on %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
       </div>
@@ -62,11 +88,15 @@
       </div>
       <details class="period-more"{{ ' open' if period.unit == 'years' }}>
         <summary>{{ _('Più anni') }}</summary>
-        <form method="GET" class="period-more-form">
+        {# ‹ 2024 › – ‹ 2026 ›: within the years offered, the second never before the first #}
+        <form method="GET" class="period-more-form" data-more-years data-low="{{ nav.low }}" data-high="{{ nav.high }}">
           {% for key, value in keep.items() if key not in ('year', 'year_to', 'part') %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
           <input type="hidden" name="part" value="year" />
-          <label>{{ _('Dal') }} <input type="number" name="year" class="form-control" min="{{ nav.low }}" max="{{ nav.high }}" value="{{ nav['from'] }}" required /></label>
-          <label>{{ _('Al') }} <input type="number" name="year_to" class="form-control" min="{{ nav.low }}" max="{{ nav.high }}" value="{{ nav.to }}" required /></label>
+          <input type="hidden" name="year" value="{{ nav['from'] }}" data-more-input="from" />
+          <input type="hidden" name="year_to" value="{{ nav.to }}" data-more-input="to" />
+          {{ _year_stepper('from', nav['from'], _('Dal'), _('Dal: un anno prima'), _('Dal: un anno dopo'), nav['from'] <= nav.low, nav['from'] >= nav.to) }}
+          <span class="period-more-dash" aria-hidden="true">–</span>
+          {{ _year_stepper('to', nav.to, _('Al'), _('Al: un anno prima'), _('Al: un anno dopo'), nav.to <= nav['from'], nav.to >= nav.high) }}
           <button type="submit" class="btn btn-ghost btn-sm">{{ _('Applica') }}</button>
         </form>
       </details>
@@ -84,8 +114,11 @@
    patrimoniale, the periods of Bollette): the chip with ‹ › to the option next to it and a panel listing them;
    'scale' — a horizon from today or a duration back (Promemoria, Ricorrenti, Previsioni, Crescita): a segmented
    scale of links, 1 click; 'auto' is 'steps'. A single option stays written out. `lead`: «Prossimi», «Ultimi»
-   before the scale; `small`: the scale in the header of a block (UI-62). #}
-{% macro choice_box(name, options, current, keep={}, shared=false, hint=none, prefix='period', range=none, kind='auto', lead=none, small=false) -%}
+   before the scale; `small`: the scale in the header of a block (UI-62). `day`: how far the current month has gone,
+   after the days (Budget). In the panel of 'steps': `quick`, (value, label) pills on top (Stato patrimoniale: Oggi,
+   Fine mese scorso, Fine anno scorso), then `heading` over the list and `listed`, (value, label, title), listed in
+   place of the options (the ends of the months). #}
+{% macro choice_box(name, options, current, keep={}, shared=false, hint=none, prefix='period', range=none, kind='auto', lead=none, small=false, day=none, quick=none, heading=none, listed=none) -%}
 {% set kind = 'text' if options|length == 1 else ('steps' if kind == 'auto' else kind) %}
 {% set ns = namespace(index=none) %}
 {% for option in options %}{% if option[0]|string == current|string %}{% set ns.index = loop.index0 %}{% endif %}{% endfor %}
@@ -109,13 +142,24 @@
   {{ _step({'url': page_url(keep, **{name: older[0]}), 'label': older[1]} if older else none, 'prev', _('Precedente'), _('Niente prima')) }}
   <details class="period-picker">
     {{ _trigger(chosen[1], chosen[2] if chosen|length > 2 else chosen[1], chosen[1]) }}
+    {{ _scrim() }}
     <div class="period-pop is-list" role="dialog" aria-label="{{ _('Scegli il periodo') }}">
-      {# long names (the months of Budget, «Ultimi 12 mesi») in two columns, the years in three or more #}
-      <div class="period-list{{ ' is-wide' if options|map(attribute=1)|map('string')|map('length')|max > 6 }}">
-        {% for option in options %}{% set on = loop.index0 == ns.index %}
-        <a class="period-cell{{ ' is-current' if on }}" href="{{ page_url(keep, **{name: option[0]}) }}"{% if on %} aria-current="true"{% endif %}>{{ option[1] }}</a>
+      {{ _sheet_head() }}
+      {% if quick %}
+      <div class="period-quick">
+        {% for value, label in quick %}{% set on = value|string == current|string %}<a class="pill-switch{{ ' is-active' if on }}" href="{{ page_url(keep, **{name: value}) }}"{% if on %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+      </div>
+      {% endif %}
+      {% set shown = listed if listed is not none else options %}
+      {% if heading and shown %}<p class="period-list-head" id="{{ prefix }}-{{ name }}-head">{{ heading }}</p>{% endif %}
+      {# long names (the months of Budget, «Ultimi 12 mesi») in two columns, the years and the short months in three or more #}
+      {% if shown %}
+      <div class="period-list{{ ' is-wide' if shown|map(attribute=1)|map('string')|map('length')|max > 8 }}"{% if heading %} role="group" aria-labelledby="{{ prefix }}-{{ name }}-head"{% endif %}>
+        {% for option in shown %}{% set on = option[0]|string == current|string %}
+        <a class="period-cell{{ ' is-current' if on }}" href="{{ page_url(keep, **{name: option[0]}) }}"{% if listed is not none and option|length > 2 %} title="{{ option[2] }}"{% endif %}{% if on %} aria-current="true"{% endif %}>{{ option[1] }}</a>
         {% endfor %}
       </div>
+      {% endif %}
       {% if hint %}<p class="period-note">{{ hint }}</p>{% endif %}
       {% if shared %}{{ _shared_note() }}{% endif %}
     </div>
@@ -123,7 +167,7 @@
   {{ _step({'url': page_url(keep, **{name: newer[0]}), 'label': newer[1]} if newer else none, 'next', _('Successivo'), _('Niente dopo')) }}
 </div>
 {% endif %}
-{{ _after(range, shared) }}
+{{ _after(range, shared, day) }}
 {%- endmacro %}
 
 {% macro year_box(year, years, keep={}, shared=false, hint=none, range=none) -%}

@@ -1212,51 +1212,136 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // UI-67: the period chip. The panel closes on a click outside or Escape (the focus back on its centre) and opens on the
-// side where it fits; the year arrows inside it change the grid only, no reload; ←/→ on the chip go to the period
-// before or after (its ‹ › links); ←/→, Home and End move between the segments of a scale. Every choice stays a link.
+// side where it fits; on a phone it is a sheet from the bottom over the dimmed page, closed by ✕, by the dimmed page or
+// by Escape, with the focus kept inside it and the page under it still. The year arrows inside it change the grid
+// only, no reload. In the grid one cell is in the Tab order: the arrows, Home and End move between the cells, PageUp
+// and PageDown change its year, Enter and Space choose. On the chip ←/→ go to the period before or after (its ‹ ›
+// links), PageUp/PageDown to the same part a year before or after; «p» outside the fields opens the panel of the
+// period row. ‹ › are fetched ahead on hover or focus. ←/→, Home and End move between the segments of a scale.
+// Every choice stays a link.
 function initPeriodPicker() {
+  // a page fetched ahead and shown now: the server shared nothing then, asking for it again shares its period
+  if (document.querySelector("[data-period-unshared]")) {
+    fetch(window.location.href, { method: "HEAD", cache: "no-store", credentials: "same-origin" }).catch(() => {});
+  }
   const chips = document.querySelectorAll("[data-period-chip]");
   const scales = document.querySelectorAll("[data-period-scale]");
   if (!chips.length && !scales.length) return;
+  const sheet = window.matchMedia("(max-width: 576px)");
   const opened = () => document.querySelectorAll("details.period-picker[open]");
+  const close = (picker, focus) => { picker.open = false; if (focus) picker.querySelector("summary").focus(); };
   document.addEventListener("click", event => opened().forEach(picker => { if (!picker.contains(event.target)) picker.open = false; }));
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
-    opened().forEach(picker => { picker.open = false; picker.querySelector("summary").focus(); });
+    opened().forEach(picker => close(picker, true));
   });
-  // a page shown again from the browser's history: not loading any more
-  window.addEventListener("pageshow", () => chips.forEach(chip => chip.classList.remove("is-loading")));
+  // crossing 576 px with a panel open would show a popover locked like a sheet, or a sheet without its lock: closed
+  const onResize = () => opened().forEach(picker => close(picker, false));
+  if (sheet.addEventListener) sheet.addEventListener("change", onResize); else if (sheet.addListener) sheet.addListener(onResize);
+  // the sheet keeps the focus inside it
+  document.addEventListener("focusin", event => opened().forEach(picker => {
+    if (picker.dataset.locked && !picker.querySelector(".period-pop").contains(event.target)) focusPeriodChoice(picker, true);
+  }));
+  // «p» outside the fields: the period row in view and its panel open on the current choice (a scale: its segment)
+  document.addEventListener("keydown", event => {
+    if ((event.key || "").toLowerCase() !== "p" || event.ctrlKey || event.altKey || event.metaKey || event.repeat || event.defaultPrevented) return;
+    const target = event.target;
+    if (target instanceof Element && (target.closest("input, textarea, select, [contenteditable]") || target.isContentEditable)) return;
+    if (document.documentElement.classList.contains("no-scroll")) return;  // a window over the page
+    const row = document.querySelector(".period-row");
+    const picker = row && row.querySelector("details.period-picker");
+    const segment = row && !picker && (row.querySelector(".period-seg.is-active") || row.querySelector(".period-seg"));
+    if (!picker && !segment) return;
+    event.preventDefault();
+    row.scrollIntoView({ block: "nearest" });
+    if (segment) segment.focus();
+    else if (picker.open) focusPeriodChoice(picker, sheet.matches);
+    else picker.open = true;  // its toggle puts the focus on the current choice
+  });
+  // a page shown again from the browser's history: not loading any more, the panel left open by a choice closed
+  window.addEventListener("pageshow", event => {
+    chips.forEach(chip => chip.classList.remove("is-loading"));
+    if (event.persisted) opened().forEach(picker => close(picker, false));
+  });
   const plainClick = event => !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button);
+  // ‹ ›: the page they lead to fetched ahead once, so the step feels immediate (not when the connection saves data)
+  const fetched = new Set();
+  const prefetch = link => {
+    if (!link.href || fetched.has(link.href) || (navigator.connection && navigator.connection.saveData)) return;
+    fetched.add(link.href);
+    document.head.appendChild(Object.assign(document.createElement("link"), { rel: "prefetch", href: link.href }));
+  };
   chips.forEach(chip => {
     const picker = chip.querySelector("details.period-picker");
     chip.addEventListener("click", event => {
       if (event.target.closest("a[href]") && plainClick(event)) chip.classList.add("is-loading");
     });
+    chip.querySelectorAll("a[data-period-step]").forEach(step => {
+      step.addEventListener("mouseenter", () => prefetch(step));
+      step.addEventListener("focus", () => prefetch(step));
+    });
+    const stepHref = rel => (chip.querySelector(`a[data-period-step="${rel}"]`) || {}).href || "";
     chip.addEventListener("keydown", event => {
       if ((picker && picker.open) || event.altKey || event.ctrlKey || event.metaKey) return;
-      const rel = { ArrowLeft: "prev", ArrowRight: "next" }[event.key];
-      const step = rel && chip.querySelector(`a[data-period-step="${rel}"]`);
-      if (!step) return;
+      let href;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") href = stepHref(event.key === "ArrowLeft" ? "prev" : "next");
+      else if (event.key === "PageUp" || event.key === "PageDown") {
+        // a year before or after; a chip with a list of options only (the single-choice pages): the option next to it
+        const name = event.key === "PageUp" ? "yearPrev" : "yearNext";
+        href = name in chip.dataset ? chip.dataset[name] : stepHref(event.key === "PageUp" ? "prev" : "next");
+      } else return;
+      if (!href) return;
       event.preventDefault();
       chip.classList.add("is-loading");
-      window.location.href = step.href;
+      window.location.href = href;
     });
     if (!picker) return;
     const pop = picker.querySelector(".period-pop");
+    // ✕ and the dimmed page close the sheet; listened on themselves, since iOS sends no click from a plain <div> to
+    // a listener on the document
+    picker.querySelectorAll("[data-period-scrim], [data-period-close]").forEach(item =>
+      item.addEventListener("click", event => { event.preventDefault(); close(picker, true); }));
     picker.addEventListener("toggle", () => {
-      if (!picker.open) return;
-      pop.classList.remove("is-right");
-      if (pop.getBoundingClientRect().right > document.documentElement.clientWidth - 8) pop.classList.add("is-right");
-      const first = pop.querySelector('[aria-current="true"]') || pop.querySelector("a[href], button:not(:disabled)");
-      if (!first) return;
-      first.focus({ preventScroll: true });
-      // a long list (the months of Budget): the choice in view
-      const list = first.closest(".period-list");
-      if (list) list.scrollTop = first.offsetTop - list.offsetTop - list.clientHeight / 2;
+      if (!picker.open) {
+        if (!picker.dataset.locked) return;
+        delete picker.dataset.locked;
+        pop.removeAttribute("aria-modal");
+        if (!document.querySelector(".modal-overlay.open, details.period-picker[open][data-locked]")) {
+          document.documentElement.classList.remove("no-scroll");
+        }
+        return;
+      }
+      // one panel at a time (the «p» key opens one without a click outside the others)
+      opened().forEach(other => { if (other !== picker) close(other, false); });
+      if (sheet.matches) {
+        picker.dataset.locked = "1";
+        pop.setAttribute("aria-modal", "true");
+        document.documentElement.classList.add("no-scroll");
+      } else {
+        pop.classList.remove("is-right");
+        if (pop.getBoundingClientRect().right > document.documentElement.clientWidth - 8) pop.classList.add("is-right");
+      }
+      focusPeriodChoice(picker, sheet.matches);
+    });
+    pop.addEventListener("keydown", event => {
+      // Space chooses like Enter (on a link it would scroll the page)
+      if (event.key === " " && event.target.matches("a[href]")) { event.preventDefault(); event.target.click(); return; }
+      if (event.key !== "Tab" || !picker.dataset.locked) return;
+      // what Tab can reach: not the cells out of the roving order, not the inside of «Più anni» while it is closed
+      const shown = item => (item.checkVisibility ? item.checkVisibility() : item.getClientRects().length > 0);
+      const items = [...pop.querySelectorAll("a[href], button:not(:disabled), summary")].filter(item => item.tabIndex >= 0 && shown(item));
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
     const grid = chip.querySelector("[data-period-grid]");
-    if (grid) chip.querySelectorAll("[data-year-step]").forEach(button => button.addEventListener("click", () =>
-      paintPeriodYear(chip, grid, Number(grid.dataset.year) + Number(button.dataset.yearStep))));
+    if (grid) {
+      chip.querySelectorAll("[data-year-step]").forEach(button => button.addEventListener("click", () =>
+        paintPeriodYear(chip, grid, Number(grid.dataset.year) + Number(button.dataset.yearStep))));
+      initPeriodGrid(chip, grid);
+    }
+    chip.querySelectorAll("[data-more-years]").forEach(initPeriodYears);
   });
   scales.forEach(track => track.addEventListener("keydown", event => {
     const segments = [...track.querySelectorAll(".period-seg")];
@@ -1270,6 +1355,79 @@ function initPeriodPicker() {
   }));
 }
 
+// The focus on the panel's current choice (else the grid's cell in the Tab order, else its first entry), in view:
+// in the list of a long panel, or in the sheet itself on a phone
+function focusPeriodChoice(picker, inSheet) {
+  const pop = picker.querySelector(".period-pop");
+  const first = pop.querySelector('[aria-current="true"]') || pop.querySelector('.period-grid .period-cell[tabindex="0"]')
+    || pop.querySelector(".period-quick a[href], .period-cell[href], button:not(:disabled):not([data-period-close])");
+  if (!first) return;
+  first.focus({ preventScroll: true });
+  const list = first.closest(".period-list");
+  if (inSheet) {
+    const top = first.getBoundingClientRect().top - pop.getBoundingClientRect().top + pop.scrollTop;
+    if (top + first.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = top - pop.clientHeight / 2;
+  } else if (list) {
+    list.scrollTop = first.offsetTop - list.offsetTop - list.clientHeight / 2;
+  }
+}
+
+// The roving Tab stop of the panel's grid: one cell takes the focus from Tab (the choice, else today, else the first);
+// the arrows move it (rows of a quarter, then the halves: a column of the months above the half under it), Home and
+// End to the ends of the row, PageUp/PageDown show the year before or after with the focus kept on the same cell
+function initPeriodGrid(chip, grid) {
+  const rows = () => [...grid.querySelectorAll(".period-grid-row")].map(row => [...row.querySelectorAll(".period-cell")]);
+  const rove = target => grid.querySelectorAll(".period-cell").forEach(cell => { cell.tabIndex = cell === target ? 0 : -1; });
+  rove(grid.querySelector(".period-cell.is-current") || grid.querySelector(".period-cell.is-today") || grid.querySelector(".period-cell"));
+  grid.addEventListener("focusin", event => { const cell = event.target.closest(".period-cell"); if (cell) rove(cell); });
+  grid.addEventListener("keydown", event => {
+    const cell = event.target.closest(".period-cell");
+    if (!cell || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "PageUp" || event.key === "PageDown") {
+      event.preventDefault();
+      paintPeriodYear(chip, grid, Number(grid.dataset.year) + (event.key === "PageUp" ? -1 : 1));
+      return;
+    }
+    const all = rows();
+    const r = all.findIndex(row => row.includes(cell)), c = all[r].indexOf(cell);
+    // a row of 4 (the quarter and its months) over the row of 3 (the halves and the whole year)
+    const column = to => (all[to].length === all[r].length ? c : all[to].length < all[r].length ? Math.max(0, c - 1) : c + 1);
+    const moves = {
+      ArrowLeft: () => all[r][c - 1], ArrowRight: () => all[r][c + 1],
+      ArrowUp: () => r > 0 && all[r - 1][column(r - 1)], ArrowDown: () => r < all.length - 1 && all[r + 1][column(r + 1)],
+      Home: () => all[r][0], End: () => all[r][all[r].length - 1],
+    };
+    if (!moves[event.key]) return;
+    event.preventDefault();
+    const next = moves[event.key]();
+    if (next) { rove(next); next.focus(); }
+  });
+}
+
+// «Più anni»: ‹ 2024 › – ‹ 2026 ›, within the years offered and the second never before the first; the arrows change
+// the hidden fields the form sends with Applica
+function initPeriodYears(form) {
+  const low = Number(form.dataset.low), high = Number(form.dataset.high);
+  const field = which => form.querySelector(`[data-more-input="${which}"]`);
+  const limits = which => (which === "from" ? [low, Number(field("to").value)] : [Number(field("from").value), high]);
+  const paint = () => form.querySelectorAll("[data-more-stepper]").forEach(stepper => {
+    const which = stepper.dataset.moreStepper, value = Number(field(which).value), [min, max] = limits(which);
+    stepper.querySelector(".period-stepper-num").textContent = String(value);
+    stepper.querySelectorAll("[data-more-step]").forEach(button => {
+      button.disabled = Number(button.dataset.moreStep) < 0 ? value <= min : value >= max;
+    });
+  });
+  paint();  // the years the browser may have restored in the hidden fields (back to the page), written and bounded
+  form.addEventListener("click", event => {
+    const button = event.target.closest("[data-more-step]");
+    if (!button) return;
+    const stepper = button.closest("[data-more-stepper]"), which = stepper.dataset.moreStepper, [min, max] = limits(which);
+    field(which).value = String(Math.min(Math.max(Number(field(which).value) + Number(button.dataset.moreStep), min), max));
+    paint();
+    // the arrow switched off under the focus: the focus on the other one
+    if (button.disabled) (stepper.querySelector("[data-more-step]:not(:disabled)") || form.querySelector('[type="submit"]')).focus();
+  });
+}
 // The months, quarters, halves and whole year of `year` in the panel's grid: their links and their marks (the choice,
 // the cells that hold it, today, the months still to come) — what the server draws for the year of the period
 function paintPeriodYear(chip, grid, wanted) {

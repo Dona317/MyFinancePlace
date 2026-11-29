@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from apiflask import APIBlueprint
 from flask import Response, flash, redirect, render_template, request, url_for
@@ -34,8 +34,17 @@ def index():
 @accounting_bp.route("/balance-sheet")
 def balance_sheet():
     choices = wealth.month_ends()
-    on = to_date(request.args.get("date")) or choices[0]
-    on = min(on, choices[0])  # no balance sheet of the future
+    today, ends = choices[0], choices[1:]
+    on = to_date(request.args.get("date")) or today
+    on = min(on, today)  # no balance sheet of the future
+    # UI-67: the quick choices on top of the date's panel, when they are among the dates offered — not the date of
+    # the address added below, so they do not come and go with it (in January the end of the last month is the end
+    # of the last year: once)
+    quick = {}
+    for day, label in ((today, _("Oggi")), (today.replace(day=1) - timedelta(days=1), _("Fine mese scorso")),
+                       (date(today.year - 1, 12, 31), _("Fine anno scorso"))):
+        if day in choices:
+            quick.setdefault(day.isoformat(), label)
     if on not in choices:
         choices.append(on)
     compare = _compare()  # F101: the same day a year before, next to the totals
@@ -51,7 +60,7 @@ def balance_sheet():
         people=family.by_person(on) if owners.holders() else [],
         choices=sorted(choices, reverse=True),
         opening_cash=wealth.opening_cash(),
-        today=choices[0],
+        today=today, ends=ends, quick_dates=list(quick.items()),
     )
 
 

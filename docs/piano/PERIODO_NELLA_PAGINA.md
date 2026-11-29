@@ -527,7 +527,45 @@ Legenda: ( ) capsula · │ separatore · ▦ calendario · ▾/▴ pannello chi
 ### Realizzato (28 nov 2026)
 
 Fatto: chip con ‹ › (link calcolati dal server, `Period.shift`), pannello con le 5 scelte rapide, anno con frecce solo in JS, griglia «Q1 │ gen feb mar», «1° sem · 2° sem · Tutto il 2026», «Più anni» (Dal/Al con Applica), nota ∞ in fondo; date, etichetta grigia «in corso», ∞ grigio e «Torna a…» dopo il chip; choice_box(kind='steps'|'scale'|'auto'): chip con elenco per anni, mesi del Budget, date dello Stato patrimoniale e Bollette, scala a segmenti per Promemoria, Ricorrenti, Previsioni, Crescita e (piccola) Saldo del conto; ←/→ sul chip e sulla scala, Esc e clic fuori. Etichette: «4Q26», «2H26», «Novembre 2026» (sul telefono «Nov 2026»).
-Non fatto (rimandato): foglio dal basso con <dialog> sul telefono (resta un pannello a tutta larghezza), roving tabindex nella griglia, PagSu/PagGiù e il tasto «p», prefetch di ‹ ›, «giorno 28 di 30» nel Budget, Stato patrimoniale senza «Oggi · Fine mese scorso · Fine anno scorso» e senza il titolo «Fine mese» (il pannello elenca le date).
+Non fatto allora (rimandato), fatto il 29 nov 2026: vedi sotto.
+
+### Realizzato (29 nov 2026): le parti rimandate
+
+- Telefono (≤ 576 px): il pannello è un foglio dal basso, fisso a tutta larghezza, al massimo l'85vh e con lo scorrimento dentro,
+  angoli in alto da 20 px (--border-radius-lg), maniglia 36×4 px, titolo «Scegli il periodo» con ✕, padding in basso con la safe area.
+  Dietro, il velo .period-scrim con il colore nuovo --clr-scrim (chiaro e scuro in theme.css), z-index 499/500 sopra .flash-stack.
+  La pagina non scorre (html.no-scroll), il pannello ha aria-modal; si chiude con ✕, toccando il velo o con Esc, e il fuoco torna sul
+  centro del chip; Tab e Maiusc+Tab restano dentro il foglio. Voci alte almeno 44 px (scelte rapide su una riga che scorre di lato,
+  celle, frecce dell'anno, «Più anni», Applica); la griglia resta a righe di trimestre (4 righe × 3 mesi). Con «riduci movimento»
+  niente animazione. È ancora un <details>, non un <dialog>: stesso markup su desktop e telefono, cambia solo il CSS.
+- Budget: «1–30 nov 2026 · giorno 28 di 30 {in corso} ∞», solo nel mese di oggi (shared_period.month_day_text, testo nuovo
+  «giorno %(day)s di %(days)s», senza plurali).
+- Tastiera: nella griglia un solo punto di Tab (la scelta, altrimenti oggi): frecce fra mesi e intestazioni T1…T4 (dalla riga dei mesi
+  a quella dei semestri per colonna), Home/Fine ai capi della riga, PagSu/PagGiù cambiano l'anno mostrato tenendo il fuoco, Invio e
+  Spazio scelgono (Spazio vale in tutto il pannello). Sul chip chiuso PagSu/PagGiù vanno alla stessa parte un anno prima o dopo
+  (T2 2026 → T2 2025: nav year_before/year_after, nei limiti di years(); sulle pagine con un elenco solo, l'opzione vicina come ‹ ›).
+  Il tasto «p» fuori dai campi (niente Ctrl/Alt/Meta, non in input, textarea, select o contenteditable, non con una finestra aperta)
+  porta in vista la riga del periodo e apre il pannello sulla scelta attuale (su una scala: il segmento acceso); il title del centro
+  dice «(P)» e c'è aria-keyshortcuts.
+- Stato patrimoniale: nel pannello «Oggi · Fine mese scorso · Fine anno scorso» (solo quando le date sono fra quelle offerte, e una
+  volta sola: a gennaio la fine del mese scorso è la fine dell'anno scorso), poi i mesi («Ott 2026», «Set 2026»…, nel title la data
+  intera) sotto il titolo «Fine mese». choice_box ha i parametri quick, heading e listed.
+- «Più anni»: «‹ 2024 › – ‹ 2026 ›» con due piccoli passi al posto dei campi numerici, nei limiti di years() e il secondo mai prima del
+  primo (le frecce si spengono), poi Applica. Gli anni viaggiano in campi nascosti: senza JS si applica l'intervallo mostrato.
+- Prefetch di ‹ ›: al passaggio del mouse o con il fuoco, una volta per indirizzo, un <link rel=prefetch> (non con «risparmio dati»).
+  Una pagina caricata in anticipo non salva il periodo condiviso (shared_period.prefetched: Sec-Purpose, Purpose o X-Moz «prefetch»)
+  e non mostra avvisi; la riga è marcata data-period-unshared e, quando la pagina si apre davvero, main.js la chiede di nuovo con una
+  HEAD, che salva il periodo come una visita.
+- Revisione (29 nov 2026): un solo pannello aperto alla volta (anche quando lo apre «p»); passando sopra o sotto i 576 px con il
+  pannello aperto, il pannello si chiude (niente popover bloccato come un foglio, né foglio senza blocco); ✕ e il velo ascoltano il
+  clic su se stessi (iOS non manda al documento il clic di un <div> semplice); tornando alla pagina dalla cronologia il pannello è
+  chiuso; i passi di «Più anni» si ridisegnano dai campi nascosti (il browser può ripristinarli); le scelte rapide dello Stato
+  patrimoniale non dipendono dalla data dell'indirizzo; sul telefono la riga delle scelte rapide lascia spazio all'anello del fuoco;
+  il foglio è alto al massimo l'85 % dell'altezza visibile (85dvh, con 85vh per i browser che non lo conoscono), senza le barre del
+  browser del telefono.
+
+Non fatto: chiudere il foglio trascinando la maniglia (resta solo un segno); le etichette corte delle scale sotto 360 px; Confronta
+come sola icona sul telefono. Da provare a schermo nel webview dell'app desktop e con un lettore di schermo.
 
 ### Lavoro
 

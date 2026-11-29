@@ -2,7 +2,7 @@
 
 22 Nov 2026: the server gives the figures only; the page draws them on the block's real size (static/js/sankey.js),
 again whenever the block changes size, with as many categories as the width allows (the rest in «Altre»).
-UI-69 (29 Nov 2026): every node says what it is (`kind`), so the page colours it by meaning, and its share of the
+UI-70 (29 Nov 2026): every node says what it is (`kind`), so the page colours it by meaning, and its share of the
 middle; the figures of the month and of the month before make the totals row of the card's header."""
 from datetime import date, timedelta
 

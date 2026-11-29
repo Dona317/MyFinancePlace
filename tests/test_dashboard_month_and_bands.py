@@ -1,5 +1,5 @@
 """22 Nov 2026: income and expenses of the period under «Come sto» (Panoramica), of the month under way in «Questo
-mese»; «Nel tempo» and «Futuro» open; the cash-flow chart shown again. UI-68 (29 Nov 2026): every chart in
+mese»; «Nel tempo» and «Futuro» open; the cash-flow chart shown again. UI-69 (29 Nov 2026): every chart in
 «Panoramica», and an arrangement saved before put back to the new default once (the one before can come back)."""
 from datetime import date, timedelta
 
@@ -38,11 +38,11 @@ def test_panoramica_shows_the_period_card_first_and_every_band_open(client, db):
     assert 'data-widget="cashflow"' in page and "mfp-dash-band-v2-" in page
 
 
-BEFORE_RESET = ["period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49"]  # the steps of REVEALED before UI-68
+BEFORE_RESET = ["period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49"]  # the steps of REVEALED before UI-69
 
 
 def test_panoramica_shows_every_chart_band_by_band(client, db):
-    """UI-68: every chart in «Panoramica», band by band in the order of the sketch; hidden only three blocks that are
+    """UI-69: every chart in «Panoramica», band by band in the order of the sketch; hidden only three blocks that are
     not charts and repeat figures of the page; each band links to its tab («Apri la scheda»)."""
     import re
     assert dashboard_prefs.DEFAULT_HIDDEN == {"to_fix", "month_totals", "year_total"}
@@ -71,7 +71,7 @@ def test_reveal_with_nothing_saved(db):
 
 
 def test_an_arrangement_saved_before_goes_to_the_new_default_once(client, db):
-    """UI-68: once, the arrangement saved before is put back to the default and kept apart; the cards on top, the
+    """UI-69: once, the arrangement saved before is put back to the default and kept apart; the cards on top, the
     views and the switches of Impostazioni → Dashboard stay (but the Sankey's, on again as before)."""
     saved = [dict(w, span=1, height=1, visible=w["id"] == "cashflow") for w in dashboard_prefs.default_layout()]
     settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
@@ -149,7 +149,7 @@ def test_the_flow_of_money_covers_the_current_month_unless_one_is_chosen(client,
     today = date.today()
     page = client.get(f"/dashboard?year={today.year}").get_data(as_text=True)
     assert "Flusso del denaro — " in page and "Riferito al mese in corso, aggiornato a oggi" in page
-    # drawn, or an empty month: the grey sketch (UI-19, UI-69)
+    # drawn, or an empty month: the grey sketch (UI-19, UI-70)
     assert f'data-start="{today.replace(day=1).isoformat()}"' in page or "Il flusso si disegna appena il mese ha entrate o uscite." in page
 
 

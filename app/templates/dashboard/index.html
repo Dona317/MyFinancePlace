@@ -196,7 +196,7 @@
 </div>
 {% endmacro %}
 
-{# UI-69: an amount in whole euros (the Sankey's totals row), and a grey ▲▼ against the month before #}
+{# UI-70: an amount in whole euros (the Sankey's totals row), and a grey ▲▼ against the month before #}
 {% macro whole(value) %}{{ (value|round(0)|money)[:-3] }}{% endmacro %}
 {% macro versus(now, then) -%}
 {% if then is not none and (now|round(0)) != (then|round(0)) %}<span class="sankey-versus" title="{{ sankey_previous_month }}: {{ whole(then) }}">{{ '▲' if now > then else '▼' }}<span class="sr-only"> {{ _('%(month)s: %(amount)s', month=sankey_previous_month, amount=whole(then)) }}</span></span>{% endif %}
@@ -214,7 +214,7 @@
 {% if ns.band != 'now' %}
 <details class="dash-band" data-band="{{ ns.band }}"{{ ' open' if bands[ns.band][2] }}>
   <summary class="dash-band-head"><i class="bi bi-chevron-right dash-band-chevron" aria-hidden="true"></i> {{ bands[ns.band][0] }}
-    {% if view == 'overview' and band_views.get(ns.band) %}{# UI-68: every chart is here too; the tab is the band's view, with its own Modifica #}
+    {% if view == 'overview' and band_views.get(ns.band) %}{# UI-69: every chart is here too; the tab is the band's view, with its own Modifica #}
     <a href="{{ url_for('dashboard.dashboard', view=band_views[ns.band]) }}" class="dash-band-more">{{ _('Apri la scheda') }} <i class="bi bi-arrow-right"></i></a>{% endif %}</summary>
 {% endif %}
 <div class="fc-grid dash-grid" id="fc-grid-{{ ns.band }}">
@@ -307,7 +307,7 @@
   </div>
 
   {% elif w.id == 'sankey' %}
-  {# UI-69: the title with the month, the month's totals under it (they took the place of «Entrate e uscite del mese»
+  {# UI-70: the title with the month, the month's totals under it (they took the place of «Entrate e uscite del mese»
      in «Panoramica»), the long sentence in the «i»; an empty month is a grey sketch (UI-19) #}
   {% if sankey %}
   {% set sk = sankey %}{% set sk_before = sk.previous %}
@@ -615,7 +615,7 @@
 {% endfor %}
 {% if ns.band %}</div>{% if ns.band != 'now' %}</details>{% endif %}{% endif %}
 
-{# UI-68: the arrangement saved before was put back to the new default (every chart in «Panoramica»), once — said at
+{# UI-69: the arrangement saved before was put back to the new default (every chart in «Panoramica»), once — said at
    the bottom like the other messages (UI-61), with the way back #}
 {% if layout_notice %}
 <div class="flash-stack" id="layout-notice-stack" role="status">

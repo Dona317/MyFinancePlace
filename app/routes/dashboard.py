@@ -192,7 +192,7 @@ def dashboard():
     today = date.today()
     settings = current_settings()
     dashboard_prefs.upgrade()  # an arrangement saved before the bands (UI-18) goes to the new page once
-    # blocks hidden before and shown now (income and expenses of the period, the cash flow); UI-68: the arrangement
+    # blocks hidden before and shown now (income and expenses of the period, the cash flow); UI-69: the arrangement
     # saved before put back to the default once, with a message at the bottom that can bring it back
     revealed_now = dashboard_prefs.reveal()
     layout_notice = any(step in dashboard_prefs.RESET_STEPS for step in revealed_now) and bool(dashboard_prefs.previous_layout())
@@ -309,7 +309,7 @@ def dashboard():
 
 @dashboard_bp.route("/dashboard/layout/restore", methods=["POST"])
 def restore_layout():
-    """UI-68: «Ripristina la disposizione di prima» — the arrangement of «Panoramica» saved before the new default."""
+    """UI-69: «Ripristina la disposizione di prima» — the arrangement of «Panoramica» saved before the new default."""
     if dashboard_prefs.restore_previous_layout():
         flash(_("Disposizione di prima ripristinata."), "success")
     else:
