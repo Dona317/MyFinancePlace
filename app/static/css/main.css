@@ -1379,24 +1379,61 @@ a.tag-chip:hover { border-color: var(--clr-primary); color: var(--clr-primary); 
 .subcategory-mark { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--clr-text-muted); }
 .category-main { color: var(--clr-text-muted); font-weight: 400; }
 
-/* Sankey diagram (dashboard): drawn on the server as SVG, colours from the theme */
+/* Sankey diagram (dashboard), drawn by sankey.js on the box's size (UI-33). UI-69: colours by meaning, from the
+   theme (--sankey-* in theme.css for both themes); hover or focus lights one path and dims the others */
 .sankey { width: 100%; height: auto; display: block; }
-.sankey-band { opacity: .32; transition: opacity .15s; }
-.sankey-band:hover { opacity: .6; }
-.sankey-label { font-size: 15px; font-weight: 600; fill: var(--clr-text-primary); }
-.sankey-amount { fill: var(--clr-text-muted); font-size: 13px; font-weight: 400; }
+.sankey-band { opacity: var(--sankey-band-alpha); transition: opacity .15s; }
+.sankey-band-saving { opacity: .5; }
+.sankey-trunk { fill: var(--sankey-trunk); }
+.sankey-label { font-size: var(--font-size-sm); font-weight: 600; fill: var(--clr-text-primary);
+  paint-order: stroke; stroke: var(--clr-bg-card); stroke-width: 3px; stroke-linejoin: round; }
+.sankey-amount { fill: var(--clr-text-muted); font-size: var(--font-size-xs); font-weight: 400; font-variant-numeric: tabular-nums;
+  paint-order: stroke; stroke: var(--clr-bg-card); stroke-width: 3px; stroke-linejoin: round; }
+.sankey-label-saving, .sankey-amount.sankey-label-saving { font-weight: 700; fill: var(--clr-positive-text, var(--clr-positive)); }
+.sankey-caption { font-size: 11px; font-weight: 600; letter-spacing: .06em; fill: var(--clr-text-muted); }
+.sankey-stripes-bg { fill: var(--clr-border-light); }
+.sankey-stripes-fg { fill: var(--clr-text-muted); }
+.sankey-item rect, .sankey-item text { transition: opacity .15s; }
+.sankey.is-focus .sankey-item.is-active .sankey-band { opacity: .8; }
+.sankey.is-focus .sankey-item:not(.is-active) .sankey-band { opacity: var(--sankey-band-dim); }
+.sankey.is-focus .sankey-item:not(.is-active) .sankey-node,
+.sankey.is-focus .sankey-item:not(.is-active) text { opacity: .45; }
+.sankey-link { cursor: pointer; outline: none; }
+.sankey-link:focus-visible .sankey-node { stroke: var(--clr-primary); stroke-width: 2px; }
+.sankey-link:focus-visible .sankey-label { text-decoration: underline; }
+.sankey-fade { animation: sankey-fade .25s ease-out; }
+@keyframes sankey-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sankey-fade { animation: none; } .sankey-band, .sankey-item rect, .sankey-item text { transition: none; } }
 /* UI-33: drawn on the box's size by sankey.js — the box takes the card's width, the drawing its own height */
-.sankey-box { width: 100%; min-width: 0; }
+.sankey-box { width: 100%; min-width: 0; position: relative; }
 .sankey-box .sankey { width: 100%; height: auto; overflow: visible; }
+/* the tooltip of a node: like a card, over the drawing */
+.sankey-tip { position: absolute; z-index: 5; max-width: 260px; padding: 8px 10px; pointer-events: none;
+  background: var(--clr-bg-card); color: var(--clr-text-primary); border: 1px solid var(--clr-border);
+  border-radius: var(--border-radius-sm); box-shadow: var(--shadow-md); font-size: var(--font-size-xs); line-height: 1.45; }
+.sankey-tip[hidden] { display: none; }
+.sankey-tip strong { display: block; font-size: var(--font-size-sm); }
+.sankey-tip ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.sankey-tip li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.sankey-tip-hint { margin-top: 6px; color: var(--clr-text-muted); }
+/* the month's totals in the card's header: income, expenses, invested, saving, with a grey ▲▼ against the month before */
+.sankey-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-variant-numeric: tabular-nums; }
+.sankey-summary strong { font-weight: 600; }
+.sankey-summary-sep { color: var(--clr-text-muted); }
+.sankey-summary-invest { color: var(--chart-3); }
+.sankey-summary-saving { color: var(--clr-positive-text, var(--clr-positive)); font-weight: 600; }
+.sankey-versus { margin-left: 3px; font-size: 10px; color: var(--clr-text-muted); }
+/* the list under the drawing on a phone (read aloud only, on a wider block) */
 .sankey-legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--font-size-sm); }
-.sankey-legend li { display: flex; align-items: center; gap: 8px; }
-.sankey-legend li strong { margin-left: auto; font-variant-numeric: tabular-nums; }
-.sankey-legend li[data-kind="expense"]:first-of-type, .sankey-legend li[data-kind="income"] + li[data-kind="expense"] { margin-top: 6px; }
-.sankey-legend-head { font-weight: 600; }
-.sankey-legend[hidden] { display: none; }
+.sankey-legend-head { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--clr-text-muted); }
+.sankey-legend li + .sankey-legend-head { margin-top: 8px; }
+.sankey-legend-row { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+a.sankey-legend-row:hover .sankey-legend-name { text-decoration: underline; }
+.sankey-legend-row strong { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sankey-legend-share { min-width: 3.5em; text-align: right; color: var(--clr-text-muted); font-variant-numeric: tabular-nums; }
+.sankey-legend-saving .sankey-legend-row { color: var(--clr-positive-text, var(--clr-positive)); font-weight: 700; }
 .sankey-dot { width: 10px; height: 10px; border-radius: 999px; flex: none; }
-.sankey-special-text { color: var(--clr-positive-text, var(--clr-positive)); font-weight: 600; }
-.sankey-special { font-weight: 600; fill: var(--clr-positive-text, var(--clr-positive)); }
+.sankey-dot-from_savings { background: repeating-linear-gradient(45deg, var(--clr-text-muted) 0 2px, var(--clr-border-light) 2px 4px); }
 
 /* ── Summary table (Report → Riepilogo): category × month, cells shaded by --heat (0–1) ─────────────── */
 .summary-wrapper { overflow-x: auto; }
@@ -1582,7 +1619,8 @@ a.tag-chip:hover { border-color: var(--clr-primary); color: var(--clr-primary); 
 .dash-grid > .fc-widget[data-span="2"] { grid-column: span 2; }
 .dash-grid > .fc-widget[data-span="3"] { grid-column: 1 / -1; }
 @media (max-width: 1200px) {
-  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* UI-68: two thirds take the whole row here, and a third left alone would leave a hole: the next third fills it */
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; }
   .dash-grid > .fc-widget[data-span="2"], .dash-grid > .fc-widget[data-span="3"] { grid-column: 1 / -1; }
 }
 @media (max-width: 768px) {
@@ -1600,6 +1638,12 @@ a.tag-chip:hover { border-color: var(--clr-primary); color: var(--clr-primary); 
 /* UI-49: «Tutti i grafici» — the band's tab, at the right of its title */
 .dash-band-more { margin-left: auto; font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-primary); text-decoration: none; }
 .dash-band-more:hover { text-decoration: underline; }
+/* UI-68: the one-time message after the new default of «Panoramica», with the way back */
+.layout-notice .alert { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.layout-notice-text { flex: 1 1 220px; min-width: 0; }
+.layout-notice-form { margin: 0; }
+.layout-notice-close { border: 0; background: none; color: inherit; cursor: pointer; padding: 2px; opacity: .8; }
+.layout-notice-close:hover, .layout-notice-close:focus-visible { opacity: 1; }
 .dash-band-chevron { font-size: 12px; transition: transform var(--transition); }
 .dash-band[open] .dash-band-chevron { transform: rotate(90deg); }
 #fc-grid-now { margin-bottom: 8px; }
@@ -1691,8 +1735,6 @@ a.stat:hover { background: color-mix(in srgb, var(--clr-bg-input) 50%, var(--clr
 .clickable-chart { cursor: pointer; }
 .category-legend a.category-legend-name { color: inherit; }
 .category-legend a.category-legend-name:hover { color: var(--clr-primary); text-decoration: underline; }
-.sankey-link { cursor: pointer; }
-.sankey-link:hover rect { filter: brightness(1.15); }
 .sankey-link:hover .sankey-label { text-decoration: underline; }
 
 /* Top cards: clickable, with a period menu of their own and the forecast under the figure */

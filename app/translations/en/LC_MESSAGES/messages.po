@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 01:01+0100\n"
+"POT-Creation-Date: 2026-11-29 11:59+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -492,6 +492,10 @@ msgid "%(month)s per categoria"
 msgstr "%(month)s by category"
 
 #, python-format
+msgid "%(month)s: %(amount)s"
+msgstr "%(month)s: %(amount)s"
+
+#, python-format
 msgid "%(months)s / %(target)s mesi"
 msgstr "%(months)s / %(target)s months"
 
@@ -840,6 +844,14 @@ msgstr ""
 #, python-format
 msgid "%(seconds)s s"
 msgstr "%(seconds)s s"
+
+#, python-format
+msgid "%(share)s delle entrate"
+msgstr "%(share)s of the income"
+
+#, python-format
+msgid "%(share)s delle uscite"
+msgstr "%(share)s of the expenses"
 
 #, python-format
 msgid "%(share)s%% delle entrate degli ultimi 12 mesi viene da fonti stabili"
@@ -1863,6 +1875,9 @@ msgstr "Open the portfolio"
 
 msgid "Apri la Dashboard"
 msgstr "Open the Dashboard"
+
+msgid "Apri la scheda"
+msgstr "Open the tab"
 
 msgid "Apri le previsioni"
 msgstr "Open the forecast"
@@ -3029,6 +3044,15 @@ msgstr "Click to edit it"
 
 msgid "Clic su una categoria per le sue transazioni."
 msgstr "Click a category for its transactions."
+
+msgid "Clic: apri gli investimenti"
+msgstr "Click: open the investments"
+
+msgid "Clic: apri il report del mese"
+msgstr "Click: open the month's report"
+
+msgid "Clic: apri le transazioni"
+msgstr "Click: open the transactions"
 
 msgid "Clicca per partire da un modello: potrai cambiare nome e importo"
 msgstr "Click to start from a template: you can change name and amount"
@@ -4388,10 +4412,15 @@ msgstr ""
 
 msgid ""
 "Dalle categorie di entrata alle categorie di uscita; la differenza è il "
-"risparmio. Clic su una categoria per le sue transazioni."
+"risparmio. Riferito al mese in corso, aggiornato a oggi: se nel periodo "
+"in alto è selezionato un singolo mese, il grafico mostra quel mese. Le "
+"frecce grigie confrontano con il mese prima. Clic su una categoria per le"
+" sue transazioni."
 msgstr ""
-"From income categories to expense categories; the difference is the "
-"savings. Click a category for its transactions."
+"From the income categories to the expense categories; the difference is "
+"the saving. For the current month, up to today: if a single month is "
+"chosen in the period above, the chart shows that month. The grey arrows "
+"compare with the month before. Click a category for its transactions."
 
 msgid "Dalle istantanee"
 msgstr "From the snapshots"
@@ -4667,6 +4696,9 @@ msgstr "Cancelled: no longer in the forecast"
 #, python-format
 msgid "Disponibile la versione %(version)s"
 msgstr "Version %(version)s available"
+
+msgid "Disposizione di prima ripristinata."
+msgstr "Previous arrangement restored."
 
 msgid "Distanza"
 msgstr "Distance"
@@ -6727,6 +6759,9 @@ msgstr ""
 msgid "Il flusso di cassa da cui partono le previsioni"
 msgstr "The cash flow the forecast starts from"
 
+msgid "Il flusso si disegna appena il mese ha entrate o uscite."
+msgstr "The flow is drawn as soon as the month has income or expenses."
+
 msgid "Il foglio è vuoto."
 msgstr "The sheet is empty."
 
@@ -7736,6 +7771,9 @@ msgstr ""
 " data» page download the CSV and load it with «Load the history» "
 "(Portfolio → Prices)."
 
+msgid "Investiti"
+msgstr "Invested"
+
 msgid "Investito"
 msgstr "Invested"
 
@@ -7913,6 +7951,9 @@ msgid ""
 msgstr ""
 "PSD2 allows four reads a day per account without you; the ones you make "
 "with «Update now» do not count."
+
+msgid "La Panoramica ora mostra tutti i grafici, in un ordine nuovo."
+msgstr "The Overview now shows every chart, in a new order."
 
 #, python-format
 msgid ""
@@ -10188,6 +10229,9 @@ msgstr "Username: required field."
 
 msgid "Nomi dei gruppi di spesa salvati."
 msgstr "Spending group names saved."
+
+msgid "Non c'è una disposizione di prima da ripristinare."
+msgstr "There is no previous arrangement to restore."
 
 msgid "Non cambiare"
 msgstr "Do not change"
@@ -13059,13 +13103,6 @@ msgstr "Summary"
 msgid "Riepilogo %(year)s"
 msgstr "Summary %(year)s"
 
-msgid ""
-"Riferito al mese in corso, aggiornato a oggi. Se nel periodo in alto è "
-"selezionato un singolo mese, il grafico mostra quel mese."
-msgstr ""
-"The current month, up to today. When a single month is selected in the "
-"period above, the chart shows that month."
-
 msgid "Rifiuti (TARI)"
 msgstr "Waste (TARI)"
 
@@ -13226,6 +13263,9 @@ msgstr "Restore the backup"
 
 msgid "Ripristina l'archivio"
 msgstr "Restore the archive"
+
+msgid "Ripristina la disposizione di prima"
+msgstr "Restore the previous arrangement"
 
 msgid "Ripristina predefinito"
 msgstr "Restore default"
@@ -15690,9 +15730,6 @@ msgstr ""
 "All the app data in one file: transactions, portfolio, debts, policies, "
 "goals, snapshots, settings and the files of the document archive"
 
-msgid "Tutti i grafici"
-msgstr "All charts"
-
 msgid "Tutti i portafogli"
 msgstr "All portfolios"
 
@@ -16228,6 +16265,9 @@ msgstr "Expenses of %(year)s"
 msgid "Uscite del periodo prima"
 msgstr "Expenses of the period before"
 
+msgid "Uscite e risparmio"
+msgstr "Expenses and saving"
+
 msgid "Uscite grosse"
 msgstr "Big expenses"
 
@@ -16714,6 +16754,9 @@ msgstr "open"
 msgid "apri il promemoria"
 msgstr "open the reminder"
 
+msgid "apri le transazioni"
+msgstr "open the transactions"
+
 msgid "archiviato"
 msgstr "archived"
 
@@ -16970,6 +17013,10 @@ msgstr "of which rolled over: %(amount)s"
 
 msgid "e Colonna Entrate / Avere"
 msgstr "and Money in / Credit column"
+
+#, python-format
+msgid "e altre %(n)s"
+msgstr "and %(n)s more"
 
 #, python-format
 msgid "e altri %(count)s"

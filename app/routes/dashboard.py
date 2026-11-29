@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from apiflask import APIBlueprint
-from flask import current_app, jsonify, redirect, render_template, request, url_for
+from flask import current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 
 from app.models.wealth import Debt, Holding
@@ -192,7 +192,10 @@ def dashboard():
     today = date.today()
     settings = current_settings()
     dashboard_prefs.upgrade()  # an arrangement saved before the bands (UI-18) goes to the new page once
-    dashboard_prefs.reveal()  # blocks hidden before and shown now (income and expenses of the period, the cash flow)
+    # blocks hidden before and shown now (income and expenses of the period, the cash flow); UI-68: the arrangement
+    # saved before put back to the default once, with a message at the bottom that can bring it back
+    revealed_now = dashboard_prefs.reveal()
+    layout_notice = any(step in dashboard_prefs.RESET_STEPS for step in revealed_now) and bool(dashboard_prefs.previous_layout())
     # the tabs on top: «Panoramica» (the bands, as arranged in Modifica) or one of the views with its own blocks
     view = request.args.get("view", "overview")
     view = view if view in dashboard_prefs.VIEWS else "overview"
@@ -285,6 +288,7 @@ def dashboard():
         sankey=sankey.flow(sankey_start, sankey_last + timedelta(days=1)) if "sankey" in shown else None,
         sankey_start=sankey_start, sankey_last=sankey_last,
         sankey_month=month_label(month_index(sankey_start)),
+        sankey_previous_month=month_label(month_index(sankey_start) - 1),
         year_start=pie_start, year_last=pie_end - timedelta(days=1),
         net_worth_trend=_net_worth_trend(chart_months, today) if "net_worth" in shown and chart_months else None,
         extra=extra,
@@ -299,7 +303,18 @@ def dashboard():
         widgets=dashboard_prefs.WIDGETS,
         kpi_layout=dashboard_prefs.kpi_layout(), kpi_titles=dashboard_prefs.KPI_CARDS,
         period_on_page=view in dashboard_prefs.PERIOD_VIEWS,
+        layout_notice=layout_notice,
     )
+
+
+@dashboard_bp.route("/dashboard/layout/restore", methods=["POST"])
+def restore_layout():
+    """UI-68: «Ripristina la disposizione di prima» — the arrangement of «Panoramica» saved before the new default."""
+    if dashboard_prefs.restore_previous_layout():
+        flash(_("Disposizione di prima ripristinata."), "success")
+    else:
+        flash(_("Non c'è una disposizione di prima da ripristinare."), "info")
+    return redirect(url_for("dashboard.dashboard"))
 
 
 @dashboard_bp.route("/dashboard/layout", methods=["POST"])

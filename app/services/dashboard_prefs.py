@@ -47,13 +47,13 @@ WIDGETS = {
     "to_fix":        (_l("Da sistemare"), 1, "dashboard_health"),
     # «Questo mese»
     "pace":          (_l("Ritmo di spesa"), 2, "dashboard_month_charts"),
-    "bridge":        (_l("Bridge del mese"), 1, "dashboard_month_charts"),
+    "bridge":        (_l("Bridge del mese"), 2, "dashboard_month_charts"),
     "next_days":     (_l("Prossimi 30 giorni"), 1, "dashboard_month_charts"),
     "budget_top":    (_l("Budget più vicini al limite"), 1, "dashboard_month_charts"),
     # where the money goes: the map of the expenses (tiles as big as each category); the flow from the income to the
     # expenses (Sankey) is a block of its own
     "money_map":     (_l("Dove va il denaro"), 1, "dashboard_sankey"),
-    "sankey":        (_l("Flusso del denaro"), 2, "dashboard_sankey"),
+    "sankey":        (_l("Flusso del denaro"), 3, "dashboard_sankey"),
     "expense_pie":   (_l("Uscite per categoria"), 1, "dashboard_expense_pie"),
     "income_pie":    (_l("Entrate per categoria"), 1, "dashboard_income_pie"),
     "year_total":    (_l("Totale del periodo"), 1, "dashboard_net"),
@@ -64,12 +64,12 @@ WIDGETS = {
     "month_totals":  (_l("Entrate e uscite del mese"), 3, "dashboard_net"),
     "debt_summary":  (_l("Debiti"), 1, "dashboard_net_worth_trend"),
     # «Nel tempo»
-    "net_worth":     (_l("Andamento del patrimonio"), 1, "dashboard_net_worth_trend"),
+    "net_worth":     (_l("Andamento del patrimonio"), 2, "dashboard_net_worth_trend"),
     "net_worth_bridge": (_l("Variazione del patrimonio"), 1, "dashboard_net_worth_trend"),
     "cashflow":      (_l("Flusso di cassa e risparmio"), 2, "dashboard_cashflow_chart"),
     "savings_trend": (_l("Tasso di risparmio mese per mese"), 1, "dashboard_savings_trend"),
     "expense_trend": (_l("Uscite per categoria nel tempo"), 2, "dashboard_category_trends"),
-    "income_trend":  (_l("Entrate per categoria nel tempo"), 2, "dashboard_category_trends"),
+    "income_trend":  (_l("Entrate per categoria nel tempo"), 1, "dashboard_category_trends"),
     # F48 (D13): the investments in short, next to the full overview in the Portfolio
     "investments":       (_l("Investimenti in breve"), 1, "dashboard_portfolio_blocks"),
     "investments_trend": (_l("Investimenti: valore e versato"), 1, "dashboard_portfolio_blocks"),
@@ -83,20 +83,28 @@ WIDGETS = {
     "debt_payoff":   (_l("Debiti: quando finisco"), 1, "dashboard_future"),
     "future_income": (_l("Rendite dei prossimi 12 mesi"), 1, "dashboard_future"),
 }
-# UI-18: the bands of the page, from the most urgent to the slowest; «Nel tempo» and «Futuro» closed at first
+# UI-18: the bands of the page, from the most urgent to the slowest, every one open (UI-25: «Nel tempo» and «Futuro»
+# started closed, and nobody opened them).
+# UI-68 (29 Nov 2026): «Panoramica» shows every chart again, read top to bottom as a story — how I am, where the money
+# goes this month, how it goes over time, what is coming. At three columns each band closes in full rows: the whole
+# row for the Sankey and the rows of figures, two thirds for the charts along the months or the days, a third for
+# lists, doughnuts, cards and sketches; the two halves of a row speak of the same thing.
 BANDS = {
-    # 22 Nov 2026: income and expenses of the period right under the cards of «Come sto»; «Nel tempo» and «Futuro»
-    # open (UI-25: they started closed, and nobody opened them)
-    "now":    (_l("Come sto"), ("period_totals", "health", "to_fix"), True),
-    # 22 Nov 2026: the flow of the money (Sankey) of the month, shown from the start, two columns by two rows
-    "month":  (_l("Questo mese"), ("month_totals", "pace", "bridge", "money_map", "budget_top", "next_days", "sankey",
-                                    "expense_pie", "income_pie", "year_total"), True),
-    "time":   (_l("Nel tempo"), ("cashflow", "net_worth", "investments_trend", "savings_trend", "net_worth_bridge",
-                                  "expense_trend", "income_trend", "investments", "debt_summary", "drawdown"), True),
+    # the figures of the period of the bar, under the cards of «Come sto»; the Sankey comes right after
+    "now":    (_l("Come sto"), ("period_totals", "to_fix"), True),
+    # the flow of the money of the month first, the whole row; then the pace with the budgets, the categories of
+    # the period (map and doughnuts), the bridge with the next 30 days
+    "month":  (_l("Questo mese"), ("sankey", "pace", "budget_top", "money_map", "expense_pie", "income_pie", "bridge",
+                                    "next_days", "month_totals", "year_total"), True),
+    # the cash flow with the savings rate, the net worth with its change, the categories over time, the portfolio,
+    # the financial health (the last 12 months) with the debts
+    "time":   (_l("Nel tempo"), ("cashflow", "savings_trend", "net_worth", "net_worth_bridge", "expense_trend",
+                                  "income_trend", "investments", "investments_trend", "drawdown", "health",
+                                  "debt_summary"), True),
     "future": (_l("Futuro"), ("future_balance", "big_expenses", "future_net_worth", "fire", "goals_eta",
                                "debt_payoff", "future_income"), True),
 }
-# UI-49: the tab that holds all the charts of a band, linked from the band's title in «Panoramica»
+# UI-49: the tab of a band, linked from the band's title in «Panoramica» («Apri la scheda →», UI-68)
 BAND_VIEW = {"month": "month", "time": "time", "future": "future"}
 BAND_OF = {widget: band for band, (_title, members, _open) in BANDS.items() for widget in members}
 
@@ -105,29 +113,34 @@ SPANS = (1, 2, 3)
 HEIGHTS = (0, 1, 2, 3)  # 0: as tall as its content (and its row); 1–3: medium, tall, very tall
 
 
-# Hidden at first (Modifica shows them again): what the sketch of 18 Nov leaves out of the page — «Come sto» is the
-# row of cards on top, the doughnuts and the older charts are a click away.
-# UI-49 (26 Nov 2026): «Panoramica» keeps «Come sto» and one chart of each band (the money flow of the month, the cash
-# flow, the balance of the next 12 months); the others are in the tabs «Questo mese», «Nel tempo» and «Futuro»
-KEY_CHARTS = ("period_totals", "sankey", "cashflow", "future_balance")
-MOVED_TO_TABS = tuple(key for _title, members, _open in BANDS.values() for key in members
-                      if key not in KEY_CHARTS and key not in ("health", "to_fix"))
-DEFAULT_HIDDEN = {"health", "to_fix", *MOVED_TO_TABS}
-# Blocks shown again once on an arrangement saved before (22 Nov 2026: income and expenses of the period, and the
-# cash-flow chart, were hidden); hidden afterwards in Modifica, they stay hidden
-REVEALED = ("period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49")
+# Hidden at first (Modifica shows them again). UI-68: only three blocks that are not charts and repeat figures already
+# on the page — the month's totals (in the Sankey's header now), the period's total (the figures of «Come sto» drawn
+# as bars), «Da sistemare» (the card on top, with its links)
+DEFAULT_HIDDEN = {"to_fix", "month_totals", "year_total"}
+# UI-49 (26 Nov 2026, replaced by UI-68): «Panoramica» kept «Come sto» and one chart of each band; the others went to
+# the tabs. Kept for the step «tabs-ui49» below, which an older archive may still have pending.
+MOVED_TO_TABS = ("month_totals", "pace", "bridge", "money_map", "budget_top", "next_days", "expense_pie", "income_pie",
+                 "year_total", "net_worth", "investments_trend", "savings_trend", "net_worth_bridge", "expense_trend",
+                 "income_trend", "investments", "debt_summary", "drawdown", "big_expenses", "future_net_worth", "fire",
+                 "goals_eta", "debt_payoff", "future_income")
+# Changes made once on an arrangement saved before (22 Nov 2026: income and expenses of the period, and the cash-flow
+# chart, were hidden); what the user changes afterwards in Modifica stays
+REVEALED = ("period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49", "all-charts-ui68")
 # a step of REVEALED that also gives a block its size: «sankey-2x2» = the Sankey two columns wide and two rows tall
 REVEALED_SHAPES = {"sankey-2x2": ("sankey", {"span": 2, "height": 2})}
 # a step of REVEALED that hides blocks instead (they went to a tab of their own)
 HIDDEN_STEPS = {"tabs-ui49": MOVED_TO_TABS}
-DEFAULT_HEIGHTS = {"sankey": 2}
+# a step of REVEALED that puts the arrangement back to the default once, keeping a copy of the one saved before
+# (UI-68: every chart in «Panoramica», in the new order and sizes); the steps before it are marked done unapplied
+RESET_STEPS = ("all-charts-ui68",)
+BEFORE_SETTING = "dashboard.layout.before_ui68"
 REVEALED_SETTING = "dashboard.revealed"
 UI_SETTINGS_KEY = "ui.settings"  # ui_settings.SETTINGS_KEY (not imported: ui_settings reads this module)
 
 
 def default_layout() -> list[dict]:
     """Band by band (BANDS), in the sketch's order and widths."""
-    return [{"id": key, "span": WIDGETS[key][1], "height": DEFAULT_HEIGHTS.get(key, 0), "visible": key not in DEFAULT_HIDDEN}
+    return [{"id": key, "span": WIDGETS[key][1], "height": 0, "visible": key not in DEFAULT_HIDDEN}
             for _title, members, _open in BANDS.values() for key in members]
 
 
@@ -155,7 +168,8 @@ def layout() -> list[dict]:
 def save_layout(items) -> list[dict]:
     items = normalize_layout(items)
     settings_store.set_json(LAYOUT_SETTING, items)
-    _mark_current()  # arranged on the new page: no upgrade over it
+    _mark_current()  # arranged on the new page: no upgrade over it,
+    settings_store.set_json(REVEALED_SETTING, list(REVEALED))  # and no step of reveal() either
     return items
 
 
@@ -217,7 +231,7 @@ PERIOD_VIEWS = ("overview", "month", "time", "wealth")
 VIEWS = {
     "overview":    (_l("Panoramica"), "grid-1x2", ()),
     "month":       (_l("Questo mese"), "calendar-month", (("month_totals", 3), ("pace", 2), ("bridge", 1),
-                    ("money_map", 1), ("budget_top", 1), ("next_days", 1), ("sankey", 2), ("expense_pie", 1), ("income_pie", 1),
+                    ("money_map", 1), ("budget_top", 1), ("next_days", 1), ("sankey", 3), ("expense_pie", 1), ("income_pie", 1),
                     ("year_total", 1), ("cashflow", 3), ("expense_trend", 3))),
     # UI-49: the bands «Nel tempo» and «Futuro» of the overview, each a tab with all its charts
     "time":        (_l("Nel tempo"), "graph-up", (("cashflow", 2), ("net_worth", 1), ("savings_trend", 1),
@@ -289,13 +303,24 @@ def upgrade() -> bool:
 
 def reveal() -> list[str]:
     """The blocks of REVEALED shown once on an arrangement saved before them, or hidden once (HIDDEN_STEPS: moved to
-    a tab); returns the steps done now. What the user changes afterwards stays."""
+    a tab), or the whole arrangement put back to the default once (RESET_STEPS: the one saved before is kept in
+    BEFORE_SETTING, and the steps before the reset are marked done without applying them); returns the steps done
+    now. What the user changes afterwards stays; the cards on top, the views' arrangements and the switches of
+    Impostazioni → Dashboard are not touched (but the Sankey's, as when it was shown again)."""
     done = set(settings_store.get_json(REVEALED_SETTING, [], expect=list))
     todo = [key for key in REVEALED if key not in done]
     if not todo:
         return []
+    resets = [i for i, key in enumerate(todo) if key in RESET_STEPS]
     changes: dict[str, dict] = {}
-    for key in todo:
+    if resets:
+        saved = settings_store.get_json(LAYOUT_SETTING, None, expect=list)
+        if saved:  # kept, so that «Ripristina la disposizione di prima» can put it back
+            settings_store.set_json(BEFORE_SETTING, saved)
+            settings_store.set(LAYOUT_SETTING, None)
+        changes["sankey"] = {"visible": True}  # the Sankey leads «Questo mese»: its switch on again (below)
+    # after a reset only the steps that come later apply (an older one would hide again what the default shows)
+    for key in todo[resets[-1] + 1:] if resets else todo:
         if key in HIDDEN_STEPS:
             for block in HIDDEN_STEPS[key]:
                 changes[block] = {"visible": False}
@@ -318,6 +343,22 @@ def reveal() -> list[str]:
             settings_store.set_json(UI_SETTINGS_KEY, {**ui, "dashboard_sankey": True})
     settings_store.set_json(REVEALED_SETTING, sorted(done | set(todo)))
     return todo
+
+
+def previous_layout() -> list | None:
+    """The arrangement saved before the reset of UI-68, while it can still be put back."""
+    return settings_store.get_json(BEFORE_SETTING, None, expect=list) or None
+
+
+def restore_previous_layout() -> bool:
+    """Puts back the arrangement saved before the reset of UI-68 (its copy is then dropped); False when there is none."""
+    saved = previous_layout()
+    if not saved:
+        return False
+    settings_store.set_json(LAYOUT_SETTING, saved)
+    settings_store.set(BEFORE_SETTING, None)
+    _mark_current()
+    return True
 
 
 def settings_order() -> list[str]:

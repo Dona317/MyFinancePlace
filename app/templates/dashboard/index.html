@@ -186,6 +186,7 @@
       {% elif sketch == 'fan' %}<path d="M0,80 L150,70 L300,10 L300,100 L150,85 Z"/><polyline points="0,80 150,78 300,55" class="ghost-line"/>
       {% elif sketch == 'progress' %}<rect x="0" y="15" width="300" height="12" rx="6"/><rect x="0" y="15" width="190" height="12" rx="6" class="ghost-strong"/><rect x="0" y="50" width="300" height="12" rx="6"/><rect x="0" y="50" width="90" height="12" rx="6" class="ghost-strong"/><rect x="0" y="85" width="300" height="12" rx="6"/><rect x="0" y="85" width="240" height="12" rx="6" class="ghost-strong"/>
       {% elif sketch == 'payoff' %}<path d="M0,15 C100,30 200,70 300,100 L0,100Z"/><polyline points="0,15 100,30 200,70 300,100" class="ghost-line"/>
+      {% elif sketch == 'sankey' %}<path d="M0,8 C70,8 80,38 130,38 L130,58 C80,58 70,40 0,40Z"/><path d="M0,52 C70,52 80,58 130,58 L130,72 C80,72 70,72 0,72Z"/><path d="M0,84 C70,84 80,72 130,72 L130,80 C80,80 70,100 0,100Z"/><rect x="130" y="34" width="14" height="50" class="ghost-strong"/><path d="M144,38 C200,38 220,8 300,8 L300,36 C220,36 200,56 144,56Z"/><path d="M144,56 C200,56 220,52 300,52 L300,66 C220,66 200,70 144,70Z"/><path d="M144,70 C200,70 220,84 300,84 L300,100 C220,100 200,80 144,80Z"/>
       {% elif sketch == 'bars' %}{% for i in range(12) %}<rect x="{{ 4 + i * 25 }}" y="{{ 100 - (20 + (i * 37) % 60) }}" width="17" height="{{ 20 + (i * 37) % 60 }}"/>{% endfor %}
       {% else %}<polyline points="0,95 60,85 120,72 160,60" class="ghost-line"/><polyline points="160,60 220,42 300,15" class="ghost-line ghost-dash"/>{% endif %}
     </svg>
@@ -194,6 +195,12 @@
   </div>
 </div>
 {% endmacro %}
+
+{# UI-69: an amount in whole euros (the Sankey's totals row), and a grey ▲▼ against the month before #}
+{% macro whole(value) %}{{ (value|round(0)|money)[:-3] }}{% endmacro %}
+{% macro versus(now, then) -%}
+{% if then is not none and (now|round(0)) != (then|round(0)) %}<span class="sankey-versus" title="{{ sankey_previous_month }}: {{ whole(then) }}">{{ '▲' if now > then else '▼' }}<span class="sr-only"> {{ _('%(month)s: %(amount)s', month=sankey_previous_month, amount=whole(then)) }}</span></span>{% endif %}
+{%- endmacro %}
 
 {% set shock_names = {'car': _('Auto da riparare o sostituire'), 'appliance': _('Elettrodomestico (lavatrice, frigo)'), 'house': _('Casa (tetto, caldaia)'), 'health': _('Spese mediche')} %}
 
@@ -207,8 +214,8 @@
 {% if ns.band != 'now' %}
 <details class="dash-band" data-band="{{ ns.band }}"{{ ' open' if bands[ns.band][2] }}>
   <summary class="dash-band-head"><i class="bi bi-chevron-right dash-band-chevron" aria-hidden="true"></i> {{ bands[ns.band][0] }}
-    {% if view == 'overview' and band_views.get(ns.band) %}{# UI-49: all the band's charts are in its tab #}
-    <a href="{{ url_for('dashboard.dashboard', view=band_views[ns.band]) }}" class="dash-band-more">{{ _('Tutti i grafici') }} <i class="bi bi-arrow-right"></i></a>{% endif %}</summary>
+    {% if view == 'overview' and band_views.get(ns.band) %}{# UI-68: every chart is here too; the tab is the band's view, with its own Modifica #}
+    <a href="{{ url_for('dashboard.dashboard', view=band_views[ns.band]) }}" class="dash-band-more">{{ _('Apri la scheda') }} <i class="bi bi-arrow-right"></i></a>{% endif %}</summary>
 {% endif %}
 <div class="fc-grid dash-grid" id="fc-grid-{{ ns.band }}">
 {% endif %}
@@ -300,24 +307,46 @@
   </div>
 
   {% elif w.id == 'sankey' %}
+  {# UI-69: the title with the month, the month's totals under it (they took the place of «Entrate e uscite del mese»
+     in «Panoramica»), the long sentence in the «i»; an empty month is a grey sketch (UI-19) #}
+  {% if sankey %}
+  {% set sk = sankey %}{% set sk_before = sk.previous %}
   <div class="card">
     <div class="card-header"><div>
-      <div class="card-header-title">{{ _('Flusso del denaro — %(month)s', month=sankey_month) }} {{ info(_('Riferito al mese in corso, aggiornato a oggi. Se nel periodo in alto è selezionato un singolo mese, il grafico mostra quel mese.')) }}</div>
-      <div class="card-header-sub">{{ _('Dalle categorie di entrata alle categorie di uscita; la differenza è il risparmio. Clic su una categoria per le sue transazioni.') }}</div>
+      <div class="card-header-title">{{ _('Flusso del denaro — %(month)s', month=sankey_month) }} {{ info(_('Dalle categorie di entrata alle categorie di uscita; la differenza è il risparmio. Riferito al mese in corso, aggiornato a oggi: se nel periodo in alto è selezionato un singolo mese, il grafico mostra quel mese. Le frecce grigie confrontano con il mese prima. Clic su una categoria per le sue transazioni.')) }}</div>
+      <div class="card-header-sub sankey-summary">
+        <span class="text-positive">{{ _('Entrate') }} <strong>{{ whole(sk.income) }}</strong>{{ versus(sk.income, sk_before.income) }}</span>
+        <span class="sankey-summary-sep" aria-hidden="true">·</span>
+        <span class="text-negative">{{ _('Uscite') }} <strong>{{ whole(sk.spent) }}</strong>{{ versus(sk.spent, sk_before.spent) }}</span>
+        {% if sk.invested %}<span class="sankey-summary-sep" aria-hidden="true">·</span>
+        <span class="sankey-summary-invest">{{ _('Investiti') if sk.invested > 0 else _('Vendite di titoli') }} <strong>{{ whole(sk.invested|abs) }}</strong>{{ versus(sk.invested, sk_before.invested) }}</span>{% endif %}
+        <span class="sankey-summary-sep" aria-hidden="true">·</span>
+        {% if sk.saved >= 0 %}<span class="sankey-summary-saving">{{ _('Risparmio') }} <strong>{{ whole(sk.saved) }}</strong>{% if sk.rate is not none %} · {{ sk.rate|number(0) }} %{% endif %}{{ versus(sk.saved, sk_before.saved) }}</span>
+        {% else %}<span class="text-muted">{{ _('Dai risparmi') }} <strong>{{ whole(-sk.saved) }}</strong></span>{% endif %}
+      </div>
     </div></div>
     <div class="card-body sankey-body">
-      {% if sankey %}
       {# UI-33: drawn by static/js/sankey.js on the block's real size, again when it changes #}
-      <div class="sankey-box" data-label="{{ _('Entrate %(income)s, uscite %(expenses)s', income=sankey.total_in|money, expenses=sankey.total_out|money) }}"
-           {% if tx_ok %}data-tx="{{ url_for('transactions.index') }}"{% endif %} data-start="{{ sankey_start.isoformat() }}" data-end="{{ sankey_last.isoformat() }}">
-        <script type="application/json">{{ sankey|tojson }}</script>
+      <div class="sankey-box" data-label="{{ _('Entrate %(income)s, uscite %(expenses)s', income=sk.total_in|money, expenses=sk.total_out|money) }}"
+           {% if tx_ok %}data-tx="{{ url_for('transactions.index') }}" data-invest-url="{{ url_for('transactions.investments_page') }}"{% endif %}
+           {% if allowed('reports') %}data-report-income="{{ url_for('reports.income', period='custom', start=sankey_start.isoformat(), end=sankey_last.isoformat()) }}"
+           data-report-expense="{{ url_for('reports.spending', period='custom', start=sankey_start.isoformat(), end=sankey_last.isoformat()) }}"{% endif %}
+           data-start="{{ sankey_start.isoformat() }}" data-end="{{ sankey_last.isoformat() }}"
+           data-texts='{{ {'incomes': _('Entrate'), 'expenses': _('Uscite e risparmio'), 'expenses_short': _('Uscite'),
+                          'of_income': _('%(share)s delle entrate', share='{share}'), 'of_expenses': _('%(share)s delle uscite', share='{share}'),
+                          'open_tx': _('Clic: apri le transazioni'), 'open_report': _('Clic: apri il report del mese'),
+                          'open_invest': _('Clic: apri gli investimenti'), 'more': _('e altre %(n)s', n='{n}'),
+                          'aria_open': _('apri le transazioni')}|tojson }}'>
+        <script type="application/json">{{ sk|tojson }}</script>
       </div>
-      <ul class="sankey-legend" hidden></ul>
-      {% else %}
-      {{ empty_state(text=_('Nessun movimento in questo mese.'), compact=True) }}
-      {% endif %}
+      {# the names and figures as a list: read aloud on a wide block, shown under the drawing on a phone #}
+      <ul class="sankey-legend sr-only"></ul>
     </div>
   </div>
+  {% else %}
+  {{ ghost(_('Flusso del denaro — %(month)s', month=sankey_month), _('Il flusso si disegna appena il mese ha entrate o uscite.'), 'sankey',
+           url_for('export.import_page') if allowed('export') else None, _('Importa')) }}
+  {% endif %}
 
   {% elif w.id == 'year_total' %}
   <div class="card">
@@ -584,6 +613,22 @@
 </section>
 {% endfor %}
 {% if ns.band %}</div>{% if ns.band != 'now' %}</details>{% endif %}{% endif %}
+
+{# UI-68: the arrangement saved before was put back to the new default (every chart in «Panoramica»), once — said at
+   the bottom like the other messages (UI-61), with the way back #}
+{% if layout_notice %}
+<div class="flash-stack layout-notice" id="layout-notice" role="status">
+  <div class="alert alert-info">
+    <i class="bi bi-info-circle"></i>
+    <span class="layout-notice-text">{{ _('La Panoramica ora mostra tutti i grafici, in un ordine nuovo.') }}</span>
+    <form method="POST" action="{{ url_for('dashboard.restore_layout') }}" class="layout-notice-form">
+      <button type="submit" class="btn btn-ghost btn-sm">{{ _('Ripristina la disposizione di prima') }}</button>
+    </form>
+    <button type="button" class="layout-notice-close" aria-label="{{ _('Chiudi') }}" title="{{ _('Chiudi') }}"
+            onclick="document.getElementById('layout-notice').remove()"><i class="bi bi-x-lg"></i></button>
+  </div>
+</div>
+{% endif %}
 
 {% endblock %}
 

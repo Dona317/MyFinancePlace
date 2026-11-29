@@ -72,6 +72,11 @@
   --chart-7:  #15AABF;
   --chart-8:  #82C91E;
   --chart-amber: #F59F00;  /* next to the orange primary, told apart from it */
+  /* UI-69: the Sankey — how full a band is, how faint the others when one is lit, the middle (slate, not the orange
+     of the actions) */
+  --sankey-band-alpha: .34;
+  --sankey-band-dim:   .08;
+  --sankey-trunk:      var(--clr-neutral);
 
   /* ── Layout ───────────────────────────────────────────────────── */
   --sidebar-width:    260px;
@@ -162,6 +167,9 @@
   --chart-7:  #3BC9DB;
   --chart-8:  #A9E34B;
   --chart-amber: #FAB005;
+  --sankey-band-alpha: .46;
+  --sankey-band-dim:   .12;
+  --sankey-trunk:      var(--clr-neutral);
 }
 
 /* ── Interface font (Settings → Visualizzazione → Carattere; files in vendor/fonts) ── */

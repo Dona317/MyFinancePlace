@@ -1,5 +1,6 @@
 """22 Nov 2026: income and expenses of the period under «Come sto» (Panoramica), of the month under way in «Questo
-mese»; «Nel tempo» and «Futuro» open; the cash-flow chart shown again."""
+mese»; «Nel tempo» and «Futuro» open; the cash-flow chart shown again. UI-68 (29 Nov 2026): every chart in
+«Panoramica», and an arrangement saved before put back to the new default once (the one before can come back)."""
 from datetime import date, timedelta
 
 from app.services import accounts, dashboard_charts, dashboard_prefs, settings_store
@@ -37,61 +38,117 @@ def test_panoramica_shows_the_period_card_first_and_every_band_open(client, db):
     assert 'data-widget="cashflow"' in page and "mfp-dash-band-v2-" in page
 
 
-def test_blocks_hidden_before_are_shown_once(client, db):
-    saved = [dict(w, visible=False) if w["id"] in ("period_totals", "cashflow", "expense_pie") else w
-             for w in dashboard_prefs.default_layout()]
-    settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
-    assert dashboard_prefs.reveal() == ["period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49"]
-    shown = {w["id"]: w["visible"] for w in dashboard_prefs.layout()}
-    assert shown["period_totals"] and shown["cashflow"] and shown["sankey"] and not shown["expense_pie"]
-    hidden_again = [dict(w, visible=False) if w["id"] == "cashflow" else w for w in dashboard_prefs.layout()]
-    dashboard_prefs.save_layout(hidden_again)
-    assert dashboard_prefs.reveal() == []  # once: hidden afterwards, it stays hidden
-    assert not {w["id"]: w["visible"] for w in dashboard_prefs.layout()}["cashflow"]
+BEFORE_RESET = ["period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49"]  # the steps of REVEALED before UI-68
 
 
-def test_panoramica_keeps_come_sto_and_a_chart_a_band_the_rest_in_tabs(client, db):
-    """UI-49: an arrangement saved before shows, once, only the key charts; each band links to its tab."""
-    settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, [dict(w, visible=True) for w in dashboard_prefs.default_layout()])
-    settings_store.set_json(dashboard_prefs.REVEALED_SETTING, ["period_totals", "cashflow", "sankey", "sankey-2x2"])
-    assert dashboard_prefs.reveal() == ["tabs-ui49"]
-    shown = {w["id"] for w in dashboard_prefs.layout() if w["visible"]}
-    assert shown == {"period_totals", "health", "to_fix", "sankey", "cashflow", "future_balance"}
-    page = client.get("/dashboard").get_data(as_text=True)
+def test_panoramica_shows_every_chart_band_by_band(client, db):
+    """UI-68: every chart in «Panoramica», band by band in the order of the sketch; hidden only three blocks that are
+    not charts and repeat figures of the page; each band links to its tab («Apri la scheda»)."""
     import re
-    hidden = set(re.findall(r'data-widget="(\w+)"[^>]*hidden>', page))  # there for Modifica, not shown
-    assert {"pace", "future_net_worth", "net_worth"} <= hidden and not {"sankey", "cashflow", "future_balance"} & hidden
-    assert page.count("Tutti i grafici") == 3 and "/dashboard?view=time" in page and "/dashboard?view=future" in page
+    assert dashboard_prefs.DEFAULT_HIDDEN == {"to_fix", "month_totals", "year_total"}
+    assert dashboard_prefs.BAND_OF["health"] == "time" and dashboard_prefs.BANDS["now"][1] == ("period_totals", "to_fix")
+    assert dashboard_prefs.BANDS["month"][1][0] == "sankey"
+    widths = {w["id"]: (w["span"], w["height"]) for w in dashboard_prefs.default_layout()}
+    assert widths["sankey"] == (3, 0)  # the whole row, its height automatic (320–420 px, sankey.js)
+    assert widths["bridge"] == widths["net_worth"] == (2, 0) and widths["income_trend"] == (1, 0)
+    page = client.get("/dashboard").get_data(as_text=True)
+    blocks = re.findall(r'<section class="fc-widget" data-widget="(\w+)"[^>]*?( hidden)?>', page)
+    assert [b for b, _hidden in blocks] == [key for _title, members, _open in dashboard_prefs.BANDS.values() for key in members]
+    assert {b for b, hidden in blocks if hidden} == {"to_fix", "month_totals", "year_total"}
+    assert page.index('data-widget="sankey"') < page.index('data-widget="pace"') < page.index('data-band="time"')
+    assert page.count("Apri la scheda") == 3 and "Tutti i grafici" not in page
+    assert "/dashboard?view=time" in page and "/dashboard?view=future" in page
     time = client.get("/dashboard?view=time").get_data(as_text=True)
     assert 'data-widget="net_worth"' in time and 'data-widget="savings_trend"' in time
     future = client.get("/dashboard?view=future").get_data(as_text=True)
-    assert 'data-widget="future_net_worth"' in future and 'data-widget="goals_eta"' in future
-    assert "Tutti i grafici" not in future
+    assert 'data-widget="future_net_worth"' in future and "Apri la scheda" not in future
 
 
 def test_reveal_with_nothing_saved(db):
-    assert dashboard_prefs.reveal() == ["period_totals", "cashflow", "sankey", "sankey-2x2", "tabs-ui49"]
+    assert dashboard_prefs.reveal() == BEFORE_RESET + ["all-charts-ui68"]
+    assert dashboard_prefs.layout() == dashboard_prefs.default_layout() and dashboard_prefs.previous_layout() is None
+    assert dashboard_prefs.reveal() == []
 
 
-def test_the_flow_of_money_is_in_questo_mese_2x2_and_shown_again_once(client, db):
-    from app.services import dashboard_prefs, settings_store
+def test_an_arrangement_saved_before_goes_to_the_new_default_once(client, db):
+    """UI-68: once, the arrangement saved before is put back to the default and kept apart; the cards on top, the
+    views and the switches of Impostazioni → Dashboard stay (but the Sankey's, on again as before)."""
+    saved = [dict(w, span=1, height=1, visible=w["id"] == "cashflow") for w in dashboard_prefs.default_layout()]
+    settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
+    settings_store.set_json(dashboard_prefs.REVEALED_SETTING, BEFORE_RESET)
+    kpis = [{"id": "liquidity", "span": 2, "visible": True}]
+    settings_store.set_json(dashboard_prefs.KPI_SETTING, kpis)
+    month = [{"id": "pace", "span": 3, "height": 0, "visible": False}]
+    settings_store.set_json(dashboard_prefs.VIEW_SETTING % "month", month)
+    settings_store.set_json("ui.settings", {"dashboard_sankey": False, "dashboard_future": False})
+    assert dashboard_prefs.reveal() == ["all-charts-ui68"]
+    assert dashboard_prefs.layout() == dashboard_prefs.default_layout()
+    assert settings_store.get_json(dashboard_prefs.BEFORE_SETTING, None, expect=list) == saved
+    assert settings_store.get_json(dashboard_prefs.KPI_SETTING, None, expect=list) == kpis
+    assert settings_store.get_json(dashboard_prefs.VIEW_SETTING % "month", None, expect=list) == month
+    switches = settings_store.get_json("ui.settings", expect=dict)
+    assert switches["dashboard_sankey"] is True and switches["dashboard_future"] is False  # a switch turned off stays off
+    assert dashboard_prefs.reveal() == []  # once
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert 'data-widget="future_balance"' not in page and 'id="layout-notice"' not in page
+
+
+def test_older_pending_steps_are_marked_done_without_applying_them(db):
+    saved = [dict(w, visible=True) for w in dashboard_prefs.default_layout()]
+    settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
+    settings_store.set_json(dashboard_prefs.REVEALED_SETTING, ["cashflow", "period_totals"])
+    assert dashboard_prefs.reveal() == ["sankey", "sankey-2x2", "tabs-ui49", "all-charts-ui68"]
+    layout = {w["id"]: w for w in dashboard_prefs.layout()}
+    assert layout["pace"]["visible"] and layout["net_worth"]["visible"]  # «tabs-ui49» would have hidden them
+    assert (layout["sankey"]["span"], layout["sankey"]["height"]) == (3, 0)  # not the 2×2 of «sankey-2x2»
+    assert set(settings_store.get_json(dashboard_prefs.REVEALED_SETTING, [], expect=list)) == set(dashboard_prefs.REVEALED)
+
+
+def test_the_reset_is_said_once_and_the_arrangement_before_can_come_back(client, db):
+    saved = [dict(w, span=1, visible=w["id"] in ("cashflow", "sankey")) for w in dashboard_prefs.default_layout()]
+    settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
+    settings_store.set_json(dashboard_prefs.REVEALED_SETTING, BEFORE_RESET)
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert 'id="layout-notice"' in page and "Ripristina la disposizione di prima" in page
+    assert 'action="/dashboard/layout/restore"' in page
+    assert 'id="layout-notice"' not in client.get("/dashboard").get_data(as_text=True)  # once
+    response = client.post("/dashboard/layout/restore")
+    assert response.status_code == 302 and response.headers["Location"].endswith("/dashboard")
+    assert dashboard_prefs.layout() == dashboard_prefs.normalize_layout(saved)
+    assert dashboard_prefs.previous_layout() is None
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert "Disposizione di prima ripristinata." in page and 'id="layout-notice"' not in page
+    assert dashboard_prefs.layout() == dashboard_prefs.normalize_layout(saved)  # not reset again
+    client.post("/dashboard/layout/restore")  # nothing left to put back
+    assert "una disposizione di prima da ripristinare." in client.get("/dashboard").get_data(as_text=True)
+    assert client.post("/dashboard/layout/restore", headers={"Origin": "http://elsewhere.example"}).status_code == 403
+
+
+def test_the_flow_of_money_leads_questo_mese_and_its_switch_is_on_again(client, db):
     assert dashboard_prefs.BAND_OF["sankey"] == "month" and "sankey" not in dashboard_prefs.DEFAULT_HIDDEN
     saved = [dict(item, visible=item["id"] != "sankey") for item in dashboard_prefs.default_layout()]
     settings_store.set_json(dashboard_prefs.LAYOUT_SETTING, saved)
     settings_store.set_json("ui.settings", {"dashboard_sankey": False})
     settings_store.set_json(dashboard_prefs.REVEALED_SETTING, ["cashflow", "period_totals"])
-    assert dashboard_prefs.reveal() == ["sankey", "sankey-2x2", "tabs-ui49"]
+    assert dashboard_prefs.reveal() == ["sankey", "sankey-2x2", "tabs-ui49", "all-charts-ui68"]
     block = next(w for w in dashboard_prefs.layout() if w["id"] == "sankey")
-    assert block["visible"] and (block["span"], block["height"]) == (2, 2)
+    assert block["visible"] and (block["span"], block["height"]) == (3, 0)
     assert settings_store.get_json("ui.settings", expect=dict)["dashboard_sankey"] is True
     assert dashboard_prefs.reveal() == []
+
+
+def test_an_arrangement_saved_now_needs_no_step(db):
+    dashboard_prefs.save_layout([{"id": "sankey", "span": 2, "height": 2}])
+    assert dashboard_prefs.reveal() == []
+    assert next(w for w in dashboard_prefs.layout() if w["id"] == "sankey")["height"] == 2
 
 
 def test_the_flow_of_money_covers_the_current_month_unless_one_is_chosen(client, db):
     today = date.today()
     page = client.get(f"/dashboard?year={today.year}").get_data(as_text=True)
     assert "Flusso del denaro — " in page and "Riferito al mese in corso, aggiornato a oggi" in page
-    assert f'data-start="{today.replace(day=1).isoformat()}"' in page or "Nessun movimento in questo mese." in page
+    # drawn, or an empty month: the grey sketch (UI-19, UI-69)
+    assert f'data-start="{today.replace(day=1).isoformat()}"' in page or "Il flusso si disegna appena il mese ha entrate o uscite." in page
 
 
 def test_the_flow_of_money_follows_a_single_month_chosen(client, db):
