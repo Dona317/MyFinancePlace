@@ -7,8 +7,9 @@
 
 {% macro _step(target, rel, label, off_title) -%}
 {% if target %}<a class="period-step" href="{{ target.url }}" rel="{{ rel }}" data-period-step="{{ rel }}"
-   aria-label="{{ label }}: {{ target.label }}" title="{{ label }}: {{ target.label }}"><i class="bi bi-chevron-{{ 'left' if rel == 'prev' else 'right' }}"></i></a>
-{%- else %}<span class="period-step is-off" aria-disabled="true" title="{{ off_title }}"><i class="bi bi-chevron-{{ 'left' if rel == 'prev' else 'right' }}"></i></span>{% endif %}
+   aria-label="{{ label }}: {{ target.label }}" title="{{ label }}: {{ target.label }}"><i class="bi bi-chevron-{{ 'left' if rel == 'prev' else 'right' }}" aria-hidden="true"></i></a>
+{#- switched off: still named for a screen reader, with why in the name (it takes no focus) #}
+{%- else %}<span class="period-step is-off" aria-disabled="true" title="{{ off_title }}" role="link" aria-label="{{ label }}: {{ off_title }}"><i class="bi bi-chevron-{{ 'left' if rel == 'prev' else 'right' }}" aria-hidden="true"></i></span>{% endif %}
 {%- endmacro %}
 
 {% macro _trigger(long, short, full) -%}

@@ -3081,7 +3081,7 @@ main.page-content { padding-bottom: calc(var(--space-6) + 56px) !important; }
 a.period-step:hover { background: var(--clr-bg-input); color: var(--clr-text-primary); text-decoration: none; }
 .period-step.is-off { opacity: .35; cursor: default; }
 .period-step:focus-visible, .period-trigger:focus-visible, .period-cell:focus-visible, .period-seg:focus-visible,
-.period-year-step:focus-visible, .period-today:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
+.period-year-step:focus-visible, .period-today:focus-visible, .period-more > summary:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
 .period-picker { position: static; display: flex; }
 .period-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 11.5em; padding: 0 14px;
   list-style: none; cursor: pointer; color: var(--clr-text-primary); font-size: var(--font-size-sm); font-weight: 600;

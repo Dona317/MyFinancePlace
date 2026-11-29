@@ -355,6 +355,11 @@ def nav(period: Period, offered: list[int], keep=None, today: date | None = None
               _cell(Period(shown, shown, "H2"), period, today, _("2° sem"), keep),
               _cell(Period(shown, shown), period, today, _("Tutto il %(year)s", year=shown), keep)]
     back = home(period, today)
+    if back and back.unit == "month" and has_request_context():
+        # mid-sentence the month keeps the locale's own case: «Torna a novembre 2026», «Back to November 2026»
+        back_name = format_date(date(back.year, int(back.part[1:]), 1), "LLLL y")
+    else:
+        back_name = back.title() if back else ""
     return {
         "before": before and {"url": period_url(before, keep), "label": before.label()},
         "after": after and {"url": period_url(after, keep), "label": after.label()},
@@ -362,8 +367,8 @@ def nav(period: Period, offered: list[int], keep=None, today: date | None = None
         "year": shown, "low": offered[0], "high": offered[-1], "rows": rows, "halves": halves,
         "base": page_url({key: value for key, value in dict(keep or {}).items() if key not in ("year", "year_to", "part")}),
         "home": back and {"url": period_url(back, keep),
-                          "text": (_("Torna al %(label)s", label=back.title()) if back.unit in ("year", "years")
-                                   else _("Torna a %(label)s", label=back.title()))},
+                          "text": (_("Torna al %(label)s", label=back_name) if back.unit in ("year", "years")
+                                   else _("Torna a %(label)s", label=back_name))},
         "today": f"{today.year}-{today.month:02d}",
         "chosen_year": period.year if period.year == period.year_to and period.part != LAST_12 else "",
         "from": period.year if period.part != LAST_12 else today.year - 1,

@@ -82,10 +82,14 @@ def test_the_chip_on_a_shared_page(client, db):
     assert f'href="/transactions/?q=x&amp;year={year - 1}&amp;year_to={year - 1}&amp;part=M02" rel="prev"' in row
     assert 'class="period-step is-off"' not in row and 'class="period-shared"' in row and "∞" in row
     assert 'class="period-today"' in row and "Torna a " in row  # a month that does not hold today
+    month = shared_period.month_labels()[date.today().month - 1].lower()
+    assert re.search(rf"Torna a {month}\w* {year}</a>", row)  # the month in lower case, mid-sentence
     assert 'class="period-tag"' not in row and "<select" not in row
     assert re.search(r'class="pill-switch" href="[^"]*part=last12">Ultimi 12 mesi</a>', row)
     rolling = _row(client.get(f"/transactions/?year={year}&part=last12").get_data(as_text=True))
     assert rolling.count('class="period-step is-off"') == 2 and "Gli ultimi 12 mesi arrivano sempre a oggi" in rolling
+    # a switched-off arrow keeps a name for a screen reader, with why
+    assert 'role="link" aria-label="Periodo precedente: Gli ultimi 12 mesi arrivano sempre a oggi"' in rolling
     assert 'class="period-tag">in corso</span>' in rolling and 'class="period-today"' not in rolling
 
 
