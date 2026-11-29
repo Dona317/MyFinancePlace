@@ -305,7 +305,9 @@ def payoff(today: date | None = None) -> dict:
         row.update(state="ok", end=real[-1][0].strftime("%m/%Y"), months=len(real),
                    interest_left=_money(sum(i for _due, _left, i in real)))
         planned.append((real, signed, row))
-    months = max((_month_gap(today, real[-1][0]) for real, _s, _r in planned), default=0)
+    # at least one month: a last installment still due this month is in the next month's point (_by_month), so the
+    # curve has its two points — today and zero — instead of today alone
+    months = max((max(_month_gap(today, real[-1][0]), 1) for real, _s, _r in planned), default=0)
     span = max([months] + [_month_gap(today, path[-1][0]) for _real, (_l, path), _r in planned if path])
     residual, contract = [0.0] * (span + 1), [0.0] * (span + 1)
     for real, (level, path), row in planned:

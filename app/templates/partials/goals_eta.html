@@ -14,7 +14,8 @@
 {{ _('Messo da parte %(saved)s su %(target)s', saved=ge.saved_total|money, target=ge.target_total|money) }}
 {%- endmacro %}
 
-{% macro eta_list(ge) -%}
+{# `more_link`: «vedi tutti» towards the Obiettivi page (not on the page itself, which lists them all below) #}
+{% macro eta_list(ge, more_link=True) -%}
 {% for r in ge.rows %}
 {% set figures = _('arrivo %(month)s', month=r.eta) if r.eta else (_('entro %(month)s', month=r.due) if r.due else '—') %}
 {% set row_sub %}{{ r.present|money }} / {{ r.target|money }} ·
@@ -24,15 +25,16 @@
   {%- elif r.state == 'no_date' %}{{ _('senza scadenza') }}
   {%- else %}<a href="{{ url_for('lifestyle.goal_edit', goal_id=r.id) }}">{{ _('imposta un versamento mensile') }}</a>{% if r.needed %} · {{ _('servono %(amount)s al mese', amount=r.needed|money) }}{% endif %}{% endif %}
   {%- if r.pace_source == 'account' %} · {{ _('ritmo del conto: %(amount)s al mese', amount=r.pace|money) }}{% endif %}{% endset %}
-{{ bar_row(r.name, figures, r.pct, {'on_time': 'ok', 'no_date': 'ok', 'expired': 'over'}.get(r.state, 'warning'), mark=r.mark,
+{# the bar green, the colour of what is saved (red only past its date); the state is said in the line under it #}
+{{ bar_row(r.name, figures, r.pct, 'over' if r.state == 'expired' else 'ok', mark=r.mark, mark_cls='is-muted',
            sub=row_sub, href=url_for('lifestyle.goal_edit', goal_id=r.id), icon='shield-check' if r.emergency else None,
            label=_('%(name)s: %(pct)s%% messo da parte', name=r.name, pct=r.pct|number(0))) }}
 {% endfor %}
-{% if ge.more %}<p class="text-xs text-muted mt-8">{{ ngettext('e un altro obiettivo', 'e altri %(num)d obiettivi', ge.more) }} · <a href="{{ url_for('lifestyle.goals') }}">{{ _('vedi tutti') }}</a></p>{% endif %}
+{% if ge.more %}<p class="text-xs text-muted mt-8">{{ ngettext('e un altro obiettivo', 'e altri %(num)d obiettivi', ge.more) }}{% if more_link %} · <a href="{{ url_for('lifestyle.goals') }}">{{ _('vedi tutti') }}</a>{% endif %}</p>{% endif %}
 {% for names in ge.shared %}<p class="text-xs text-muted mt-8"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ _('%(names)s seguono lo stesso conto: quei soldi sono contati più volte.', names=names|join(', ')) }}</p>{% endfor %}
 {% if not ge.rows %}
 {% if ge.count %}{{ empty_state(text=_('Tutti gli obiettivi sono raggiunti: complimenti!'), icon='bi-check2-circle', compact=True) }}
 {% else %}{% call empty_state(text=_('Nessun obiettivo: crea il primo, oppure parti da un fondo d’emergenza, una vacanza o l’anticipo della casa.'), compact=True) %}
-  <a href="{{ url_for('lifestyle.goals', tab='suggested') }}" class="btn btn-primary btn-sm">{{ _('Crea un obiettivo') }}</a>{% endcall %}{% endif %}
+  <a href="{{ url_for('lifestyle.goals', tab='suggested') }}" class="btn btn-ghost btn-sm">{{ _('Crea un obiettivo') }}</a>{% endcall %}{% endif %}
 {% endif %}
 {%- endmacro %}

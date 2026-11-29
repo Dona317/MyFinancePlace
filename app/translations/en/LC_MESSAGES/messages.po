@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 22:21+0100\n"
+"POT-Creation-Date: 2026-11-29 22:47+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -83,6 +83,14 @@ msgstr "%(amount)s a month"
 #, python-format
 msgid "%(amount)s al mese in media"
 msgstr "%(amount)s a month on average"
+
+#, python-format
+msgid "%(amount)s al mese per arrivarci in tempo"
+msgstr "%(amount)s a month to get there on time"
+
+#, python-format
+msgid "%(amount)s al mese per arrivarci in tempo, al %(rate)s %% all'anno"
+msgstr "%(amount)s a month to get there on time, at %(rate)s %% a year"
 
 #, python-format
 msgid "%(amount)s da investire su «%(name)s»"
@@ -338,6 +346,10 @@ msgstr "%(count)s positions found"
 #, python-format
 msgid "%(count)s programmate"
 msgstr "%(count)s scheduled"
+
+#, python-format
+msgid "%(count)s raggiunti"
+msgstr "%(count)s reached"
 
 #, python-format
 msgid "%(count)s rate"
@@ -1011,6 +1023,9 @@ msgstr ""
 "+ %(amount)s of other debts without a plan (other debts, loans between "
 "people)"
 
+msgid "+ importo"
+msgstr "+ amount"
+
 msgid "+ tag"
 msgstr "+ tag"
 
@@ -1401,6 +1416,9 @@ msgstr "Updated"
 
 msgid "Aggiungi"
 msgstr "Add"
+
+msgid "Aggiungi (usa il meno per togliere)"
+msgstr "Add (use minus to take away)"
 
 msgid "Aggiungi a Google Calendar"
 msgstr "Add to Google Calendar"
@@ -3111,6 +3129,9 @@ msgstr "Click: open the month's report"
 msgid "Clic: apri le transazioni"
 msgstr "Click: open the transactions"
 
+msgid "Clicca per partire da un modello: potrai cambiare nome e importo"
+msgstr "Click to start from a template: you can change name and amount"
+
 #, python-format
 msgid "Cliente «%(name)s» aggiornato."
 msgstr "Client “%(name)s” updated."
@@ -3484,6 +3505,14 @@ msgstr "What can be cut: variable spending, %(amount)s a month on average."
 
 msgid "Con"
 msgstr "With"
+
+#, python-format
+msgid "Con %(amount)s al mese lo raggiungi a %(month)s"
+msgstr "With %(amount)s a month you reach it in %(month)s"
+
+#, python-format
+msgid "Con %(amount)s al mese non lo raggiungi in 50 anni"
+msgstr "With %(amount)s a month you do not reach it in 50 years"
 
 msgid "Con Claude serve la variabile"
 msgstr "With Claude you need the variable"
@@ -4122,6 +4151,11 @@ msgstr "Create their archive"
 msgid "Crea il tuo account"
 msgstr "Create your account"
 
+msgid ""
+"Crea il tuo primo obiettivo finanziario, oppure parti da uno dei "
+"suggerimenti."
+msgstr "Create your first financial goal, or start from one of the suggestions."
+
 msgid "Crea istantanea"
 msgstr "Take snapshot"
 
@@ -4131,6 +4165,10 @@ msgid ""
 msgstr ""
 "Take your first snapshot to start tracking how your wealth changes over "
 "time."
+
+#, python-format
+msgid "Crea l’obiettivo da %(amount)s"
+msgstr "Create the %(amount)s goal"
 
 msgid "Crea obiettivo"
 msgstr "Create goal"
@@ -4311,6 +4349,9 @@ msgstr "To collect: %(client)s"
 
 msgid "Da inizio anno"
 msgstr "Year to date"
+
+msgid "Da mettere da parte"
+msgstr "To put aside"
 
 msgid "Da movimento del conto a operazione su titoli"
 msgstr "From account movement to securities trade"
@@ -5136,6 +5177,10 @@ msgstr "Delete the event “%(name)s”? Its movements stay."
 #, python-format
 msgid "Eliminare l'istantanea del %(date)s?"
 msgstr "Delete the snapshot of %(date)s?"
+
+#, python-format
+msgid "Eliminare l'obiettivo «%(name)s»?"
+msgstr "Delete the goal “%(name)s”?"
 
 msgid "Eliminare la bolletta?"
 msgstr "Delete the bill?"
@@ -7415,6 +7460,10 @@ msgstr "Amount charged to the account"
 msgid "Importo da"
 msgstr "Amount from"
 
+#, python-format
+msgid "Importo da aggiungere a %(name)s"
+msgstr "Amount to add to %(name)s"
+
 msgid "Importo da investire (€)"
 msgstr "Amount to invest (€)"
 
@@ -7604,6 +7653,9 @@ msgid ""
 msgstr ""
 "On that day more units are sold than were held: a purchase, the opening "
 "position or a split is missing."
+
+msgid "In ritardo"
+msgstr "Late"
 
 msgid "In scadenza"
 msgstr "Expiring"
@@ -8206,6 +8258,15 @@ msgstr "The date cannot be in the future."
 msgid ""
 "La data prevista viene dal versamento mensile dell’obiettivo (con il suo "
 "rendimento), altrimenti da quanto è cresciuto il suo conto negli ultimi 6"
+" mesi. La tacca grigia è dove dovresti essere oggi."
+msgstr ""
+"The expected date comes from the goal's monthly saving (with its return),"
+" otherwise from how much its account grew over the last 6 months. The "
+"grey notch is where you should be today."
+
+msgid ""
+"La data prevista viene dal versamento mensile dell’obiettivo (con il suo "
+"rendimento), altrimenti da quanto è cresciuto il suo conto negli ultimi 6"
 " mesi. La tacca grigia è dove dovresti essere oggi. Parte da oggi: non "
 "segue il periodo in alto."
 msgstr ""
@@ -8278,6 +8339,10 @@ msgstr ""
 
 msgid "La lingua, la valuta dei totali, come scrivere numeri e date."
 msgstr "The language, the currency of the totals, how to write numbers and dates."
+
+#, python-format
+msgid "La liquidità copre già i %(n)s mesi che hai scelto."
+msgstr "The liquid money already covers the %(n)s months you chose."
 
 msgid ""
 "La liquidità di oggi con le scadenze dello Scadenzario: ricorrenti, rate,"
@@ -8952,6 +9017,10 @@ msgid "Liquidità"
 msgstr "Cash"
 
 #, python-format
+msgid "Liquidità %(amount)s"
+msgstr "Liquid money %(amount)s"
+
+#, python-format
 msgid ""
 "Liquidità (%(liquid)s) divisa per la spesa media degli ultimi %(n)s mesi "
 "completi"
@@ -9219,6 +9288,9 @@ msgstr "Months of autonomy"
 
 msgid "Mesi di risparmio per ricostituirla"
 msgstr "Months of saving to rebuild it"
+
+msgid "Messo da parte"
+msgstr "Put aside"
 
 #, python-format
 msgid "Messo da parte %(saved)s su %(target)s"
@@ -9936,8 +10008,14 @@ msgstr "No movements found in the file."
 msgid "Nessun movimento: aggiungili qui sotto o dalla lista delle transazioni."
 msgstr "No movements: add them below or from the transactions list."
 
+msgid "Nessun obiettivo in corso"
+msgstr "No goal under way"
+
 msgid "Nessun obiettivo né evento."
 msgstr "No goals or events."
+
+msgid "Nessun obiettivo raggiunto, per ora."
+msgstr "No goal reached, for now."
 
 msgid "Nessun obiettivo."
 msgstr "No goals."
@@ -10780,8 +10858,17 @@ msgstr "Corporate bonds"
 msgid "Obiettivi"
 msgstr "Goals"
 
+msgid "Obiettivi attivi"
+msgstr "Active goals"
+
 msgid "Obiettivi ed eventi"
 msgstr "Goals and events"
+
+msgid "Obiettivi in breve"
+msgstr "Goals at a glance"
+
+msgid "Obiettivi suggeriti"
+msgstr "Suggested goals"
 
 msgid "Obiettivi: quando ci arrivo"
 msgstr "Goals: when I get there"
@@ -11433,6 +11520,10 @@ msgstr ""
 
 msgid "Per archivio"
 msgstr "By archive"
+
+#, python-format
+msgid "Per arrivare a %(n)s mesi mancano %(amount)s."
+msgstr "To reach %(n)s months, %(amount)s are missing."
 
 msgid ""
 "Per calcolare il piano servono la <strong>data di inizio</strong> e la "
@@ -12569,6 +12660,9 @@ msgstr ""
 msgid "Quando"
 msgstr "When"
 
+msgid "Quando ci arrivo"
+msgstr "When I get there"
+
 msgid "Quando hai confrontato i saldi con la banca"
 msgstr "When you compared the balances with the bank"
 
@@ -12578,6 +12672,13 @@ msgid ""
 msgstr ""
 "How many recent full months to use to estimate variable spending and "
 "income"
+
+msgid ""
+"Quanti mesi di spese copre la liquidità che hai sui conti, senza "
+"stipendio. L’obiettivo di mesi si sceglie in Impostazioni → Dashboard."
+msgstr ""
+"How many months of spending the liquid money on your accounts covers "
+"without a salary. The goal in months is chosen in Settings → Dashboard."
 
 msgid ""
 "Quanti mesi di spese copre la liquidità, senza stipendio, contro il tuo "
@@ -14414,6 +14515,9 @@ msgstr ""
 msgid "Segnato: non è uno storno, non verrà più proposto."
 msgstr "Marked: not a reversal, it will not be proposed again."
 
+msgid "Segue il saldo del conto"
+msgstr "Follows the account balance"
+
 msgid "Sei sicuro?"
 msgstr "Are you sure?"
 
@@ -14482,6 +14586,9 @@ msgstr "No data"
 
 msgid "Senza gruppo"
 msgstr "No group"
+
+msgid "Senza scadenza"
+msgstr "No expiry"
 
 msgid "Senza scaricare file:"
 msgstr "Without downloading files:"
@@ -14569,6 +14676,11 @@ msgstr ""
 "The application ID and its private key are needed (the .pem file "
 "downloaded from Enable Banking)."
 
+msgid ""
+"Servono le spese di qualche mese per sapere quanto deve essere grande il "
+"fondo."
+msgstr "A few months of spending are needed to know how big the fund should be."
+
 msgid "Set"
 msgstr "Sep"
 
@@ -14589,6 +14701,9 @@ msgstr "Section turned off"
 
 msgid "Sezioni"
 msgstr "Sections"
+
+msgid "Sezioni degli obiettivi"
+msgstr "Goal sections"
 
 msgid "Sezioni dei dati"
 msgstr "Data sections"
@@ -14843,6 +14958,10 @@ msgstr "The month's cumulative spending against the ideal pace"
 #, python-format
 msgid "Spesa media %(amount)s al mese"
 msgstr "Average spending %(amount)s a month"
+
+#, python-format
+msgid "Spesa media degli ultimi 12 mesi: %(amount)s al mese"
+msgstr "Average spending of the last 12 months: %(amount)s a month"
 
 msgid "Spesa media per giorno della settimana"
 msgstr "Average spending by weekday"
@@ -16672,6 +16791,9 @@ msgstr "See the theoretical orders"
 msgid "Vedi i budget"
 msgstr "See the budgets"
 
+msgid "Vedi i suggeriti"
+msgstr "See the suggestions"
+
 msgid "Vedi il movimento"
 msgstr "See the movement"
 
@@ -16717,6 +16839,9 @@ msgstr "Greens and blues"
 
 msgid "Verifica applicazione"
 msgstr "Check application"
+
+msgid "Versa"
+msgstr "Deposit"
 
 msgid "Versamento di contanti: è un giroconto da Contanti"
 msgstr "Cash paid in: it is a transfer from Cash"
@@ -16876,6 +17001,9 @@ msgstr "at the rate of its day (or the closest day before)."
 
 msgid "al massimo storico"
 msgstr "at the all-time high"
+
+msgid "al mese, per rispettare le date"
+msgstr "a month, to meet the dates"
 
 msgid "all'anno"
 msgstr "a year"
@@ -17898,6 +18026,10 @@ msgstr "or add new ones."
 msgid "o, più leggero,"
 msgstr "or, lighter,"
 
+#, python-format
+msgid "obiettivo %(n)s mesi"
+msgstr "goal %(n)s months"
+
 msgid "ollama serve"
 msgstr "ollama serve"
 
@@ -18251,6 +18383,10 @@ msgstr "of %(amount)s"
 #, python-format
 msgid "su %(amount)s di entrate medie al mese"
 msgstr "out of %(amount)s average monthly income"
+
+#, python-format
+msgid "su %(amount)s di obiettivi"
+msgstr "out of %(amount)s of goals"
 
 #, python-format
 msgid "su %(count)s del quadro E"

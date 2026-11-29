@@ -278,9 +278,11 @@ function lineTooltip(datasets, opts, percent) {
   if (opts.money) callbacks.label = c => `${c.dataset.label}: ${c.raw === null || c.raw === undefined ? "—" : formatMoney(c.raw, opts.currency)}`;
   if (opts.title) callbacks.title = items => items.length ? opts.title(items[0].dataIndex) : "";
   if (opts.footer) callbacks.footer = items => items.length ? opts.footer(items[0].dataIndex) : "";
+  // opts.skipZero: a series at zero that month is left out (a stack read by index: «Cedole € 0» says nothing)
+  const skip = item => datasets[item.datasetIndex].noTooltip || (opts.skipZero && !item.raw);
   return {
     callbacks,
-    ...(datasets.some(ds => ds.noTooltip) ? { filter: item => !datasets[item.datasetIndex].noTooltip } : {}),
+    ...(datasets.some(ds => ds.noTooltip) || opts.skipZero ? { filter: item => !skip(item) } : {}),
   };
 }
 

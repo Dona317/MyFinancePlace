@@ -87,7 +87,7 @@
     <div class="card-header-title">{{ _('Quando ci arrivo') }} {{ info(_('La data prevista viene dal versamento mensile dell’obiettivo (con il suo rendimento), altrimenti da quanto è cresciuto il suo conto negli ultimi 6 mesi. La tacca grigia è dove dovresti essere oggi.')) }}</div>
     <div class="card-header-sub">{{ goals_eta.eta_head(eta) }} · {{ goals_eta.eta_sub(eta) }}</div>
   </div></div>
-  <div class="card-body">{{ goals_eta.eta_list(eta) }}</div>
+  <div class="card-body">{{ goals_eta.eta_list(eta, more_link=False) }}</div>
 </div>
 {% endif %}
 

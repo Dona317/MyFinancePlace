@@ -433,6 +433,18 @@ def test_payoff_without_debts_and_within_one_percent(app, db):
     assert p["contract"] is None and p["end_label"] == _month(9) and p["residual"][0] == 8950
 
 
+def test_payoff_with_the_last_installment_later_this_month(app, db):
+    """Review of round 2: the last installment still due this month — the curve has today and zero, not today alone
+    (which would draw nothing and say «no debt with a plan»)."""
+    db.session.add(Debt(name="Tablet", type="Prestito Personale", principal=Decimal("600"), annual_rate=0, term_months=2,
+                        start_date=date(2026, 1, 20)))  # 300 € on 20/2 and on 20/3
+    db.session.commit()
+    with app.test_request_context():
+        p = wealth.payoff(date(2026, 3, 10))
+    assert p["residual"] == [300.0, 0.0] and p["labels"] == ["Oggi", "04/26"] and p["contract"] is None
+    assert p["end_label"] == "03/2026" and [(d["name"], d["state"], d["months"]) for d in p["debts"]] == [("Tablet", "ok", 1)]
+
+
 def test_the_debts_overview_draws_the_payoff(client, app, db):
     db.session.add(_car_loan(balance=Decimal("6000")))
     db.session.commit()

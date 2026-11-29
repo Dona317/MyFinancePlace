@@ -643,7 +643,7 @@
                       'window': _('Nei mesi scelti i titoli non hanno ancora una storia: scegli un periodo più recente.'),
                       'future': _('Il periodo scelto deve ancora arrivare: scegli quello in corso o uno passato.')}[uw.empty if uw else 'none'] %}
   {% call block_card(dd_title, tip=dd_tip, link=url_for('portfolio.performance_page'), link_label=_('Rendimenti')) %}
-    {% call empty_state(text=dd_reason, compact=True) %}{% if not uw or uw.empty == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-primary btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
+    {% call empty_state(text=dd_reason, compact=True) %}{% if not uw or uw.empty == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-ghost btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% elif w.id == 'future_net_worth' %}{{ ghost(_('Patrimonio tra 10 anni'), _('Da costruire: il patrimonio di oggi proiettato al ritmo di risparmio attuale, con il rendimento che sceglierai; il passato pieno, il futuro tratteggiato. I dati ci sono già.'), 'line') }}
@@ -664,7 +664,7 @@
   {% set fire_reason = {'invalid': _('Il piano salvato in Pensione non è valido: correggi le età o gli importi.'),
                         'empty': _('Il piano salvato non ha patrimonio, risparmio né spese: non c’è niente da simulare.')}.get(rf.state if rf else '', _('Il ventaglio si disegna dal tuo piano: imposta in Pensione età, spese e pensione, e salva.')) %}
   {% call block_card(_('Pensione e indipendenza finanziaria'), tip=fire_tip) %}
-    {% call empty_state(text=fire_reason, compact=True) %}<a href="{{ url_for('forecast.retirement') }}" class="btn btn-primary btn-sm">{{ _('Imposta il piano') }}</a>{% endcall %}
+    {% call empty_state(text=fire_reason, compact=True) %}<a href="{{ url_for('forecast.retirement') }}" class="btn btn-ghost btn-sm">{{ _('Imposta il piano') }}</a>{% endcall %}
   {% endcall %}
   {% endif %}
   {% elif w.id == 'goals_eta' %}
@@ -724,7 +724,9 @@
                       'acc_only': _('I tuoi fondi sono ad accumulazione: reinvestono cedole e dividendi, non pagano rendite.')}.get(fi.state if fi else 'none',
                       _('Nessuna cedola o dividendo atteso nei prossimi 12 mesi: le cedole vengono dalle obbligazioni con la scadenza, i dividendi da quelli arrivati negli ultimi 12 mesi.')) %}
   {% call block_card(_('Rendite dei prossimi 12 mesi'), tip=fi_tip, link=url_for('portfolio.income'), link_label=_('Rendite')) %}
-    {% call empty_state(text=fi_reason, compact=True) %}{% if not fi or fi.state == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-primary btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
+    {% call empty_state(text=fi_reason, compact=True) %}{% if not fi or fi.state == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-ghost btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
+    {# a BOT only: no income, but its redemption is still said (decision M: a line apart) #}
+    {% if fi and fi.redemptions %}<p class="text-xs text-muted mt-6">{{ _('Rimborsi a scadenza, fuori dalle barre: %(amount)s', amount=fi.redemption_total|money) }} ({{ fi.redemptions|map(attribute='label')|join(', ') }})</p>{% endif %}
     {% if fi and fi.missing %}<p class="text-xs text-muted mt-6">{{ _('Fuori dalla stima: %(names)s', names=fi.missing|join(', ')) }}</p>{% endif %}
   {% endcall %}
   {% endif %}
@@ -953,7 +955,7 @@ if (extra.future_income && extra.future_income.total && shown('future_income') &
     { label: {{ _('Cedole')|tojson }}, data: fi.coupons, color: 'blue', stack: 'r' },
     { label: {{ _('Dividendi stimati')|tojson }}, data: fi.dividends, color: 'blue', alpha: 0.4, stack: 'r' },
     ...(fi.interest.some(v => v) ? [{ label: {{ _('Interessi stimati')|tojson }}, data: fi.interest, color: 'positive', alpha: 0.6, stack: 'r' }] : []),
-  ], { stacked: true, legend: true, money: true, byIndex: true,
+  ], { stacked: true, legend: true, money: true, byIndex: true, skipZero: true,
        title: i => fi.ranges[i],
        footer: i => {{ _('Totale')|tojson }} + ' ' + formatMoney(fi.coupons[i] + fi.dividends[i] + fi.interest[i])
          + (fi.coupons_gross[i] ? ' · ' + {{ _('cedole lorde')|tojson }} + ' ' + formatMoney(fi.coupons_gross[i]) : ''),

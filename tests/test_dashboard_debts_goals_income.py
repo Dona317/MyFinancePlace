@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 
 from app.models.account import Account
-from app.models.wealth import Debt, Goal
+from app.models.wealth import Debt, Goal, Holding
 from app.services import dashboard_charts, planning, sections, wealth
 from app.services.periods import add_months
 
@@ -64,6 +64,17 @@ def test_goals_block_without_goals(client, db):
 def test_future_income_without_investments_says_why(client, db):
     block = _block(client.get("/dashboard?view=investments").get_data(as_text=True), "future_income")
     assert "Nessun investimento" in block and "Apri il Portafoglio" in block and "ghost-card" not in block
+
+
+
+def test_future_income_with_a_bot_only_says_its_redemption(client, db):
+    """Review of round 2: a BOT pays no income, but the empty block still says what comes back at maturity."""
+    db.session.add(Holding(name="BOT", asset_class="Obbligazione", bond_type="bot", quantity=5000, avg_price=1,
+                           current_price=1, maturity_date=add_months(date.today(), 4)))
+    db.session.commit()
+    block = _block(client.get("/dashboard?view=investments").get_data(as_text=True), "future_income")
+    assert "Nessuna cedola o dividendo" in block and "futureIncomeChart" not in block
+    assert "Rimborsi a scadenza, fuori dalle barre: € 5.000,00 (BOT)" in block
 
 
 def test_the_blocks_follow_their_section(client, db, monkeypatch):

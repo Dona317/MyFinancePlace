@@ -1,14 +1,15 @@
 {# P6 (GRAFICI_IN_ARRIVO, UI-75): the compact lists inside a card, the same on the dashboard's blocks and on their
    pages.
    - bar_row(): a row with a bar (the style of the budgets): the name (a link, an icon) and the figures on one line,
-     the bar coloured by its state (ok, warning, over) with the notch «where you should be today» (`mark`, %), one
-     line under it (`sub`: markup from a {% set %} block);
+     the bar coloured by its state (ok, warning, over) with a notch (`mark`, %: the budget's pace, or «where you
+     should be today» of a goal, grey with mark_cls='is-muted'), one line under it (`sub`: markup from a {% set %}
+     block);
    - amount_list() / amount_item(): a list of amounts, one per line — what it is (a muted note, a badge) on the left,
      the amount on the right. #}
-{% macro bar_row(name, figures, pct, state='ok', mark=None, sub=None, href=None, icon=None, label=None) -%}
+{% macro bar_row(name, figures, pct, state='ok', mark=None, sub=None, href=None, icon=None, label=None, mark_cls=None) -%}
 <div class="budget-mini">
   <div class="budget-mini-head"><span>{% if icon %}<i class="bi bi-{{ icon }}" aria-hidden="true"></i> {% endif %}{% if href %}<a href="{{ href }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</span><span class="text-muted">{{ figures }}</span></div>
-  <div class="budget-mini-bar"{% if label %} role="img" aria-label="{{ label }}"{% endif %}><span class="is-{{ state }}" style="width: {{ [pct, 100]|min }}%"></span>{% if mark is not none %}<i style="left: {{ mark }}%"></i>{% endif %}</div>
+  <div class="budget-mini-bar"{% if label %} role="img" aria-label="{{ label }}"{% endif %}><span class="is-{{ state }}" style="width: {{ [pct, 100]|min }}%"></span>{% if mark is not none %}<i{% if mark_cls %} class="{{ mark_cls }}"{% endif %} style="left: {{ mark }}%"></i>{% endif %}</div>
   {% if sub %}<div class="budget-mini-sub text-xs">{{ sub }}</div>{% endif %}
 </div>
 {%- endmacro %}
