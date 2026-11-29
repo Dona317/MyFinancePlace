@@ -238,15 +238,97 @@ def debt_summary(debt: Debt, today: date | None = None) -> dict:
     }
 
 
-def debts_projection(debts: list[Debt], today: date | None = None, years: int = 10) -> dict:
-    """Outstanding balance of each debt at the start of each of the next `years` years (for the chart)."""
+CONTRACT_GAP = 0.01  # the contract's line is drawn only when it is more than 1 % of today's debt away from the real one
+PAYOFF_SHOWN = 3  # the debts listed under the chart
+
+
+def _month_gap(first: date, later: date) -> int:
+    return (later.year - first.year) * 12 + later.month - first.month
+
+
+def _repay(balance: float, rate: float, payment: float, first: date) -> list[tuple[date, float, float]]:
+    """French amortization from `balance`: (due date, balance after it, interest) of each installment from `first`."""
+    rows, number = [], 0
+    while balance > 0.005 and number < MAX_PLAN_MONTHS:
+        interest = round(balance * rate, 2)
+        paid = min(payment, balance + interest)
+        balance = round(balance + interest - paid, 2)
+        rows.append((add_months(first, number), max(balance, 0.0), interest))
+        number += 1
+    return rows
+
+
+def _by_month(level: float, path: list[tuple[date, float]], today: date, span: int) -> list[float]:
+    """What is owed today (the first point, `level`) and at the end of each of the next `span` months, along `path`:
+    (due date, balance after it) of the installments after today, oldest first. An installment still due this month
+    is in the next month's point, which is the first after today."""
+    out, at = [level], 0
+    for k in range(1, span + 1):
+        while at < len(path) and _month_gap(today, path[at][0]) <= k:
+            level = path[at][1]
+            at += 1
+        out.append(level)
+    return out
+
+
+def payoff(today: date | None = None) -> dict:
+    """P5 (GRAFICI_IN_ARRIVO): the debts from what is really owed today down to zero, month by month — the plan's
+    installment and rate applied to today's balance (the one typed, the loan's account, else the plan's), from the
+    first installment still due (the month after today when the plan has none left). The contract (the plan as
+    signed) is the comparison, shown only when it is more than 1 % away. A debt without an installment is «senza
+    piano», one whose installment does not cover the interest never ends: both are left out of the curve and listed.
+    `other_debts`: the «Debiti vari» and what is owed to people, which have no plan. JSON-safe: only numbers and
+    strings (dates as «mm/aa», «mm/aaaa» or ISO)."""
     today = today or date.today()
-    dates = [today] + [date(today.year + i, 1, 1) for i in range(1, years + 1)]
-    datasets = []
-    for debt in debts:
+    planned, no_plan, never = [], [], []
+    for debt in debts(by_name=True):
+        summary = debt_summary(debt, today)
+        owed = summary["balance"]
+        if owed <= 0:
+            continue
+        rate, payment = float(debt.annual_rate or 0) / 1200, summary["installment"]
+        row = {"id": debt.id, "name": debt.name, "balance": _money(owed), "rate": float(debt.annual_rate or 0)}
+        if not payment:
+            no_plan.append({**row, "state": "no_plan"})
+            continue
+        if payment <= round(owed * rate, 2):
+            never.append({**row, "state": "never"})
+            continue
         plan = schedule(debt)
-        datasets.append({"label": debt.name, "data": [balance_on(debt, d, plan) for d in dates]})
-    return {"labels": ["Oggi"] + [str(d.year) for d in dates[1:]], "datasets": datasets}
+        ahead = [r for r in plan if r.due > today]
+        real = _repay(owed, rate, payment, ahead[0].due if ahead else add_months(today, 1))
+        if plan:  # the contract: the plan's balance today and after each installment still to come
+            signed_today = next((r.balance for r in reversed(plan) if r.due <= today), float(debt.principal or 0))
+            signed = (signed_today, [(r.due, r.balance) for r in ahead])
+        else:  # an installment without a dated plan: no contract to compare, the real path stands for it
+            signed = (owed, [(due, left) for due, left, _i in real])
+        row.update(state="ok", end=real[-1][0].strftime("%m/%Y"), months=len(real),
+                   interest_left=_money(sum(i for _due, _left, i in real)))
+        planned.append((real, signed, row))
+    months = max((_month_gap(today, real[-1][0]) for real, _s, _r in planned), default=0)
+    span = max([months] + [_month_gap(today, path[-1][0]) for _real, (_l, path), _r in planned if path])
+    residual, contract = [0.0] * (span + 1), [0.0] * (span + 1)
+    for real, (level, path), row in planned:
+        for k, value in enumerate(_by_month(row["balance"], [(due, left) for due, left, _i in real], today, span)):
+            residual[k] += value
+        for k, value in enumerate(_by_month(level, path, today, span)):
+            contract[k] += value
+    residual, contract = [_money(v) for v in residual], [_money(v) for v in contract]
+    if not planned or max(abs(c - r) for c, r in zip(contract, residual)) <= CONTRACT_GAP * residual[0]:
+        contract, residual = None, residual[:months + 1]  # the same as the real one: no dashed line, to the real end
+    end = max((real[-1][0] for real, _s, _r in planned), default=None)
+    picture = debt_picture(today)
+    rows = sorted((row for _real, _s, row in planned), key=lambda r: -r["balance"]) + never + no_plan
+    labels = [_("Oggi")] + [add_months(today.replace(day=1), k).strftime("%m/%y") for k in range(1, len(residual))]
+    return {
+        "labels": labels if planned else [], "residual": residual if planned else [], "contract": contract,
+        "total_today": picture["section"],
+        "end": end.isoformat() if end else None, "end_label": end.strftime("%m/%Y") if end else None,
+        "interest_left": _money(sum(row["interest_left"] for _real, _s, row in planned)),
+        "debts": rows[:PAYOFF_SHOWN], "more": max(len(rows) - PAYOFF_SHOWN, 0), "count": len(rows),
+        "no_plan": _money(sum(r["balance"] for r in no_plan)), "never_ends": _money(sum(r["balance"] for r in never)),
+        "other_debts": _money(picture["extra"] + _people_balances(today)[1]),
+    }
 
 
 def monthly_installments(today: date | None = None) -> float:

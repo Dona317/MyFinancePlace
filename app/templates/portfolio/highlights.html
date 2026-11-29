@@ -74,10 +74,11 @@
   <div class="card">
     <div class="card-header"><div>
       <div class="card-header-title">{{ _('Rendite attese nei prossimi 12 mesi') }}</div>
-      <div class="card-header-sub">{{ _('Stima: quanto è arrivato negli ultimi 12 mesi.') }}</div>
+      <div class="card-header-sub">{{ _('Le cedole dal calendario delle obbligazioni, i dividendi stimati sulle quote di oggi.') }}</div>
     </div></div>
     <div class="card-body text-sm">
-      <p class="mb-8"><strong>{{ data.income.next_12|money }}</strong> · {{ _('circa %(amount)s al mese', amount=data.income.monthly|money) }}</p>
+      <p class="mb-8"><strong>{{ data.income.next_12|money }}</strong> · {{ _('circa %(amount)s al mese', amount=data.income.monthly|money) }} · {{ _('certe %(amount)s', amount=data.income.certain|money) }}</p>
+      <p class="text-xs text-muted mb-8">{{ _('Negli ultimi 12 mesi:') }}</p>
       {% for row in data.income.top %}
       <div class="d-flex gap-8 mb-8"><span class="flex-1">{{ row.holding.name }}</span><span class="nowrap">{{ row.last_12|money }}</span></div>
       {% endfor %}

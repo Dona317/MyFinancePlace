@@ -4,6 +4,7 @@
 {% from "partials/stat_row.html" import stat_row %}
 {% from "partials/tabs.html" import tab_bar %}
 {% from "partials/info.html" import info %}
+{% import "partials/goals_eta.html" as goals_eta %}
 
 {% block title %}{{ _('Obiettivi') }} — MyFinancePlace{% endblock %}
 {% block page_title %}{{ _('Obiettivi') }}{% endblock %}
@@ -66,18 +67,29 @@
 {%- endmacro %}
 
 {% block content %}
-{# UI-21: «come sto» in one row, under the tabs #}
-{% set late = goals|rejectattr('completed')|selectattr('target_date')|selectattr('target_date', 'lt', today)|list %}
+{# UI-21: «come sto» in one row, under the tabs; UI-75: «In ritardo» as the list «Quando ci arrivo» says — past
+   the date, or getting there after it at today's pace #}
 {{ stat_row([
   {'label': _('Messo da parte'), 'value': saved_total|money, 'cls': 'positive', 'sub': _('su %(amount)s di obiettivi', amount=target_total|money),
    'meter': (saved_total / target_total * 100) if target_total else none},
   {'label': _('Da mettere da parte'), 'value': monthly_total|money, 'sub': _('al mese, per rispettare le date')},
   {'label': _('Obiettivi attivi'), 'value': active_count, 'sub': _('%(count)s raggiunti', count=completed_count)},
-  {'label': _('In ritardo'), 'value': late|length, 'cls': 'negative' if late else 'positive', 'sub': (late|map(attribute='name')|join(', ')) if late else _('nessuno')},
+  {'label': _('In ritardo'), 'value': eta.late_count, 'cls': 'negative' if eta.late_count else 'positive', 'sub': (eta.late_names|join(', ')) if eta.late_count else _('nessuno')},
   {'label': _('Fondo d’emergenza'), 'value': _('%(n)s mesi', n=emergency.months|number(1)) if emergency.months is not none else '—',
    'cls': 'positive' if emergency.months is not none and emergency.months >= emergency.target_months else 'warning',
    'href': url_for('lifestyle.goals', tab='emergency'), 'sub': _('obiettivo %(n)s mesi', n=emergency.target_months)},
 ], _('Obiettivi in breve')) }}
+
+{% if tab == 'goals' and eta and eta.rows %}
+{# UI-75: the dashboard's «Obiettivi: quando ci arrivo», on top of the list #}
+<div class="card mb-16">
+  <div class="card-header"><div>
+    <div class="card-header-title">{{ _('Quando ci arrivo') }} {{ info(_('La data prevista viene dal versamento mensile dell’obiettivo (con il suo rendimento), altrimenti da quanto è cresciuto il suo conto negli ultimi 6 mesi. La tacca grigia è dove dovresti essere oggi.')) }}</div>
+    <div class="card-header-sub">{{ goals_eta.eta_head(eta) }} · {{ goals_eta.eta_sub(eta) }}</div>
+  </div></div>
+  <div class="card-body">{{ goals_eta.eta_list(eta) }}</div>
+</div>
+{% endif %}
 
 {% if tab in ('goals', 'done') %}
 {% set shown_goals = goals|rejectattr('completed')|list if tab == 'goals' else goals|selectattr('completed')|list %}

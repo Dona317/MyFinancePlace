@@ -26,7 +26,7 @@ from app.extensions import db
 from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.wealth import Goal
-from app.services import accounts, periods, settings_store, wealth
+from app.services import accounts, currency, periods, settings_store, wealth
 from app.services.totals import value_total
 
 RETIREMENT_KEY = "planning.retirement"
@@ -37,13 +37,24 @@ SEED = 20
 
 # ── Goals ──────────────────────────────────────────────────────────────────────
 
+def _account_saved(account: Account, on: date | None = None) -> float:
+    """What a goal's account holds (never below zero), in the base currency; `on`: that day (None: everything)."""
+    held = currency.to_base(accounts.balance(account, on), account.currency, on or date.today())
+    return round(max(float(held), 0.0), 2)
+
+
+def saved_now(goal: Goal) -> float:
+    """What the goal has put aside, read without writing (the dashboard's GET must not dirty the session): the
+    balance of its account when it is linked to one, else what was entered."""
+    account = db.session.get(Account, goal.account_id) if goal.account_id else None
+    return _account_saved(account) if account is not None else float(goal.saved_amount or 0)
+
+
 def sync(goals: list[Goal]) -> None:
     """A goal linked to an account has saved what the account holds."""
     for goal in goals:
-        if goal.account_id:
-            account = db.session.get(Account, goal.account_id)
-            if account is not None:
-                goal.saved_amount = Decimal(str(round(max(accounts.balance(account), 0), 2)))
+        if goal.account_id and db.session.get(Account, goal.account_id) is not None:
+            goal.saved_amount = Decimal(str(saved_now(goal)))
 
 
 def _monthly_rate(yearly: float) -> float:
@@ -105,6 +116,91 @@ def goal_plan(goal: Goal, today: date | None = None) -> GoalPlan:
 
     return GoalPlan(goal, monthly, rate, months_left, needed, reached(rate),
                     [(r, reached(r)) for r in (rate - 2, rate, rate + 2)])
+
+
+PACE_MONTHS = 6  # without a monthly saving set, the pace is the growth of the linked account over these months
+ETA_SHOWN = 5  # rows of the list
+
+
+def is_emergency(goal: Goal) -> bool:
+    return "emergenz" in (goal.name or "").lower()
+
+
+def pace(goal: Goal, today: date) -> tuple[float | None, str | None]:
+    """How much the goal gets each month and where that comes from: the monthly saving set («set»), else the growth
+    of its account over the last PACE_MONTHS months («account»), else none (nothing set, or an account that did not
+    grow: the list asks to set a saving, decision P)."""
+    if goal.monthly_contribution and float(goal.monthly_contribution) > 0:
+        return float(goal.monthly_contribution), "set"
+    account = db.session.get(Account, goal.account_id) if goal.account_id else None
+    if account is not None:
+        grown = (_account_saved(account, today) - _account_saved(account, periods.add_months(today, -PACE_MONTHS))) / PACE_MONTHS
+        if grown > 0:
+            return round(grown, 2), "account"
+    return None, None
+
+
+def _eta_row(goal: Goal, present: float, today: date) -> dict:
+    """One goal of the list «quando ci arrivo»: where it is, at what pace, when it gets there and whether in time."""
+    target, rate = float(goal.target_amount), float(goal.expected_return or 0)
+    monthly, source = pace(goal, today)
+    months = months_to(target, present, monthly, rate) if monthly else None
+    eta = periods.add_months(today, months) if months is not None else None
+    dated, due = goal.target_date is not None, goal.target_date
+    left = max((due.year - today.year) * 12 + due.month - today.month, 0) if dated else None
+    if dated and due < today:
+        state = "expired"
+    elif monthly is None:
+        state = "no_pace"
+    elif not dated:
+        state = "no_date"
+    elif eta is None or (eta.year, eta.month) > (due.year, due.month):
+        state = "late"
+    else:
+        state = "on_time"
+    created = goal.created_at or today
+    mark = None  # where it should be today: the share of the time from its creation to its date
+    if dated and due > created:
+        mark = round(min(max((today - created).days / (due - created).days * 100, 0.0), 100.0), 1)
+    return {
+        "id": goal.id, "name": goal.name, "emergency": is_emergency(goal), "state": state,
+        "present": round(present, 2), "target": round(target, 2), "pct": round(min(present / target * 100, 100), 1) if target else 0.0,
+        "pace": monthly, "pace_source": source, "rate": rate, "mark": mark,
+        "eta": eta.strftime("%m/%Y") if eta else None, "months": months,
+        "due": due.strftime("%m/%Y") if dated else None,
+        "late_months": (eta.year - due.year) * 12 + eta.month - due.month if state == "late" and eta else None,
+        "needed": round(required_monthly(target, present, rate, left), 2) if dated and state != "expired" else None,
+        "account_id": goal.account_id,
+    }
+
+
+def goals_eta(today: date | None = None) -> dict:
+    """The goals still open, each with the month it gets there at today's pace and whether that is in time (the
+    dashboard's «Obiettivi: quando ci arrivo» and the top of the Obiettivi page). Read without writing: what is
+    saved comes from saved_now(). Order: the emergency fund first, then the late and expired ones, then by date; at
+    most ETA_SHOWN rows («more»: how many are left out). `shared`: the goals that follow the same account, whose
+    money would be counted twice. JSON-safe: dates as «mm/aaaa»."""
+    today = today or date.today()
+    goals = Goal.query.order_by(Goal.target_date.is_(None), Goal.target_date, Goal.name).all()
+    present = {g.id: saved_now(g) for g in goals}
+    reached = [g for g in goals if present[g.id] >= float(g.target_amount)]
+    rows = [_eta_row(g, present[g.id], today) for g in goals if g not in reached]
+    urgent = ("late", "expired")
+    rows.sort(key=lambda r: (not r["emergency"], r["state"] not in urgent, r["due"] is None,
+                             (r["due"] or "")[3:] + (r["due"] or "")[:2], r["name"]))
+    by_account: dict[int, list[str]] = {}
+    for row in rows:
+        if row["account_id"]:
+            by_account.setdefault(row["account_id"], []).append(row["name"])
+    return {
+        "rows": rows[:ETA_SHOWN], "more": max(len(rows) - ETA_SHOWN, 0), "active_count": len(rows),
+        "on_time_count": sum(r["state"] == "on_time" for r in rows),
+        "dated_count": sum(r["due"] is not None for r in rows),
+        "late_count": sum(r["state"] in urgent for r in rows), "late_names": [r["name"] for r in rows if r["state"] in urgent],
+        "saved_total": round(sum(present.values()), 2), "target_total": round(sum(float(g.target_amount) for g in goals), 2),
+        "completed_count": len(reached), "count": len(goals),
+        "shared": [names for names in by_account.values() if len(names) > 1],
+    }
 
 
 # ── Retirement / FIRE ──────────────────────────────────────────────────────────

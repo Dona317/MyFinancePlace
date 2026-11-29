@@ -6,7 +6,9 @@ The figures of the dashboard's new blocks (UI-18, 18 Nov 2026), one function per
 - «Come sto»: what needs fixing (deadlines of the week, AI suggestions to confirm, transactions without a category,
   accounts to reconcile), each with the page where it is fixed;
 - «Futuro»: the balance of the next 12 months (the forecast, with the range of its methods), the big expenses
-  of the next 12 months, month by month, and the retirement plan's fan (round 1 of GRAFICI_IN_ARRIVO).
+  of the next 12 months, month by month, and the retirement plan's fan (round 1 of GRAFICI_IN_ARRIVO); when the
+  debts end, when each goal gets there and the income of the next 12 months (round 2): each from the service its
+  page uses too, so that page and block give the same figure.
 """
 from __future__ import annotations
 
@@ -18,7 +20,18 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models.transaction import Transaction
-from app.services import analytics_clusters, budgets, clusters, data_health, deadlines, forecast, planning, sections, wealth
+from app.services import (
+    analytics_clusters,
+    budgets,
+    clusters,
+    data_health,
+    deadlines,
+    forecast,
+    income_report,
+    planning,
+    sections,
+    wealth,
+)
 from app.services.ai_classification import AI_TAG
 from app.services.periods import add_months, first_of_month, month_bounds, month_index, month_label
 from app.services.totals import analysed, value_total
@@ -257,3 +270,20 @@ def retirement_fan(today: date) -> dict | None:
     fan = {key: result[key] for key in FAN_KEYS}
     return {"state": "ok", **fan, "horizon": plan.horizon,
             "saved_on": saved_on.strftime("%d/%m/%Y") if saved_on else None}
+
+
+def debt_payoff(today: date) -> dict | None:
+    """«Debiti: quando finisco»: wealth.payoff (P5), the same as Debiti → Panoramica. None: Debiti not allowed."""
+    return wealth.payoff(today) if sections.allowed("debt") else None
+
+
+def goals_eta(today: date) -> dict | None:
+    """«Obiettivi: quando ci arrivo»: planning.goals_eta, the same list as on top of the Obiettivi page, read without
+    writing. None: Obiettivi not allowed."""
+    return planning.goals_eta(today) if sections.allowed("goals") else None
+
+
+def future_income(today: date) -> dict | None:
+    """«Rendite dei prossimi 12 mesi»: income_report.next_12, the estimate of Portafoglio → Rendite. None: Portafoglio
+    not allowed."""
+    return income_report.next_12(today) if sections.allowed("portfolio") else None

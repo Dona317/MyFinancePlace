@@ -16,7 +16,9 @@
 <div class="kpi-grid mb-24">
   {{ kpi('cash-coin', _('Nel %(year)s', year=report.year), value=report.total|money, cls='kpi-primary') }}
   {{ kpi('calendar-month', _('Ultimi 12 mesi'), value=report.last_12|money, sub=_('%(amount)s al mese in media', amount=report.monthly_average|money)) }}
-  {{ kpi('graph-up-arrow', _('Prossimi 12 mesi (stima)'), value=report.last_12|money, sub=_('se si ripetono quelle degli ultimi 12')) }}
+  {# UI-76: the same figure as the dashboard's «Rendite dei prossimi 12 mesi» (income_report.next_12) #}
+  {{ kpi('graph-up-arrow', _('Prossimi 12 mesi (stima)'), value=coming.total|money,
+         sub=_('certe %(certain)s · stimate %(estimated)s', certain=coming.certain|money, estimated=coming.estimated|money)) }}
 </div>
 
 <div class="card mb-24">
@@ -57,6 +59,8 @@
     </div>
   </div>
 </div>
+
+{% if coming.missing %}<p class="text-xs text-muted mt-8">{{ _('Fuori dalla stima: %(names)s (un’obbligazione senza scadenza o un titolo a distribuzione senza rendite negli ultimi 12 mesi).', names=coming.missing|join(', ')) }}</p>{% endif %}
 
 {% if coupons.rows %}
 <div class="card mt-24" id="bond-coupons">

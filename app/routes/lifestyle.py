@@ -184,6 +184,8 @@ def goals():
         monthly_total=sum(g.monthly_needed() or 0 for g in active),
         suggestions=_suggestions(),
         plans={g.id: planning.goal_plan(g) for g in active},
+        # UI-75: when each goal gets there, the same list as the dashboard's «Obiettivi: quando ci arrivo»
+        eta=planning.goals_eta(date.today()),
         today=date.today(),
     )
 

@@ -334,3 +334,110 @@ def test_the_goals_page_is_in_tabs(client, db):
     assert "Bici" in client.get("/lifestyle/goals?tab=done").get_data(as_text=True)
     assert "Fondo d’emergenza" in client.get("/lifestyle/goals?tab=emergency").get_data(as_text=True)
     assert 'class="suggestion"' in client.get("/lifestyle/goals?tab=suggested").get_data(as_text=True)
+
+
+# ── P5: the debts from what is owed today (GRAFICI_IN_ARRIVO, round 2) ─────────
+
+def _car_loan(**overrides) -> Debt:
+    """12.000 € at 0 % in 12 installments of 1.000 €, three of them already due."""
+    from app.services.periods import add_months
+
+    values = dict(name="Auto", type="Prestito Auto", principal=Decimal("12000"), annual_rate=0, term_months=12,
+                  start_date=add_months(date.today(), -3))
+    values.update(overrides)
+    return Debt(**values)
+
+
+def _month(k: int) -> str:
+    from app.services.periods import add_months
+
+    return add_months(date.today().replace(day=1), k).strftime("%m/%Y")
+
+
+def test_payoff_from_the_plan(app, db):
+    import json
+
+    db.session.add(_car_loan())
+    db.session.commit()
+    with app.test_request_context():
+        p = wealth.payoff(date.today())
+        section = wealth.debt_picture()["section"]
+    # 9.000 € left after three installments: nine more months, one point a month from today's
+    assert p["residual"] == [9000.0 - 1000 * k for k in range(10)]
+    assert p["residual"][0] == section == p["total_today"] == 9000
+    assert p["labels"][0] == "Oggi" and len(p["labels"]) == 10
+    assert p["contract"] is None  # the plan says the same: no dashed line
+    assert p["end_label"] == _month(9) and p["interest_left"] == 0
+    assert [(d["name"], d["state"], d["months"]) for d in p["debts"]] == [("Auto", "ok", 9)]
+    assert json.loads(json.dumps(p)) == p  # P3: only numbers and strings
+
+
+def test_payoff_from_a_balance_typed_lower_ends_before_the_contract(app, db):
+    db.session.add(_car_loan(balance=Decimal("6000")))
+    db.session.commit()
+    with app.test_request_context():
+        p = wealth.payoff(date.today())
+    assert p["residual"] == [6000.0 - 1000 * k for k in range(7)] + [0.0] * 3
+    assert p["contract"] == [9000.0 - 1000 * k for k in range(10)]  # the plan, to its last installment
+    assert p["end_label"] == _month(6) and p["total_today"] == 6000
+
+
+def test_payoff_with_the_loan_account_and_one_installment_more(app, db):
+    """F34: the loan's account says what is owed — four installments paid instead of three."""
+    from app.models.account import Account
+    from app.services.periods import add_months
+
+    debt, bank = _car_loan(), Account(name="Banca", kind="current")
+    db.session.add_all([debt, bank])
+    db.session.flush()
+    wealth.loan_received(debt, bank, debt.start_date)
+    for n in (1, 2, 3):
+        wealth.loan_payment(debt, bank, 1000, add_months(debt.start_date, n))
+    wealth.loan_payment(debt, bank, 1000, date.today())  # one more, today
+    db.session.commit()
+    with app.test_request_context():
+        p = wealth.payoff(date.today())
+        picture = wealth.debt_picture()
+    assert p["residual"][0] == 8000 == picture["section"] and picture["extra"] == 0
+    assert p["end_label"] == _month(8) and p["debts"][0]["months"] == 8
+    assert p["contract"][0] == 9000 and p["contract"][-1] == 0 and len(p["contract"]) == 10
+
+
+def test_payoff_leaves_out_what_never_ends_or_has_no_plan(app, db):
+    from app.models.personal_loan import PersonalLoan
+
+    db.session.add_all([
+        _car_loan(),
+        Debt(name="Mai", type="Prestito Personale", principal=Decimal("10000"), annual_rate=Decimal("12"),
+             monthly_payment=Decimal("50"), start_date=date(2024, 1, 1)),  # 50 € a month against 100 € of interest
+        Debt(name="Amico", type="Altro", principal=Decimal("2000"), annual_rate=0),  # no installment: no plan
+        PersonalLoan(person="Luca", date=date.today(), amount=Decimal("-300")),  # what I owe Luca
+    ])
+    db.session.commit()
+    with app.test_request_context():
+        p = wealth.payoff(date.today())
+    assert p["residual"][0] == 9000 and p["total_today"] == 21000  # the curve: only the debt with a plan
+    assert (p["never_ends"], p["no_plan"], p["other_debts"]) == (10000, 2000, 300)
+    assert [(d["name"], d["state"]) for d in p["debts"]] == [("Auto", "ok"), ("Mai", "never"), ("Amico", "no_plan")]
+    assert p["count"] == 3 and p["more"] == 0
+
+
+def test_payoff_without_debts_and_within_one_percent(app, db):
+    with app.test_request_context():
+        empty = wealth.payoff(date.today())
+    assert (empty["labels"], empty["residual"], empty["contract"], empty["end"], empty["count"]) == ([], [], None, None, 0)
+    db.session.add(_car_loan(balance=Decimal("8950")))  # 50 € below the plan: under 1 % of what is owed
+    db.session.commit()
+    with app.test_request_context():
+        p = wealth.payoff(date.today())
+    assert p["contract"] is None and p["end_label"] == _month(9) and p["residual"][0] == 8950
+
+
+def test_the_debts_overview_draws_the_payoff(client, app, db):
+    db.session.add(_car_loan(balance=Decimal("6000")))
+    db.session.commit()
+    page = client.get("/debt/").get_data(as_text=True)
+    assert 'id="debtAmortChart"' in page and 'makeLineChart("debtAmortChart"' in page and '"Da contratto"' in page
+    assert f"Finisci a {_month(6)}" in page  # and «Ultima rata» is the same end
+    stat = page.split("Ultima rata", 1)[1][:200]
+    assert f"/{_month(6)}" in stat

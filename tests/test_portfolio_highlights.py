@@ -1,6 +1,5 @@
 """F22: the portfolio at a glance."""
 from datetime import date, timedelta
-from decimal import Decimal
 
 from app.models.wealth import Holding, HoldingPrice
 from app.services import portfolio_highlights as hl
@@ -43,7 +42,9 @@ def test_movers_heaviest_and_stale(db):
 def test_whole_page(client, db):
     up, down, flat, new = _book(db)
     data = hl.highlights(TODAY)
-    assert data["model"] is None and data["income"]["next_12"] == Decimal(24)
+    # round 2 (UI-76): the estimate of the next 12 months is income_report.next_12 — the bond's recorded coupon is not
+    # repeated, and «Fermo» has no maturity: its coupons cannot be foreseen
+    assert data["model"] is None and data["income"]["next_12"] == 0 and data["income"]["certain"] == 0
     template = portfolio_models.copy_ready(next(iter(portfolio_models.READY)))
     portfolio_models.activate(template)
     db.session.commit()

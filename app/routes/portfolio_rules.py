@@ -186,7 +186,8 @@ def plan_run(plan_id):
 def income():
     today = date.today()
     report = income_report.report(year_arg(today.year), today)
-    return render_template("portfolio/income.html", report=report, kinds=income_report.KINDS,
+    # the estimate of the next 12 months is the dashboard's «Rendite dei prossimi 12 mesi» (one number everywhere)
+    return render_template("portfolio/income.html", report=report, kinds=income_report.KINDS, coming=income_report.next_12(today),
                            month_labels=periods.month_labels(), coupons=bonds.upcoming(Holding.query.all(), today))
 
 

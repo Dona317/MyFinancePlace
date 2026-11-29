@@ -253,6 +253,10 @@ def dashboard():
         "future_balance": dashboard_charts.future_balance,
         "big_expenses": dashboard_charts.big_expenses,
         "fire": dashboard_charts.retirement_fan,
+        # round 2: from today, whatever the period (the same services as Debiti, Obiettivi and Rendite)
+        "debt_payoff": dashboard_charts.debt_payoff,
+        "goals_eta": dashboard_charts.goals_eta,
+        "future_income": dashboard_charts.future_income,
         # the peak always from the start of the history; shown: the months of the shared period, or the last 36 in a
         # view without the period
         "drawdown": lambda day: performance.underwater(

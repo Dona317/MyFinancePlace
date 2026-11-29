@@ -45,14 +45,21 @@ def units_after(on: date) -> dict[int, float]:
     return {hid: float(units) for hid, units in totals.items()}
 
 
+def units_on(on: date) -> dict[int, float]:
+    """P7 (GRAFICI_IN_ARRIVO): the quantity of each holding owned at the end of `on` — today's, less what was bought
+    after that day, plus what was sold after it. Every holding is in it (0 or less: not owned then)."""
+    later = units_after(on)
+    return {h.id: float(h.quantity or 0) - later.get(h.id, 0.0) for h in wealth.holdings_on()}
+
+
 def _holdings_value(on: date) -> float:
     """The holdings at the quantity they had then (today's less the trades since) and the price they had then."""
     prices = wealth.prices_on(on) if on < date.today() else {}
-    later = units_after(on)
+    held = units_on(on)
     total = 0.0
     for h in wealth.holdings_on(on):
         now = float(h.quantity or 0)
-        share = (now - later.get(h.id, 0.0)) / now if now else 0.0
+        share = held[h.id] / now if now else 0.0
         total += wealth.value_on(h, on, prices) * share
     return total
 

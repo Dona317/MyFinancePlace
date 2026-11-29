@@ -8,6 +8,9 @@
 {% from "partials/kpi.html" import kpi %}
 {% from "partials/tabs.html" import tab_bar %}
 {% from "partials/retirement_fan.html" import fan_chart %}
+{% from "partials/debt_payoff.html" import payoff_chart %}
+{% import "partials/compact_list.html" as cl %}
+{% import "partials/goals_eta.html" as goals_eta %}
 
 {% block page_title %}{{ _('Dashboard') }}{% endblock %}
 {% block breadcrumb %}<li>{{ _('Dashboard') }}</li>{% endblock %}
@@ -582,10 +585,7 @@
       {% if shown('budget') %}<a href="{{ url_for('lifestyle.budget') }}" class="btn btn-ghost btn-sm">{{ _('Budget') }} <i class="bi bi-arrow-right"></i></a>{% endif %}</div>
     <div class="card-body">
       {% for line in extra.budget_top %}
-      <div class="budget-mini">
-        <div class="budget-mini-head"><span>{{ line.category }}</span><span class="text-muted">{{ line.spent|money }} / {{ line.available|money }}</span></div>
-        <div class="budget-mini-bar"><span class="is-{{ line.state }}" style="width: {{ [line.share, 100]|min }}%"></span><i style="left: {{ line.pace }}%"></i></div>
-      </div>
+      {{ cl.bar_row(line.category, line.spent|money ~ ' / ' ~ line.available|money, line.share, line.state, mark=line.pace) }}
       {% else %}
       {{ empty_state(text=_('Nessun budget per questo mese.'), compact=True) }}
       {% endfor %}
@@ -615,7 +615,7 @@
     <div class="card-body">
       {% if be.total %}
       <div class="chart-container chart-h-sm"><canvas id="bigExpensesChart"></canvas></div>
-      <ul class="big-exp-list text-xs">{% for item in be.top %}<li><span>{{ item.day|it_date }} · {{ item.title }}</span><strong>{{ item.amount|money }}</strong></li>{% endfor %}</ul>
+      {% call cl.amount_list() %}{% for item in be.top %}{{ cl.amount_item(item.day|it_date ~ ' · ' ~ item.title, item.amount|money) }}{% endfor %}{% endcall %}
       {% else %}{{ empty_state(text=_('Nessuna scadenza grossa nei prossimi 12 mesi.'), compact=True) }}{% endif %}
     </div>
   </div>
@@ -667,9 +667,67 @@
     {% call empty_state(text=fire_reason, compact=True) %}<a href="{{ url_for('forecast.retirement') }}" class="btn btn-primary btn-sm">{{ _('Imposta il piano') }}</a>{% endcall %}
   {% endcall %}
   {% endif %}
-  {% elif w.id == 'goals_eta' %}{{ ghost(_('Obiettivi: quando ci arrivo'), _('Da costruire: la data prevista per ogni obiettivo. Diventa precisa quando gli obiettivi saranno collegati a un conto o a un portafoglio.'), 'progress', url_for('lifestyle.goals'), _('Apri Obiettivi')) }}
-  {% elif w.id == 'debt_payoff' %}{{ ghost(_('Debiti: quando finisco'), _("Da costruire: il debito residuo fino all'estinzione, dai piani di ammortamento che ci sono già."), 'payoff', url_for('debt.index'), _('Apri Debiti')) }}
-  {% elif w.id == 'future_income' %}{{ ghost(_('Rendite dei prossimi 12 mesi'), _('Servono le cedole e i dividendi previsti dei titoli: arrivano con il database dei prezzi del Portafoglio (Fase 2).'), 'bars') }}
+  {% elif w.id == 'goals_eta' %}
+  {# UI-75: when each goal gets there at today's pace, the same list as on top of the Obiettivi page #}
+  {% set ge = extra.goals_eta %}
+  {% set ge_tip = _('La data prevista viene dal versamento mensile dell’obiettivo (con il suo rendimento), altrimenti da quanto è cresciuto il suo conto negli ultimi 6 mesi. La tacca grigia è dove dovresti essere oggi. Parte da oggi: non segue il periodo in alto.') %}
+  {% call block_card(_('Obiettivi: quando ci arrivo'), tip=ge_tip, sub=goals_eta.eta_head(ge) if ge and ge.rows else None,
+                     sub2=goals_eta.eta_sub(ge) if ge and ge.rows else None, link=url_for('lifestyle.goals'), link_label=_('Obiettivi')) %}
+    {% if ge %}{{ goals_eta.eta_list(ge) }}{% endif %}
+  {% endcall %}
+
+  {% elif w.id == 'debt_payoff' %}
+  {# UI-74: from what is owed today down to zero, the same chart as Debiti → Panoramica; purple, the colour of the
+     debts; the contract grey and dashed when it differs #}
+  {% set dp = extra.debt_payoff %}
+  {% set dp_tip = _('Dal debito di oggi a zero, mese per mese, con la rata e il tasso fisso dei piani; il tratteggio grigio è il contratto, quando è diverso. I debiti senza rata non hanno una fine e restano fuori dalla curva. Parte da oggi: non segue il periodo in alto.') %}
+  {% set dp_drawn = dp and dp.residual|length >= 2 %}
+  {% if dp_drawn %}
+  {% set dp_sub %}{{ _('Finisci a') }} <strong>{{ dp.end_label }}</strong>{% endset %}
+  {% set dp_sub2 = _('Ancora %(amount)s · interessi da pagare %(interest)s', amount=dp.total_today|money, interest=dp.interest_left|money) %}
+  {% else %}{% set dp_sub, dp_sub2 = None, None %}{% endif %}
+  {% call block_card(_('Debiti: quando finisco'), tip=dp_tip, sub=dp_sub, sub2=dp_sub2, link=url_for('debt.index'), link_label=_('Debiti')) %}
+    {% if dp_drawn %}
+    <div class="chart-container chart-h-sm"><canvas id="debtPayoffChart" class="clickable-chart" role="img" aria-label="{{ _('Debito residuo da %(amount)s a zero a %(month)s', amount=dp.residual[0]|money, month=dp.end_label) }}"></canvas></div>
+    {% elif dp and dp.count %}
+    {{ empty_state(text=_('Nessun debito con un piano: aggiungi la rata o la durata per vedere quando finisce.'), compact=True) }}
+    {% endif %}
+    {% if dp and dp.count %}
+    {% call cl.amount_list() %}{% for d in dp.debts %}{{ cl.amount_item(d.name, d.balance|money, href=url_for('debt.detail', debt_id=d.id),
+        note=_('fine %(month)s', month=d.end) if d.state == 'ok' else None,
+        badge=_('mai') if d.state == 'never' else (_('senza piano') if d.state == 'no_plan' else None),
+        badge_cls='badge-negative' if d.state == 'never' else 'badge-neutral') }}{% endfor %}{% endcall %}
+    {% if dp.more %}<p class="text-xs text-muted mt-6">{{ ngettext('e un altro debito', 'e altri %(num)d debiti', dp.more) }}</p>{% endif %}
+    {% endif %}
+    {% if dp and dp.other_debts %}<p class="text-xs text-muted mt-6">{{ _('+ %(amount)s di altri debiti senza piano (Debiti vari, prestiti tra persone)', amount=dp.other_debts|money) }}</p>{% endif %}
+    {% if not dp or not (dp.count or dp.other_debts) %}
+    {% call empty_state(text=_('Nessun debito in corso: una buona notizia.'), icon='bi-check2-circle', compact=True) %}<a href="{{ url_for('debt.new') }}" class="btn btn-ghost btn-sm">{{ _('Aggiungi un debito') }}</a>{% endcall %}
+    {% endif %}
+  {% endcall %}
+
+  {% elif w.id == 'future_income' %}
+  {# UI-76: what the holdings should pay in the next 12 months — the coupons certain (full blue), the dividends and
+     the interest estimated (lighter blue, green); the same figure as Portafoglio → Rendite #}
+  {% set fi = extra.future_income %}
+  {% set fi_tip = _('Le cedole delle obbligazioni dal loro calendario, nette (il lordo nel dettaglio); i dividendi stimati ripetendo quelli degli ultimi 12 mesi sulle quote di oggi, e gli interessi dei conti. I rimborsi a scadenza non sono rendite. Parte da oggi: non segue il periodo in alto.') %}
+  {% if fi and fi.state == 'ok' and fi.total %}
+  {% set fi_sub %}{{ _('In tutto') }} <strong>{{ fi.total|money }}</strong> {{ _('netti') }} · {{ _('%(amount)s al mese', amount=fi.monthly|money) }}{% endset %}
+  {% set fi_sub2 = _('certe %(certain)s · stimate %(estimated)s', certain=fi.certain|money, estimated=fi.estimated|money) %}
+  {% call block_card(_('Rendite dei prossimi 12 mesi'), tip=fi_tip, sub=fi_sub, sub2=fi_sub2, link=url_for('portfolio.income'), link_label=_('Rendite')) %}
+    <div class="chart-container chart-h-sm"><canvas id="futureIncomeChart" class="clickable-chart" role="img" aria-label="{{ _('Rendite dei prossimi 12 mesi: %(amount)s, di cui certe %(certain)s', amount=fi.total|money, certain=fi.certain|money) }}"></canvas></div>
+    {% call cl.amount_list() %}{% for n in fi.next %}{{ cl.amount_item(n.day ~ ' · ' ~ n.label, n.amount|money, note=_('stima') if n.kind != 'coupon' else None) }}{% endfor %}{% endcall %}
+    {% if fi.redemptions %}<p class="text-xs text-muted mt-6">{{ _('Rimborsi a scadenza, fuori dalle barre: %(amount)s', amount=fi.redemption_total|money) }} ({{ fi.redemptions|map(attribute='label')|join(', ') }})</p>{% endif %}
+    {% if fi.missing %}<p class="text-xs text-muted mt-6">{{ _('Fuori dalla stima: %(names)s', names=fi.missing|join(', ')) }}</p>{% endif %}
+  {% endcall %}
+  {% else %}
+  {% set fi_reason = {'none': _('Nessun investimento: aggiungi le posizioni nel Portafoglio.'),
+                      'acc_only': _('I tuoi fondi sono ad accumulazione: reinvestono cedole e dividendi, non pagano rendite.')}.get(fi.state if fi else 'none',
+                      _('Nessuna cedola o dividendo atteso nei prossimi 12 mesi: le cedole vengono dalle obbligazioni con la scadenza, i dividendi da quelli arrivati negli ultimi 12 mesi.')) %}
+  {% call block_card(_('Rendite dei prossimi 12 mesi'), tip=fi_tip, link=url_for('portfolio.income'), link_label=_('Rendite')) %}
+    {% call empty_state(text=fi_reason, compact=True) %}{% if not fi or fi.state == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-primary btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
+    {% if fi and fi.missing %}<p class="text-xs text-muted mt-6">{{ _('Fuori dalla stima: %(names)s', names=fi.missing|join(', ')) }}</p>{% endif %}
+  {% endcall %}
+  {% endif %}
   {% endif %}
 </section>
 {% endfor %}
@@ -883,6 +941,23 @@ if (extra.drawdown && extra.drawdown.dd && shown('drawdown') && document.getElem
       pointRadius: u.dd.map((_v, i) => i === u.worst.index && u.worst.value < 0 ? 4 : 0) },
     { label: '0', data: u.dd.map(() => 0), color: 'textMuted', fill: false, borderWidth: 1, pointRadius: 0, pointHoverRadius: 0, noTooltip: true },
   ], { percent: true, legend: false });
+}
+// UI-74: the debts down to zero, the same chart as Debiti → Panoramica
+if (extra.debt_payoff && extra.debt_payoff.residual.length >= 2 && shown('debt_payoff')) {
+  {{ payoff_chart('debtPayoffChart', 'extra.debt_payoff', url_for('debt.index', tab='amortization')) }}
+}
+// UI-76: the income of the next 12 months — coupons certain (full blue), dividends estimated (lighter), interest green
+if (extra.future_income && extra.future_income.total && shown('future_income') && document.getElementById('futureIncomeChart')) {
+  const fi = extra.future_income;
+  makeBarChart('futureIncomeChart', fi.labels, [
+    { label: {{ _('Cedole')|tojson }}, data: fi.coupons, color: 'blue', stack: 'r' },
+    { label: {{ _('Dividendi stimati')|tojson }}, data: fi.dividends, color: 'blue', alpha: 0.4, stack: 'r' },
+    ...(fi.interest.some(v => v) ? [{ label: {{ _('Interessi stimati')|tojson }}, data: fi.interest, color: 'positive', alpha: 0.6, stack: 'r' }] : []),
+  ], { stacked: true, legend: true, money: true, byIndex: true,
+       title: i => fi.ranges[i],
+       footer: i => {{ _('Totale')|tojson }} + ' ' + formatMoney(fi.coupons[i] + fi.dividends[i] + fi.interest[i])
+         + (fi.coupons_gross[i] ? ' · ' + {{ _('cedole lorde')|tojson }} + ' ' + formatMoney(fi.coupons_gross[i]) : ''),
+       onClickIndex: () => { window.location.href = {{ url_for('portfolio.income', _anchor='bond-coupons')|tojson }}; } });
 }
 if (extra.big_expenses && extra.big_expenses.total && shown('big_expenses')) {
   makeBarChart('bigExpensesChart', extra.big_expenses.labels, [

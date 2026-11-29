@@ -5,6 +5,7 @@
 {% from "partials/stat_row.html" import stat_row %}
 {% from "partials/tabs.html" import tab_bar %}
 {% from "partials/info.html" import info %}
+{% from "partials/debt_payoff.html" import payoff_chart %}
 
 {% block title %}{{ _('Debiti') }} — MyFinancePlace{% endblock %}
 {% block page_title %}{{ _('Debiti') }}{% endblock %}
@@ -34,22 +35,24 @@
    'cls': 'negative' if debt_to_income and debt_to_income > 35 else 'positive' if debt_to_income is not none else None,
    'sub': _('su %(amount)s di entrate medie al mese', amount=average_income|money) if debt_to_income is not none else _('servono le entrate degli ultimi 12 mesi')},
   {'label': _('Interessi nell’anno'), 'value': interest_ytd|money, 'sub': _('dal piano di ammortamento')},
-  {'label': _('Ultima rata'), 'value': last_end|it_date if last_end else '—', 'sub': _('quando finisci, ai piani di oggi')},
+  {'label': _('Ultima rata'), 'value': last_end|it_date if last_end else '—', 'sub': _('quando finisci, dal residuo di oggi')},
 ], _('Debiti in breve')) }}
 
 {% if tab == 'overview' %}
 <!-- Grafici ──────────────────────────────────────────────────────────── -->
 <div class="row-2-1">
+  {# UI-74: the same chart as the dashboard's «Debiti: quando finisco» (wealth.payoff), the same end as «Ultima rata» #}
   <div class="card">
     <div class="card-header">
       <div>
-        <div class="card-header-title">{{ _('Debito residuo nei prossimi anni') }}</div>
-        <div class="card-header-sub">{{ _('Secondo i piani di ammortamento') }}</div>
+        <div class="card-header-title">{{ _('Debito residuo fino all’ultima rata') }} {{ info(_('Dal debito di oggi (il saldo inserito, il conto del prestito o il piano), con la rata e il tasso fisso del piano. Il tratteggio grigio è il contratto, quando è diverso.')) }}</div>
+        <div class="card-header-sub">{% if payoff.end_label %}{{ _('Finisci a %(month)s', month=payoff.end_label) }} · {{ _('interessi da pagare %(amount)s', amount=payoff.interest_left|money) }}{% else %}{{ _('Dai piani di ammortamento') }}{% endif %}</div>
       </div>
     </div>
     <div class="card-body">
       <div class="chart-container h-240">
-        {% if projection.datasets %}<canvas id="debtAmortChart"></canvas>
+        {% if payoff.residual|length >= 2 %}<canvas id="debtAmortChart" role="img" aria-label="{{ _('Debito residuo da %(amount)s a zero a %(month)s', amount=payoff.residual[0]|money, month=payoff.end_label) }}"></canvas>
+        {% elif payoff.count %}<div class="chart-empty">{{ _('Nessun debito con un piano: aggiungi la rata o la durata per vedere quando finisce.') }}</div>
         {% else %}<div class="chart-empty">{{ _('Nessun debito in corso.') }}</div>{% endif %}
       </div>
     </div>
@@ -169,8 +172,8 @@ makeBarChart('debtYearsChart', {{ amortization|map(attribute='year')|list|tojson
   { label: {{ _('Interessi')|tojson }}, data: {{ amortization|map(attribute='interest')|list|tojson }}, color: 'textMuted', stack: 'r' },
 ], { stacked: true, legend: true });
 {% endif %}
-{% if tab == 'overview' and projection.datasets %}
-makeLineChart('debtAmortChart', {{ projection.labels | tojson }}, {{ projection.datasets | tojson }});
+{% if tab == 'overview' and payoff.residual|length >= 2 %}
+{{ payoff_chart('debtAmortChart', payoff|tojson) }}
 {% endif %}
 {% if tab == 'overview' and by_type %}
 makeDoughnutChart('debtPieChart', {{ by_type | map(attribute=0) | list | tojson }}, {{ by_type | map(attribute=1) | list | tojson }});

@@ -1,0 +1,16 @@
+{# UI-74: the debts from what is owed today down to zero (wealth.payoff, P5), the same on Debiti → Panoramica and in
+   the dashboard's «Debiti: quando finisco»: a purple area (the debts' colour, its only use), straight steps, no dots;
+   the contract grey and dashed (G35), only when it is more than 1 % away from the real path. No legend; the tooltip
+   «03/31 · Residuo € … · Da contratto € …». `p`: a JS expression of the object (labels, residual, contract);
+   `href`: the page a click opens. Written inside a <script>. #}
+{% macro payoff_chart(canvas_id, p, href=None) -%}
+(() => {
+  const p = {{ p }};
+  makeLineChart({{ canvas_id|tojson }}, p.labels, [
+    { label: {{ _('Residuo')|tojson }}, data: p.residual, color: 'purple', fill: 'origin', fillAlpha: 0.15, tension: 0,
+      pointRadius: 0 },
+    ...(p.contract ? [{ label: {{ _('Da contratto')|tojson }}, data: p.contract, color: 'textMuted', fill: false,
+                        dash: [6, 4], borderWidth: 1.5, tension: 0, pointRadius: 0 }] : []),
+  ], { money: true, legend: false{% if href %}, onClickIndex: () => { window.location.href = {{ href|tojson }}; }{% endif %} });
+})();
+{%- endmacro %}

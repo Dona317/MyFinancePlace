@@ -190,3 +190,105 @@ def test_the_pension_page_draws_the_fan(client, db):
     page = client.get("/forecast/retirement").get_data(as_text=True)
     assert 'id="retirementChart"' in page and '"25% migliore"' in page and '"Quanto serve"' in page
     assert "retire_index" in page and "dal 25% al 75%" in page
+
+
+# ── Goals: when each gets there (GRAFICI_IN_ARRIVO, round 2) ───────────────────
+
+def _goal(name="Bici", target="5000", saved="1000", monthly="400", due=date(2027, 12, 1), **extra) -> Goal:
+    return Goal(name=name, target_amount=Decimal(target), saved_amount=Decimal(saved), target_date=due,
+                monthly_contribution=Decimal(monthly) if monthly else None, expected_return=Decimal("0"),
+                created_at=date(2026, 1, 1), **extra)
+
+
+def _rows(app):
+    with app.test_request_context():
+        return {r["name"]: r for r in planning.goals_eta(TODAY)["rows"]}
+
+
+def test_goals_eta_on_time_and_late(app, db):
+    db.session.add_all([_goal(), _goal(name="Moto", due=date(2027, 5, 1))])
+    db.session.commit()
+    rows = _rows(app)
+    on_time, late = rows["Bici"], rows["Moto"]
+    # 1.000 of 5.000 with 400 € a month at 0 %: ten months, by 08/2027 — before 12/2027
+    assert (on_time["state"], on_time["months"], on_time["eta"], on_time["due"]) == ("on_time", 10, "08/2027", "12/2027")
+    assert on_time["needed"] == round(4000 / 14, 2) and on_time["pct"] == 20.0 and on_time["pace_source"] == "set"
+    assert on_time["mark"] == round(285 / 699 * 100, 1)  # 13/10 is 285 days into the 699 from 1/1/2026 to 1/12/2027
+    # by 05/2027 it would take 4.000 € in 7 months; at 400 € it gets there three months late
+    assert (late["state"], late["late_months"], late["needed"]) == ("late", 3, round(4000 / 7, 2))
+    with app.test_request_context():
+        eta = planning.goals_eta(TODAY)
+    assert (eta["on_time_count"], eta["dated_count"], eta["late_count"], eta["late_names"]) == (1, 2, 1, ["Moto"])
+    assert (eta["saved_total"], eta["target_total"]) == (2000, 10000)
+
+
+def test_goals_eta_pace_from_the_account_and_without_pace(app, db):
+    grows, shrinks = Account(name="Deposito", kind="savings", opening_balance=1000), Account(name="Conto", kind="current")
+    db.session.add_all([grows, shrinks])
+    db.session.flush()
+    db.session.add_all([
+        make_tx(description="Risparmio", type="income", amount=Decimal("600"), date=date(2026, 7, 1), account_id=grows.id),
+        make_tx(description="Spesa", amount=Decimal("300"), date=date(2026, 7, 1), account_id=shrinks.id),
+        _goal(name="Casa", target="2600", saved="0", monthly=None, due=None, account_id=grows.id),
+        _goal(name="Viaggio", target="2000", saved="0", monthly=None, due=None, account_id=shrinks.id),
+        _goal(name="Sogno", target="2000", saved="100", monthly=None, due=None),
+    ])
+    db.session.commit()
+    rows = _rows(app)
+    # the account went from 1.000 to 1.600 € in the last six months: 100 € a month, 10 months to 2.600
+    assert (rows["Casa"]["pace"], rows["Casa"]["pace_source"], rows["Casa"]["present"]) == (100.0, "account", 1600.0)
+    assert (rows["Casa"]["state"], rows["Casa"]["eta"]) == ("no_date", "08/2027")
+    assert rows["Viaggio"]["state"] == rows["Sogno"]["state"] == "no_pace"  # an account that shrank, nothing set
+    assert rows["Viaggio"]["eta"] is None and rows["Viaggio"]["present"] == 0
+
+
+def test_goals_eta_reads_without_writing(app, db):
+    saving = Account(name="Deposito", kind="savings", opening_balance=Decimal("1600"))
+    db.session.add(saving)
+    db.session.flush()
+    goal = _goal(name="Casa", target="5000", saved="0", account_id=saving.id)
+    db.session.add(goal)
+    db.session.commit()
+    with app.test_request_context():
+        eta = planning.goals_eta(TODAY)
+        assert not db.session.dirty and not db.session.new
+    assert eta["rows"][0]["present"] == 1600 and db.session.get(Goal, goal.id).saved_amount == 0
+    with app.test_request_context():  # sync (the Obiettivi page) still writes what the account holds
+        planning.sync([goal])
+    assert goal.saved_amount == Decimal("1600")
+
+
+def test_goals_eta_order_and_limit(app, db):
+    db.session.add_all([
+        _goal(name="Auto", due=date(2028, 6, 1)),
+        _goal(name="Vecchio", due=date(2026, 1, 31)),  # its date is gone
+        _goal(name="Fondo d'emergenza", monthly="100", due=None),
+        _goal(name="Moto", due=date(2027, 5, 1)),  # late
+        _goal(name="Tablet", due=date(2027, 11, 1)),
+        _goal(name="Bici", due=date(2027, 12, 1)),
+        _goal(name="Libri", due=None),
+        _goal(name="Divano", target="1000", saved="1000"),  # reached
+    ])
+    db.session.commit()
+    with app.test_request_context():
+        eta = planning.goals_eta(TODAY)
+    assert [r["name"] for r in eta["rows"]] == ["Fondo d'emergenza", "Vecchio", "Moto", "Tablet", "Bici"]
+    assert eta["rows"][0]["emergency"] and eta["rows"][1]["state"] == "expired" and eta["rows"][1]["needed"] is None
+    assert (eta["more"], eta["active_count"], eta["completed_count"], eta["count"]) == (2, 7, 1, 8)
+
+
+def test_goals_eta_two_goals_on_one_account(app, db):
+    import json
+
+    saving = Account(name="Deposito", kind="savings", opening_balance=Decimal("500"))
+    db.session.add(saving)
+    db.session.flush()
+    db.session.add_all([_goal(name="A", due=None, account_id=saving.id), _goal(name="B", due=None, account_id=saving.id)])
+    db.session.commit()
+    with app.test_request_context():
+        eta = planning.goals_eta(TODAY)
+        nothing = Goal.query.delete()
+        empty = planning.goals_eta(TODAY)
+    assert eta["shared"] == [["A", "B"]] and nothing == 2
+    assert json.loads(json.dumps(eta)) == eta  # P3: only numbers and strings
+    assert (empty["rows"], empty["count"], empty["dated_count"]) == ([], 0, 0)

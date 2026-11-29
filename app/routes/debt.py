@@ -78,10 +78,11 @@ def index():
                 year = by_year.setdefault(row.due.year, {"year": row.due.year, "principal": 0.0, "interest": 0.0})
                 year["principal"] += row.principal
                 year["interest"] += row.interest
-    ends = [s["end_date"] for s in summaries if s["balance"] > 0 and s.get("end_date") and not s.get("never_ends")]
+    # P5: when the debts end, from what is owed today (the same date as the dashboard's «Debiti: quando finisco»)
+    payoff = wealth.payoff(today)
     return render_template(
         "debt/index.html",
-        summaries=summaries, tab=tab, last_end=max(ends) if ends else None,
+        summaries=summaries, tab=tab, payoff=payoff, last_end=date.fromisoformat(payoff["end"]) if payoff["end"] else None,
         amortization=[{**y, "principal": round(y["principal"], 2), "interest": round(y["interest"], 2)}
                       for _year, y in sorted(by_year.items())],
         interest_left=round(sum(y["interest"] for y in by_year.values()), 2) if by_year else None,
@@ -90,7 +91,6 @@ def index():
         interest_ytd=sum(s["interest_ytd"] for s in summaries),
         debt_to_income=round(monthly_total / income * 100, 1) if income else None,
         average_income=income,
-        projection=wealth.debts_projection([s["debt"] for s in summaries if s["balance"] > 0], today),
         by_type=sorted(((t, round(v, 2)) for t, v in by_type.items() if v > 0), key=lambda i: i[1], reverse=True),
     )
 

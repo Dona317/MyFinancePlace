@@ -307,7 +307,8 @@ function buildBarChart(ctx, labels, datasets, opts) {
         // `color`: one theme color for the dataset; otherwise one palette color per dataset
         backgroundColor: ds.colors ? ds.colors.map(c => themeColor(c, Theme.primary))
                        : ds.palette ? ds.data.map((_, j) => paletteOf(opts)[j % 8])
-                       : ds.color ? hexAlpha(themeColor(ds.color, Theme.primary), ds.type === "line" ? 0.2 : 0.85)
+                       // `alpha`: a lighter bar of the same colour (an estimate next to what is certain, UI-76)
+                       : ds.color ? hexAlpha(themeColor(ds.color, Theme.primary), ds.alpha ?? (ds.type === "line" ? 0.2 : 0.85))
                        : hexAlpha(paletteOf(opts)[i % 8], 0.85),
         borderColor: ds.color ? themeColor(ds.color, Theme.primary) : undefined,
         yAxisID: ds.axis === "right" ? "y1" : undefined,   // e.g. running totals next to monthly bars
@@ -325,8 +326,11 @@ function buildBarChart(ctx, labels, datasets, opts) {
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: labelAxis,
+      ...(opts.byIndex ? { interaction: { mode: "index", intersect: false } } : {}),  // every series of a stack in one tooltip
       onClick: clickHandler(opts),
-      plugins: { legend: { display: false }, htmlLegend: { display: opts.legend ?? datasets.length > 1 } },
+      plugins: { legend: { display: false }, htmlLegend: { display: opts.legend ?? datasets.length > 1 },
+                 // opts.money / title / footer: the tooltip of the line charts (amounts through formatMoney)
+                 ...(opts.money || opts.title || opts.footer ? { tooltip: lineTooltip(datasets, opts) } : {}) },
       scales: {
         [labelAxis]: { grid: { display: false }, stacked: opts.stacked || false },
         [valueAxis]: { grid: { color: Theme.border }, stacked: opts.stacked || false },

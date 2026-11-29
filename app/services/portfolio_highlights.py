@@ -76,6 +76,7 @@ def highlights(today: date | None = None) -> dict:
     today = today or date.today()
     holdings = portfolio_models.investments()
     income = income_report.report(today.year, today)
+    coming = income_report.next_12(today)  # the estimate of the Rendite page and of the dashboard (UI-76)
     return {
         "today": today,
         "ytd": movers(holdings, date(today.year, 1, 1)),
@@ -83,6 +84,6 @@ def highlights(today: date | None = None) -> dict:
         "heaviest": heaviest(holdings),
         "stale": stale(holdings, today),
         "model": model_gaps(holdings),
-        "income": {"next_12": income["last_12"], "monthly": income["monthly_average"],
+        "income": {"next_12": coming["total"], "monthly": coming["monthly"], "certain": coming["certain"],
                    "top": sorted(income["holdings"], key=lambda row: -row.last_12)[:SHOWN]},
     }
