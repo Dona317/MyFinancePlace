@@ -9,7 +9,8 @@
   const f = {{ fan }};
   // an edge of a band: no line of its own; the upper edge fills down to the lower one (the dataset before it)
   const edge = (label, data, fill, alpha, tip) => ({ label, data, color: 'blue', fill, fillAlpha: alpha, borderWidth: 0,
-                                                    pointRadius: 0, tension: 0.2, noLegend: true, noTooltip: !tip });
+                                                    pointRadius: 0, pointHoverRadius: 0, tension: 0.2, noLegend: true,
+                                                    noTooltip: !tip });
   makeLineChart({{ canvas_id|tojson }}, f.ages, [
     edge({{ _('10%% peggiore')|tojson }}, f.p10, false, 0, true),
     edge({{ _('10%% migliore')|tojson }}, f.p90, '-1', 0.10, false),

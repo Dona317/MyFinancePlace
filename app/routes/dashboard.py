@@ -74,19 +74,12 @@ def _forecast_figures(today: date) -> dict | None:
 
 
 def _rates() -> dict:
-    """Backward-looking rates for the investments and debt cards: the portfolio's return over the last 12 months (and
-    per year since the start), the average interest rate of the debts weighted by what is still owed."""
-    holdings = portfolio_models.investments()  # those of Rendimenti: the same month-ends as «Calo dal massimo» (P4)
-    report = performance.report(holdings) if holdings else None
-    one_year = report.windows.get("1A", (None, None))[0] if report else None
+    """The debt block's rate: the average interest rate of the debts weighted by what is still owed. (The portfolio's
+    returns computed here before were shown nowhere: a whole performance report at every opening, for nothing.)"""
     debts = [d for d in Debt.query.all() if (getattr(d, "active", True) is not False)]
     owed = [(float(d.balance or d.principal or 0), float(d.annual_rate or 0)) for d in debts]
     weight = sum(amount for amount, _rate in owed)
-    return {
-        "return_1y": one_year,
-        "return_annual": report.annualized if report else None,
-        "debt_rate": round(sum(amount * rate for amount, rate in owed) / weight, 2) if weight else None,
-    }
+    return {"debt_rate": round(sum(amount * rate for amount, rate in owed) / weight, 2) if weight else None}
 
 
 def _savings_flow(cash_flow: dict) -> dict:
@@ -282,7 +275,7 @@ def dashboard():
         kpis=kpis,
         cards=cards,
         forecast_figures=_forecast_figures(today),
-        rates=_rates() if shown & {"investments", "debt_summary"} else {},
+        rates=_rates() if "debt_summary" in shown else {},
         cash_flow=cash_flow,
         savings_flow=_savings_flow(cash_flow),
         year=year, year_to=year_to, years=years, part=part, as_of=as_of, pie_parts=PIE_PARTS, pie_start=pie_start, pie_last=pie_end - timedelta(days=1),

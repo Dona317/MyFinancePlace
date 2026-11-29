@@ -143,7 +143,9 @@ def test_underwater_window():
     assert longer["labels"] == ["02/25", "03/25", "04/25"]
     # the empty cases
     assert performance.underwater_series(MONTH_ENDS[:1], [0.1]) == {"empty": "few"}
-    assert performance.underwater_series(MONTH_ENDS, returns, start=date(2026, 1, 1)) == {"empty": "window"}
+    assert performance.underwater_series(MONTH_ENDS, returns, start=date(2026, 1, 1)) == {"empty": "future"}
+    before = performance.underwater_series(MONTH_ENDS, returns, start=date(2024, 1, 1), end=date(2025, 1, 1))
+    assert before == {"empty": "window"}  # a period before the history
     json.dumps(period)  # only numbers and strings (P3)
 
 
@@ -155,10 +157,13 @@ def test_underwater_matches_the_performance_page(app, etf):
     assert dash["dd"] == report.drawdowns and dash["labels"] == report.labels
     assert dash["today_dd"] == report.from_peak and min(dash["dd"]) == report.max_drawdown
     assert dash["underwater_months"] == report.underwater_months
+    # the 990 € bought at the end of February double the value, yet February is 10 % below the January peak: new
+    # money is no new high
+    assert dash["dd"][2] == -10.0 and dash["worst"]["label"] == "02/26" and dash["worst"]["back_label"] == "03/26"
 
 
 def test_the_monthly_returns_are_computed_once_a_request(app, etf, monkeypatch):
-    """P4: the dashboard's blocks and cards read the same month-ends: one computation for each set of holdings."""
+    """P4: the blocks and a report of the same holdings read the same month-ends: one computation for each set of holdings."""
     calls = []
     compute = performance._monthly_returns
     monkeypatch.setattr(performance, "_monthly_returns", lambda holdings, today: calls.append(1) or compute(holdings, today))

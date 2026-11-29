@@ -242,7 +242,7 @@ function buildLineChart(ctx, labels, datasets, opts = {}) {
         tension: ds.tension ?? 0.4,                      // 0 for a balance or a cumulative sum (steps, not curves)
         fill: ds.fill !== undefined ? ds.fill : true,   // also "-1": fill down to the previous dataset (a band)
         pointRadius: ds.pointRadius ?? (labels.length > 24 ? 0 : 4),  // a long series: the line only, dots on hover
-        pointHoverRadius: 6,
+        pointHoverRadius: ds.pointHoverRadius ?? 6,      // 0 for the edge of a band: no dot on hover
         pointHitRadius: 8,
         borderWidth: ds.borderWidth ?? 2,
         borderDash: ds.dash || [],                       // e.g. [6, 4] for forecast values

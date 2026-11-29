@@ -132,7 +132,8 @@ def _traded(ids: set[int]) -> set[int]:
 
 def monthly_returns(holdings: list[Holding], today: date | None = None) -> tuple[list[date], list[float]]:
     """The TWR of each month (Modified Dietz within it) and the month-end it closes on (the last one is today).
-    Kept for the request (P4): the dashboard's blocks and the rates of its cards read the same month-ends."""
+    Kept for the request (P4): the dashboard's blocks and a performance report of the same holdings read the same
+    month-ends."""
     today = today or date.today()
     ids = tuple(sorted(h.id for h in holdings)) if all(h.id is not None for h in holdings) else None
     if ids is None:  # holdings not saved yet: nothing to key them on
@@ -200,8 +201,8 @@ def underwater_series(dates: list[date], returns: list[float], start: date | Non
               if (start is None or day >= start) and (end is None or day < end)]
     if months is not None:
         window = window[-months:]
-    if not window:
-        return {"empty": "window"}
+    if not window:  # a period still to come (the next year can be chosen), or one before the history
+        return {"empty": "future" if start is not None and start > dates[-1] else "window"}
     if len(window) < at_least:
         window = list(range(max(0, window[-1] + 1 - at_least), window[-1] + 1))
     label = [day.strftime("%m/%y") for day, _dd, _p in rows]

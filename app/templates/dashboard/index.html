@@ -640,7 +640,8 @@
   {% else %}
   {% set dd_reason = {'none': _('Nessun investimento: aggiungi le posizioni nel Portafoglio.'),
                       'few': _('Servono almeno due mesi di storia dei titoli, con i prezzi e le operazioni: poi il calo si disegna da solo.'),
-                      'window': _('Nei mesi scelti i titoli non hanno ancora una storia: scegli un periodo più recente.')}[uw.empty if uw else 'none'] %}
+                      'window': _('Nei mesi scelti i titoli non hanno ancora una storia: scegli un periodo più recente.'),
+                      'future': _('Il periodo scelto deve ancora arrivare: scegli quello in corso o uno passato.')}[uw.empty if uw else 'none'] %}
   {% call block_card(dd_title, tip=dd_tip, link=url_for('portfolio.performance_page'), link_label=_('Rendimenti')) %}
     {% call empty_state(text=dd_reason, compact=True) %}{% if not uw or uw.empty == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-primary btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
   {% endcall %}
@@ -880,7 +881,7 @@ if (extra.drawdown && extra.drawdown.dd && shown('drawdown') && document.getElem
   makeLineChart('drawdownChart', u.labels, [
     { label: {{ _('Sotto il massimo')|tojson }}, data: u.dd, color: 'negative', fill: 'origin', fillAlpha: 0.12, tension: 0,
       pointRadius: u.dd.map((_v, i) => i === u.worst.index && u.worst.value < 0 ? 4 : 0) },
-    { label: '0', data: u.dd.map(() => 0), color: 'textMuted', fill: false, borderWidth: 1, pointRadius: 0, noTooltip: true },
+    { label: '0', data: u.dd.map(() => 0), color: 'textMuted', fill: false, borderWidth: 1, pointRadius: 0, pointHoverRadius: 0, noTooltip: true },
   ], { percent: true, legend: false });
 }
 if (extra.big_expenses && extra.big_expenses.total && shown('big_expenses')) {
