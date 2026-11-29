@@ -1230,14 +1230,14 @@ function initPeriodPicker() {
   const sheet = window.matchMedia("(max-width: 576px)");
   const opened = () => document.querySelectorAll("details.period-picker[open]");
   const close = (picker, focus) => { picker.open = false; if (focus) picker.querySelector("summary").focus(); };
-  document.addEventListener("click", event => opened().forEach(picker => {
-    if (!picker.contains(event.target)) picker.open = false;
-    else if (event.target.closest("[data-period-scrim], [data-period-close]")) close(picker, true);
-  }));
+  document.addEventListener("click", event => opened().forEach(picker => { if (!picker.contains(event.target)) picker.open = false; }));
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
     opened().forEach(picker => close(picker, true));
   });
+  // crossing 576 px with a panel open would show a popover locked like a sheet, or a sheet without its lock: closed
+  const onResize = () => opened().forEach(picker => close(picker, false));
+  if (sheet.addEventListener) sheet.addEventListener("change", onResize); else if (sheet.addListener) sheet.addListener(onResize);
   // the sheet keeps the focus inside it
   document.addEventListener("focusin", event => opened().forEach(picker => {
     if (picker.dataset.locked && !picker.querySelector(".period-pop").contains(event.target)) focusPeriodChoice(picker, true);
@@ -1258,8 +1258,11 @@ function initPeriodPicker() {
     else if (picker.open) focusPeriodChoice(picker, sheet.matches);
     else picker.open = true;  // its toggle puts the focus on the current choice
   });
-  // a page shown again from the browser's history: not loading any more
-  window.addEventListener("pageshow", () => chips.forEach(chip => chip.classList.remove("is-loading")));
+  // a page shown again from the browser's history: not loading any more, the panel left open by a choice closed
+  window.addEventListener("pageshow", event => {
+    chips.forEach(chip => chip.classList.remove("is-loading"));
+    if (event.persisted) opened().forEach(picker => close(picker, false));
+  });
   const plainClick = event => !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button);
   // ‹ ›: the page they lead to fetched ahead once, so the step feels immediate (not when the connection saves data)
   const fetched = new Set();
@@ -1294,14 +1297,22 @@ function initPeriodPicker() {
     });
     if (!picker) return;
     const pop = picker.querySelector(".period-pop");
+    // ✕ and the dimmed page close the sheet; listened on themselves, since iOS sends no click from a plain <div> to
+    // a listener on the document
+    picker.querySelectorAll("[data-period-scrim], [data-period-close]").forEach(item =>
+      item.addEventListener("click", event => { event.preventDefault(); close(picker, true); }));
     picker.addEventListener("toggle", () => {
       if (!picker.open) {
         if (!picker.dataset.locked) return;
         delete picker.dataset.locked;
         pop.removeAttribute("aria-modal");
-        if (!document.querySelector(".modal-overlay.open")) document.documentElement.classList.remove("no-scroll");
+        if (!document.querySelector(".modal-overlay.open, details.period-picker[open][data-locked]")) {
+          document.documentElement.classList.remove("no-scroll");
+        }
         return;
       }
+      // one panel at a time (the «p» key opens one without a click outside the others)
+      opened().forEach(other => { if (other !== picker) close(other, false); });
       if (sheet.matches) {
         picker.dataset.locked = "1";
         pop.setAttribute("aria-modal", "true");
@@ -1349,7 +1360,7 @@ function initPeriodPicker() {
 function focusPeriodChoice(picker, inSheet) {
   const pop = picker.querySelector(".period-pop");
   const first = pop.querySelector('[aria-current="true"]') || pop.querySelector('.period-grid .period-cell[tabindex="0"]')
-    || pop.querySelector(".period-quick a[href], .period-cell[href], button:not(:disabled)");
+    || pop.querySelector(".period-quick a[href], .period-cell[href], button:not(:disabled):not([data-period-close])");
   if (!first) return;
   first.focus({ preventScroll: true });
   const list = first.closest(".period-list");
@@ -1406,6 +1417,7 @@ function initPeriodYears(form) {
       button.disabled = Number(button.dataset.moreStep) < 0 ? value <= min : value >= max;
     });
   });
+  paint();  // the years the browser may have restored in the hidden fields (back to the page), written and bounded
   form.addEventListener("click", event => {
     const button = event.target.closest("[data-more-step]");
     if (!button) return;

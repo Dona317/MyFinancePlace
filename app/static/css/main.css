@@ -3169,7 +3169,7 @@ a.period-step:hover { background: var(--clr-bg-input); color: var(--clr-text-pri
   .period-label-short { display: inline; }
   .period-scrim { display: block; position: fixed; inset: 0; z-index: 499; background: var(--clr-scrim); cursor: default; }
   .period-pop, .period-pop.is-list, .period-pop.is-right { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 500;
-    width: auto; max-width: none; max-height: 85vh; overflow-y: auto; overscroll-behavior: contain;
+    width: auto; max-width: none; max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;
     padding: 0 16px calc(16px + env(safe-area-inset-bottom)); border-width: 1px 0 0;
     border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0; }
   .period-sheet-head { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
@@ -3181,7 +3181,7 @@ a.period-step:hover { background: var(--clr-bg-input); color: var(--clr-text-pri
     border: 0; border-radius: 50%; background: transparent; color: var(--clr-text-muted); font-size: 16px; cursor: pointer; }
   .period-sheet-close:hover { background: var(--clr-bg-input); color: var(--clr-text-primary); }
   /* the quick choices on one line, scrolling sideways */
-  .period-quick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px var(--space-3); }
+  .period-quick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px var(--space-3); }  /* 4 px: room for the focus ring */
   .period-quick .pill-switch { flex: none; min-height: 44px; display: inline-flex; align-items: center; }
   .period-year-step { width: 44px; height: 44px; }
   .period-cell { min-height: 44px; }

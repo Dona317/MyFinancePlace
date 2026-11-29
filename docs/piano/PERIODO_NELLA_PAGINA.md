@@ -556,6 +556,13 @@ Non fatto allora (rimandato), fatto il 29 nov 2026: vedi sotto.
   Una pagina caricata in anticipo non salva il periodo condiviso (shared_period.prefetched: Sec-Purpose, Purpose o X-Moz «prefetch»)
   e non mostra avvisi; la riga è marcata data-period-unshared e, quando la pagina si apre davvero, main.js la chiede di nuovo con una
   HEAD, che salva il periodo come una visita.
+- Revisione (29 nov 2026): un solo pannello aperto alla volta (anche quando lo apre «p»); passando sopra o sotto i 576 px con il
+  pannello aperto, il pannello si chiude (niente popover bloccato come un foglio, né foglio senza blocco); ✕ e il velo ascoltano il
+  clic su se stessi (iOS non manda al documento il clic di un <div> semplice); tornando alla pagina dalla cronologia il pannello è
+  chiuso; i passi di «Più anni» si ridisegnano dai campi nascosti (il browser può ripristinarli); le scelte rapide dello Stato
+  patrimoniale non dipendono dalla data dell'indirizzo; sul telefono la riga delle scelte rapide lascia spazio all'anello del fuoco;
+  il foglio è alto al massimo l'85 % dell'altezza visibile (85dvh, con 85vh per i browser che non lo conoscono), senza le barre del
+  browser del telefono.
 
 Non fatto: chiudere il foglio trascinando la maniglia (resta solo un segno); le etichette corte delle scale sotto 360 px; Confronta
 come sola icona sul telefono. Da provare a schermo nel webview dell'app desktop e con un lettore di schermo.

@@ -23,7 +23,7 @@
 {%- endmacro %}
 
 {# the dimmed page behind the sheet and the sheet's head (a handle, the title, ✕): drawn on a phone only #}
-{% macro _sheet() -%}
+{% macro _scrim() -%}
 <div class="period-scrim" data-period-scrim aria-hidden="true"></div>
 {%- endmacro %}
 
@@ -68,7 +68,7 @@
   {{ _step(nav.before, 'prev', _('Periodo precedente'), _('Gli ultimi 12 mesi arrivano sempre a oggi') if rolling else _('Niente prima')) }}
   <details class="period-picker">
     {{ _trigger(period.title(), period.title(short=True), period.label() if period.unit == 'quarter' else period.title()) }}
-    {{ _sheet() }}
+    {{ _scrim() }}
     <div class="period-pop" role="dialog" aria-label="{{ _('Scegli il periodo') }}">
       {{ _sheet_head() }}
       <div class="period-quick">
@@ -142,7 +142,7 @@
   {{ _step({'url': page_url(keep, **{name: older[0]}), 'label': older[1]} if older else none, 'prev', _('Precedente'), _('Niente prima')) }}
   <details class="period-picker">
     {{ _trigger(chosen[1], chosen[2] if chosen|length > 2 else chosen[1], chosen[1]) }}
-    {{ _sheet() }}
+    {{ _scrim() }}
     <div class="period-pop is-list" role="dialog" aria-label="{{ _('Scegli il periodo') }}">
       {{ _sheet_head() }}
       {% if quick %}

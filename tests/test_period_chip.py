@@ -187,6 +187,12 @@ def test_the_balance_sheet_quick_dates(client, db):
     chosen = _row(client.get(f"/accounting/balance-sheet?date={last_month.isoformat()}").get_data(as_text=True))
     assert f'class="pill-switch is-active" href="/accounting/balance-sheet?date={last_month.isoformat()}" aria-current="true">Fine mese scorso</a>' in chosen
     assert f'class="period-cell is-current" href="/accounting/balance-sheet?date={last_month.isoformat()}"' in chosen
+    # a date of the address outside the twelve offered: listed and chosen, the quick choices the same as ever
+    old = date(today.year - 2, 12, 31)
+    other = _row(client.get(f"/accounting/balance-sheet?date={old.isoformat()}").get_data(as_text=True))
+    assert re.search(rf'class="period-cell is-current" href="/accounting/balance-sheet\?date={old.isoformat()}" title="Al [^"]*" aria-current="true">', other)
+    quick = other.split('<div class="period-quick">', 1)[1].split("</div>", 1)[0]  # not «Confronta», a pill too
+    assert "is-active" not in quick and "Oggi</a>" in quick and ("Fine anno scorso" in quick) == (2 <= today.month <= 11)
 
 
 def test_a_page_fetched_ahead_shares_nothing(app, client, db):

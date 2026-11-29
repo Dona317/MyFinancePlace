@@ -37,15 +37,16 @@ def balance_sheet():
     today, ends = choices[0], choices[1:]
     on = to_date(request.args.get("date")) or today
     on = min(on, today)  # no balance sheet of the future
-    if on not in choices:
-        choices.append(on)
-    # UI-67: the quick choices on top of the date's panel, when they are among the dates offered (in January the end
-    # of the last month is the end of the last year: once)
+    # UI-67: the quick choices on top of the date's panel, when they are among the dates offered — not the date of
+    # the address added below, so they do not come and go with it (in January the end of the last month is the end
+    # of the last year: once)
     quick = {}
     for day, label in ((today, _("Oggi")), (today.replace(day=1) - timedelta(days=1), _("Fine mese scorso")),
                        (date(today.year - 1, 12, 31), _("Fine anno scorso"))):
         if day in choices:
             quick.setdefault(day.isoformat(), label)
+    if on not in choices:
+        choices.append(on)
     compare = _compare()  # F101: the same day a year before, next to the totals
     try:
         year_before = on.replace(year=on.year - 1)
