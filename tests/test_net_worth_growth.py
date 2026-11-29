@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 
 from app.models.account import Account
+from app.models.securities import SecuritiesAccount
 from app.models.wealth import Debt, Holding, HoldingPrice
 from app.services import net_worth_growth, wealth
 from tests.conftest import make_tx
@@ -113,6 +114,30 @@ def test_between_splits_the_change_into_its_steps(app, db, september):
     assert change.other == 0 and not change.partial
     totals = change.totals()
     assert sum(totals[step] for step in net_worth_growth.STEPS) + totals["other"] == totals["change"] == 1830
+
+
+def test_the_costs_of_investing_and_those_of_the_bank(app, db):
+    """The fee of a current account stays a spending; the stamp duty and a fee of a dossier, which a broker's
+    statement saves without a holding, are the taxes and the fees of investing."""
+    current = Account(name="Corrente", kind="current", opening_balance=Decimal("1000"))
+    db.session.add(current)
+    db.session.flush()
+    dossier = SecuritiesAccount(name="Titoli", settlement_account_id=current.id, active=True)
+    db.session.add(dossier)
+    db.session.flush()
+    db.session.add_all([
+        make_tx(description="Canone conto", amount=Decimal("4"), category="Commissioni", date=date(2026, 9, 30),
+                account_id=current.id),
+        make_tx(description="Imposta di bollo titoli", amount=Decimal("6"), category="Tasse e imposte",
+                date=date(2026, 9, 30), account_id=current.id, securities_account_id=dossier.id),
+        make_tx(description="Canone dossier", amount=Decimal("1.5"), category="Commissioni", date=date(2026, 9, 30),
+                account_id=current.id, securities_account_id=dossier.id),
+    ])
+    db.session.commit()
+    with app.test_request_context():
+        change = net_worth_growth.between(date(2026, 9, 1), date(2026, 9, 30), TODAY)
+    assert (change.savings, change.fees, change.taxes) == (-4, -1.5, -6)
+    assert change.change == -11.5 and change.other == 0
 
 
 def test_a_new_mortgage_for_a_house_is_a_negative_debt(app, db):

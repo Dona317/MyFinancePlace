@@ -8,8 +8,9 @@ sum of `between` over each month — so Crescita, the year in review and the das
   income of the holdings and the costs of investing, which have their own steps
 - income: dividends, coupons and interest (the holdings' income and the categories «Dividendi e cedole», «Interessi»)
 - markets: what the financial holdings gained or lost, net of the money put in and taken out in the span
-- fees: the commissions — of a trade (saved with it, F17) or loose in the «Commissioni» category (negative)
-- taxes: the taxes of the holdings and the stamp duty (category «Bollo») (negative)
+- fees: the commissions of investing — of a trade (saved with it, F17), or in the «Commissioni» category on a
+  holding or a securities account (negative); a bank's fee on a current account stays in the savings
+- taxes: the taxes of the holdings and of the securities accounts, and the stamp duty (category «Bollo») (negative)
 - debts: …and the capital the plans repaid comes back here; a new debt with no money arriving (a mortgage for a
   house) is negative. A debt whose movements are on a Debiti account (F30, F34) is already in the cash
 - assets: houses, cars and valuables — their new value (a car loses value here, not in «markets») — and the
@@ -157,13 +158,17 @@ def between(first: date, last: date, today: date | None = None) -> Change | None
     # the commission of a trade is left out of the analyses (totals.analysed): it is counted here, all of it
     linked_fees = float(db.session.query(func.coalesce(func.sum(VALUE), 0))
                         .filter(expense, Transaction.fee_for_id.isnot(None), *period).scalar())
-    loose_fees = value_total(expense, *period, Transaction.category == broker.FEE_CATEGORY)
-    # a tax: an expense of a financial holding that is not a trade nor a commission (portfolio_ops.kind_of), or the
-    # stamp duty; an expense of a car or a house linked to it stays a spending
+    # the costs of investing: the movements of a financial holding or of a securities account (a dossier's stamp duty
+    # or fee imported from the broker's statement has the dossier, not a holding); an expense of a car or a house
+    # linked to it, or a bank's fee on a current account, stays a spending
     financial = [h.id for h in wealth.holdings_on() if not _real(h)]
+    investing = or_(Transaction.holding_id.in_(financial) if financial else false(),
+                    Transaction.securities_account_id.isnot(None))
+    loose_fees = value_total(expense, *period, Transaction.category == broker.FEE_CATEGORY, investing)
+    # a tax: such a movement that is not a trade nor a commission (portfolio_ops.kind_of), or the stamp duty
     not_a_fee = or_(Transaction.category.is_(None), Transaction.category != broker.FEE_CATEGORY)
-    of_a_holding = and_(Transaction.holding_id.in_(financial), Transaction.units.is_(None)) if financial else false()
-    taxes = value_total(expense, *period, not_a_fee, or_(of_a_holding, func.lower(Transaction.category) == STAMP_CATEGORY))
+    taxes = value_total(expense, *period, not_a_fee, or_(and_(investing, Transaction.units.is_(None)),
+                                                         func.lower(Transaction.category) == STAMP_CATEGORY))
     markets, assets = _holdings(start, end)
     opening, closing = _sheet(start), _sheet(end)
     # what the debts changed beyond what their movements already did: a Debiti account owes what its transactions

@@ -18,6 +18,9 @@
 > passati, «Andamento del patrimonio», la card a fine di un periodo passato e Crescita ora contano le quote di allora
 > (demo: titoli a fine 2023 −5.952 €, a fine 2025 −1.810 €). Sulla demo «Altro» è 0 nel 2025 e sotto i 150 € al mese
 > nel 2026. Dei sette blocchi solo `future_net_worth` con meno di 3 mesi completi resta uno schizzo (il dato manca).
+> Revisione del round 3: Commissioni e Tasse sono solo quelle dei titoli e dei dossier (come dice il calcolo di A1:
+> «uscite con titolo»; il bollo e le commissioni di un dossier importati senza titolo ci sono), le commissioni del
+> conto corrente restano nel Risparmio; la categoria «Bollo» resta in Tasse e bollo (decisione D).
 
 ## Che cosa ho controllato nel codice
 
