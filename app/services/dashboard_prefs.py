@@ -83,6 +83,22 @@ WIDGETS = {
     "debt_payoff":   (_l("Debiti: quando finisco"), 1, "dashboard_future"),
     "future_income": (_l("Rendite dei prossimi 12 mesi"), 1, "dashboard_future"),
 }
+# P2 (GRAFICI_IN_ARRIVO): the section whose data a block shows. A user who may not use that section (switched off
+# in Moduli, or blocked by an administrator) does not get the block, nor is its data computed.
+BLOCK_SECTION = {
+    "investments": "portfolio", "investments_trend": "portfolio", "drawdown": "portfolio", "future_income": "portfolio",
+    "fire": "forecast", "goals_eta": "goals", "debt_payoff": "debt",
+}
+
+
+def block_allowed(block: str) -> bool:
+    """The block may be shown: its section (BLOCK_SECTION), if it has one, is allowed to the user."""
+    from app.services import sections  # not at the top: sections reads ui_settings, which reads this module
+
+    section = BLOCK_SECTION.get(block)
+    return section is None or sections.allowed(section)
+
+
 # UI-18: the bands of the page, from the most urgent to the slowest, every one open (UI-25: «Nel tempo» and «Futuro»
 # started closed, and nobody opened them).
 # UI-69 (29 Nov 2026): «Panoramica» shows every chart again, read top to bottom as a story — how I am, where the money

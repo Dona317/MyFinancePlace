@@ -227,3 +227,10 @@ def test_family_events_and_links(app, demo_data):
     assert Holding.query.filter_by(ticker="VWCE").one().region == "Globale"
     assert Goal.query.filter_by(name="Fondo d'emergenza").one().account_id is not None
     assert SpendingEvent.query.count() == 3
+    # a retirement plan saved on the Pensione page: the dashboard draws its fan (UI-72), from the archive's figures
+    from app.services import planning
+
+    with app.test_request_context():
+        plan, saved_on = planning.saved()
+    assert (plan.age, plan.retire_at, plan.pension, saved_on) == (42, 67, 16000.0, date(2026, 8, 31))
+    assert plan.wealth > 0 and plan.expenses > 0 and plan.yearly_saving > 0

@@ -258,12 +258,7 @@ function buildLineChart(ctx, labels, datasets, opts = {}) {
       plugins: {
         legend: { display: false },
         htmlLegend: { display: opts.legend !== false, filter: item => !datasets[item.datasetIndex].noLegend },
-        ...(opts.percent ? { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${percent(c.raw)}` } } } : {}),
-        // opts.money: amounts in opts.currency (the base one by default); opts.footer(index): a last line of the tooltip
-        ...(opts.money || opts.footer ? { tooltip: { callbacks: {
-          ...(opts.money ? { label: c => `${c.dataset.label}: ${c.raw === null || c.raw === undefined ? "—" : formatMoney(c.raw, opts.currency)}` } : {}),
-          ...(opts.footer ? { footer: items => items.length ? opts.footer(items[0].dataIndex) : "" } : {}),
-        } } } : {}),
+        tooltip: lineTooltip(datasets, opts, percent),
       },
       spanGaps: false,
       scales: {
@@ -272,6 +267,21 @@ function buildLineChart(ctx, labels, datasets, opts = {}) {
       },
     },
   });
+}
+
+/* The tooltip of a line chart. opts.percent: values in %; opts.money: amounts in opts.currency (the base one by
+   default); opts.title(index): its first line; opts.footer(index): its last line; a dataset with noTooltip (the
+   edge of a band, a zero line) is left out of it. */
+function lineTooltip(datasets, opts, percent) {
+  const callbacks = {};
+  if (opts.percent) callbacks.label = c => `${c.dataset.label}: ${percent(c.raw)}`;
+  if (opts.money) callbacks.label = c => `${c.dataset.label}: ${c.raw === null || c.raw === undefined ? "—" : formatMoney(c.raw, opts.currency)}`;
+  if (opts.title) callbacks.title = items => items.length ? opts.title(items[0].dataIndex) : "";
+  if (opts.footer) callbacks.footer = items => items.length ? opts.footer(items[0].dataIndex) : "";
+  return {
+    callbacks,
+    ...(datasets.some(ds => ds.noTooltip) ? { filter: item => !datasets[item.datasetIndex].noTooltip } : {}),
+  };
 }
 
 /**

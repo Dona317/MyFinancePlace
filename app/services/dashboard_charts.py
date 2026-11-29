@@ -5,8 +5,8 @@ The figures of the dashboard's new blocks (UI-18, 18 Nov 2026), one function per
   liquid money (today's cash plus the deadlines of the Scadenzario) and the budgets closest to their limit;
 - «Come sto»: what needs fixing (deadlines of the week, AI suggestions to confirm, transactions without a category,
   accounts to reconcile), each with the page where it is fixed;
-- «Futuro»: the balance of the next 12 months (the forecast, with the range of its methods) and the big expenses
-  of the next 12 months, month by month.
+- «Futuro»: the balance of the next 12 months (the forecast, with the range of its methods), the big expenses
+  of the next 12 months, month by month, and the retirement plan's fan (round 1 of GRAFICI_IN_ARRIVO).
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models.transaction import Transaction
-from app.services import analytics_clusters, budgets, clusters, data_health, deadlines, forecast, wealth
+from app.services import analytics_clusters, budgets, clusters, data_health, deadlines, forecast, planning, sections, wealth
 from app.services.ai_classification import AI_TAG
 from app.services.periods import add_months, first_of_month, month_bounds, month_index, month_label
 from app.services.totals import analysed, value_total
@@ -231,3 +231,29 @@ def month_saving(today: date, last_12: dict) -> dict:
     return {"rate": round((income - expenses) / income * 100, 1) if income else None,
             "average": round((year_in - year_out) / year_in * 100, 1) if year_in else None,
             "saved": round(income - expenses, 2)}
+
+
+FAN_KEYS = ("ages", "p10", "p25", "p50", "p75", "p90", "needed", "retire_at", "retire_index", "success", "fire_age",
+            "median_at_retirement", "first_broke", "gap")
+
+
+def retirement_fan(today: date) -> dict | None:
+    """The plan saved on the Pensione page as a fan of its Monte Carlo (the same seed as the page: the same figures),
+    in today's euro. «unset»: no plan saved (its figures would be invented, UI-19); «invalid»: the saved plan does
+    not pass its checks; «empty»: nothing to simulate (no wealth, saving or expenses). None: Previsioni not allowed."""
+    if not sections.allowed("forecast"):
+        return None
+    found = planning.saved()
+    if found is None:
+        return {"state": "unset"}
+    plan, saved_on = found
+    try:
+        plan.check()
+    except ValueError:
+        return {"state": "invalid"}
+    if not (plan.wealth or plan.yearly_saving or plan.expenses):
+        return {"state": "empty"}
+    result = planning.simulate(plan, compare=False)
+    fan = {key: result[key] for key in FAN_KEYS}
+    return {"state": "ok", **fan, "horizon": plan.horizon,
+            "saved_on": saved_on.strftime("%d/%m/%Y") if saved_on else None}

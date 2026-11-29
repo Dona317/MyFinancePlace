@@ -6,7 +6,7 @@ import pytest
 
 from app.models.account import Account
 from app.models.wealth import Goal
-from app.services import planning
+from app.services import planning, settings_store
 from app.services.planning import Retirement
 from tests.conftest import make_tx
 
@@ -114,3 +114,79 @@ def test_goal_pages(client, db):
     assert goal.saved_amount == Decimal("1200.00")
     page = client.post("/lifestyle/goals/new", data={**form, "expected_return": "50"}).get_data(as_text=True)
     assert "Rendimento atteso" in page
+
+
+GLIDE = Retirement(age=40, retire_at=60, horizon=90, wealth=200000, yearly_saving=20000, expenses=30000, pension=12000,
+                   expected_return=6, volatility=12, inflation=2, withdrawal_rate=4, bonds_at_retirement=20,
+                   bonds_at_horizon=50)
+
+
+def test_compare_false_skips_the_run_without_the_glide_path():
+    """Round 1 (GRAFICI_IN_ARRIVO): the dashboard needs only the plan — the glide path stays, the comparison goes."""
+    full = planning.simulate(GLIDE, runs=200)
+    plain = planning.simulate(GLIDE, runs=200, compare=False)
+    assert "without" in full and "bonds" in full
+    assert "without" not in plain and "bonds" not in plain
+    assert plain["success"] == full["success"] and plain["p50"] == full["p50"] and plain["p25"] == full["p25"]
+    assert planning.simulate(GLIDE, runs=200, glide=False)["p50"] != plain["p50"]  # glide=False drops the glide path
+
+
+def test_the_fan_percentiles_are_in_order():
+    result = planning.simulate(GLIDE, runs=200, compare=False)
+    for i in range(len(result["ages"])):
+        assert result["p10"][i] <= result["p25"][i] <= result["p50"][i] <= result["p75"][i] <= result["p90"][i]
+    assert result["ages"][result["retire_index"]] == result["retire_at"] == 60
+    assert result["median_at_retirement"] == result["p50"][result["retire_index"]]
+
+
+def test_a_pension_covering_the_spending_needs_nothing():
+    covered = Retirement(age=50, retire_at=67, horizon=90, wealth=10000, expenses=20000, pension=24000)
+    result = planning.simulate(covered, runs=50)
+    assert result["gap"] == 0 and result["needed"] == 0 and result["fire_age"] is None and result["success"] == 100
+
+
+def test_the_saved_plan_and_its_day(app, db):
+    with app.test_request_context():
+        assert planning.saved() is None  # nothing saved: no plan, only the suggested figures
+        planning.save(Retirement(age=45, retire_at=67, wealth=1000), date(2026, 9, 30))
+        db.session.commit()
+        plan, on = planning.saved()
+        assert (plan.age, plan.retire_at, on) == (45, 67, date(2026, 9, 30)) and planning.load() == plan
+        settings_store.set_json(planning.RETIREMENT_KEY, {"age": 50, "retire_at": 60})  # saved before the day was kept
+        assert planning.saved() == (Retirement(age=50, retire_at=60), None)
+        settings_store.set_json(planning.RETIREMENT_KEY, {"age": 50, "saved_on": "not a day"})
+        assert planning.saved()[1] is None
+
+
+def test_the_dashboard_fan_is_the_saved_plan(app, db, monkeypatch):
+    """dashboard_charts.retirement_fan: the same figures as the Pensione page (same seed); «unset» without a saved
+    plan, «invalid» / «empty» for a plan that cannot be drawn, None with Previsioni not allowed; safe for |tojson."""
+    import json
+
+    from app.services import dashboard_charts, sections
+
+    plan = Retirement(age=42, retire_at=67, horizon=95, wealth=60000, yearly_saving=9000, expenses=30000, pension=16000)
+    with app.test_request_context():
+        assert dashboard_charts.retirement_fan(TODAY) == {"state": "unset"}
+        planning.save(plan, date(2026, 9, 30))
+        db.session.commit()
+        fan = dashboard_charts.retirement_fan(TODAY)
+        page = planning.simulate(plan)
+        assert fan["state"] == "ok" and fan["saved_on"] == "30/09/2026" and fan["horizon"] == 95
+        assert all(fan[key] == page[key] for key in dashboard_charts.FAN_KEYS)
+        json.dumps(fan)  # only numbers and strings: no dates (P3)
+        settings_store.set_json(planning.RETIREMENT_KEY, {"age": 70, "retire_at": 65})
+        assert dashboard_charts.retirement_fan(TODAY) == {"state": "invalid"}
+        settings_store.set_json(planning.RETIREMENT_KEY, {"age": 40, "retire_at": 65})
+        assert dashboard_charts.retirement_fan(TODAY) == {"state": "empty"}
+        monkeypatch.setattr(sections, "blocked", lambda key, user=None: key == "forecast")
+        assert dashboard_charts.retirement_fan(TODAY) is None
+
+
+def test_the_pension_page_draws_the_fan(client, db):
+    with client.application.test_request_context():
+        planning.save(Retirement(age=42, retire_at=67, wealth=60000, yearly_saving=9000, expenses=30000, pension=16000))
+        db.session.commit()
+    page = client.get("/forecast/retirement").get_data(as_text=True)
+    assert 'id="retirementChart"' in page and '"25% migliore"' in page and '"Quanto serve"' in page
+    assert "retire_index" in page and "dal 25% al 75%" in page

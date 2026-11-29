@@ -7,6 +7,7 @@
 {% from "partials/empty.html" import empty_state %}
 {% from "partials/kpi.html" import kpi %}
 {% from "partials/tabs.html" import tab_bar %}
+{% from "partials/retirement_fan.html" import fan_chart %}
 
 {% block page_title %}{{ _('Dashboard') }}{% endblock %}
 {% block breadcrumb %}<li>{{ _('Dashboard') }}</li>{% endblock %}
@@ -175,6 +176,21 @@
 </div>
 {% endmacro %}
 
+{# P1 (UI-71): a block with its data — the title with its «i», the lines under it (`sub`, `sub2`: markup from a
+   {% set %} block), the button to its page; the body is the caller: the chart, or empty_state() with the real reason
+   and the way to fill it. ghost() below is only for a block whose data really are missing. #}
+{% macro block_card(title, tip=None, sub=None, sub2=None, link=None, link_label=None) %}
+<div class="card">
+  <div class="card-header"><div>
+    <div class="card-header-title">{{ title }}{% if tip %} {{ info(tip) }}{% endif %}</div>
+    {% if sub %}<div class="card-header-sub">{{ sub }}</div>{% endif %}
+    {% if sub2 %}<div class="card-header-sub">{{ sub2 }}</div>{% endif %}
+  </div>
+  {% if link %}<a href="{{ link }}" class="btn btn-ghost btn-sm">{{ link_label }} <i class="bi bi-arrow-right"></i></a>{% endif %}</div>
+  <div class="card-body">{{ caller() }}</div>
+</div>
+{% endmacro %}
+
 {# UI-19: a block whose data are not there yet — a grey sketch of the chart and the «i» saying what is missing #}
 {% macro ghost(title, reason, sketch, link=None, link_label=None) %}
 <div class="card ghost-card">
@@ -207,7 +223,8 @@
 {# UI-18: the blocks in bands, from the most urgent to the slowest; every band starts open (UI-25), and the browser
    remembers one the user closes. A block stays in its band; Modifica moves it inside the band. #}
 {% set ns = namespace(band=None) %}
-{% for w in layout if not (w.id in ('investments', 'investments_trend', 'drawdown') and not allowed('portfolio')) %}
+{# P2: a block of a section the user may not use (dashboard_prefs.BLOCK_SECTION) is left out — by the route already #}
+{% for w in layout if not (block_sections.get(w.id) and not allowed(block_sections[w.id])) %}
 {% if band_of[w.id] != ns.band %}
 {% if ns.band %}</div>{% if ns.band != 'now' %}</details>{% endif %}{% endif %}
 {% set ns.band = band_of[w.id] %}
@@ -604,9 +621,51 @@
   </div>
 
   {% elif w.id == 'net_worth_bridge' %}{{ ghost(_('Variazione del patrimonio'), _('Da costruire: dirà perché il patrimonio è cambiato nel periodo, a cascata — versamenti, rendite, plus e minusvalenze, costi e tasse. I movimenti che servono ci sono già.'), 'waterfall') }}
-  {% elif w.id == 'drawdown' %}{{ ghost(_('Calo dal massimo'), _('Servono i prezzi giornalieri dei titoli: arrivano con il database dei prezzi del Portafoglio (Fase 2). Allora dirà quanto sei sotto il massimo e da quanto.'), 'drawdown') }}
+  {% elif w.id == 'drawdown' %}
+  {# UI-73: how far the holdings are below their highest point, month by month; red under zero (the colour of the
+     sign, the user's choice B); the peak from the start of the history, the months of the period (36 in a view
+     without it) #}
+  {% set uw = extra.drawdown %}
+  {% set dd_title = _('Calo dal massimo — %(period)s', period=period_label) if period_on_page else _('Calo dal massimo — ultimi 36 mesi') %}
+  {% set dd_tip = _('Di quanto i titoli (TWR, senza contare versamenti e vendite) sono sotto il loro punto più alto precedente, mese per mese; zero quando sono al massimo. Il massimo si cerca dall’inizio della storia, anche prima dei mesi mostrati; un periodo corto mostra almeno i 6 mesi fino alla sua fine.') if period_on_page else _('Di quanto i titoli (TWR, senza contare versamenti e vendite) sono sotto il loro punto più alto precedente, mese per mese; zero quando sono al massimo. Il massimo si cerca dall’inizio della storia, anche prima dei mesi mostrati.') %}
+  {% if uw and not uw.empty %}
+  {% set when = _('Oggi') if uw.current else _('A fine periodo') %}
+  {% set dd_sub %}{% if uw.at_peak %}{{ when }} <strong class="text-positive">{{ _('al massimo storico') }}</strong>
+    {%- else %}{{ when }} <strong class="text-negative">{{ uw.today_dd|number(1) }} %</strong> · {{ _('sotto il massimo da un mese') if uw.underwater_months == 1 else _('sotto il massimo da %(n)s mesi', n=uw.underwater_months) }}{% if uw.peak_label %} ({{ _('dal %(month)s', month=uw.peak_label) }}){% endif %}{% endif %}{% endset %}
+  {% set dd_sub2 %}{% if uw.worst.value < 0 %}{{ _('Calo peggiore %(pct)s %% (%(month)s)', pct=uw.worst.value|number(1), month=uw.worst.label) }} · {{ _('recuperato a %(month)s', month=uw.worst.back_label) if uw.worst.recovered else _('non ancora recuperato') }}
+    {%- else %}{{ _('Mai sotto il massimo in questi mesi') }}{% endif %}{% if uw.history < 6 %} · {{ _('storia breve') }}{% endif %}{% endset %}
+  {% call block_card(dd_title, tip=dd_tip, sub=dd_sub, sub2=dd_sub2, link=url_for('portfolio.performance_page'), link_label=_('Rendimenti')) %}
+    {% if uw.dd|length >= 2 %}<div class="chart-container chart-h-md"><canvas id="drawdownChart" role="img" aria-label="{{ _('Calo dal massimo mese per mese: il peggiore %(pct)s %%', pct=uw.worst.value|number(1)) }}"></canvas></div>{% endif %}
+  {% endcall %}
+  {% else %}
+  {% set dd_reason = {'none': _('Nessun investimento: aggiungi le posizioni nel Portafoglio.'),
+                      'few': _('Servono almeno due mesi di storia dei titoli, con i prezzi e le operazioni: poi il calo si disegna da solo.'),
+                      'window': _('Nei mesi scelti i titoli non hanno ancora una storia: scegli un periodo più recente.')}[uw.empty if uw else 'none'] %}
+  {% call block_card(dd_title, tip=dd_tip, link=url_for('portfolio.performance_page'), link_label=_('Rendimenti')) %}
+    {% call empty_state(text=dd_reason, compact=True) %}{% if not uw or uw.empty == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-primary btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
+  {% endcall %}
+  {% endif %}
   {% elif w.id == 'future_net_worth' %}{{ ghost(_('Patrimonio tra 10 anni'), _('Da costruire: il patrimonio di oggi proiettato al ritmo di risparmio attuale, con il rendimento che sceglierai; il passato pieno, il futuro tratteggiato. I dati ci sono già.'), 'line') }}
-  {% elif w.id == 'fire' %}{{ ghost(_('Pensione e indipendenza finanziaria'), _("Il calcolo c'è già in Previsioni → Pensione: qui arriverà il ventaglio delle simulazioni con la linea di quanto serve."), 'fan', url_for('forecast.retirement'), _('Apri Pensione')) }}
+  {% elif w.id == 'fire' %}
+  {# UI-72: the plan saved on the Pensione page as the fan of its simulations; the probability of success is the
+     figure in evidence; without a saved plan, the way to set it (its figures would be invented, UI-19) #}
+  {% set rf = extra.fire %}
+  {% set fire_tip = (_('Mille simulazioni del piano salvato il %(date)s in Previsioni → Pensione, in euro di oggi.', date=rf.saved_on) if rf and rf.saved_on else _('Mille simulazioni del piano salvato in Previsioni → Pensione, in euro di oggi.'))
+                    ~ ' ' ~ _('Le bande vanno dal 10%% peggiore al 10%% migliore e dal 25%% al 75%%; il tratteggio grigio è quanto serve. Parte da oggi: non segue il periodo in alto.') %}
+  {% if rf and rf.state == 'ok' %}
+  {% set fire_sub %}<strong class="{{ 'text-positive' if rf.success >= 85 else ('text-warning' if rf.success >= 60 else 'text-negative') }}">{{ _('%(pct)s%% di successo', pct=rf.success|number(0)) }}</strong>
+    · {% if not rf.gap %}{{ _('la pensione copre le spese') }}{% elif rf.fire_age %}{{ _('indipendenza a %(age)s anni', age=rf.fire_age) }}{% else %}{{ _('indipendenza non raggiunta entro i %(age)s anni', age=rf.horizon) }}{% endif %}{% endset %}
+  {% set fire_sub2 = _('A %(age)s anni mediana %(amount)s', age=rf.retire_at, amount=whole(rf.median_at_retirement)) %}
+  {% call block_card(_('Pensione e indipendenza finanziaria'), tip=fire_tip, sub=fire_sub, sub2=fire_sub2, link=url_for('forecast.retirement'), link_label=_('Pensione')) %}
+    <div class="chart-container chart-h-md"><canvas id="fireChart" role="img" aria-label="{{ _('Patrimonio mediano a %(age)s anni: %(amount)s; probabilità di successo %(pct)s%%', age=rf.retire_at, amount=rf.median_at_retirement|money, pct=rf.success|number(0)) }}"></canvas></div>
+  {% endcall %}
+  {% else %}
+  {% set fire_reason = {'invalid': _('Il piano salvato in Pensione non è valido: correggi le età o gli importi.'),
+                        'empty': _('Il piano salvato non ha patrimonio, risparmio né spese: non c’è niente da simulare.')}.get(rf.state if rf else '', _('Il ventaglio si disegna dal tuo piano: imposta in Pensione età, spese e pensione, e salva.')) %}
+  {% call block_card(_('Pensione e indipendenza finanziaria'), tip=fire_tip) %}
+    {% call empty_state(text=fire_reason, compact=True) %}<a href="{{ url_for('forecast.retirement') }}" class="btn btn-primary btn-sm">{{ _('Imposta il piano') }}</a>{% endcall %}
+  {% endcall %}
+  {% endif %}
   {% elif w.id == 'goals_eta' %}{{ ghost(_('Obiettivi: quando ci arrivo'), _('Da costruire: la data prevista per ogni obiettivo. Diventa precisa quando gli obiettivi saranno collegati a un conto o a un portafoglio.'), 'progress', url_for('lifestyle.goals'), _('Apri Obiettivi')) }}
   {% elif w.id == 'debt_payoff' %}{{ ghost(_('Debiti: quando finisco'), _("Da costruire: il debito residuo fino all'estinzione, dai piani di ammortamento che ci sono già."), 'payoff', url_for('debt.index'), _('Apri Debiti')) }}
   {% elif w.id == 'future_income' %}{{ ghost(_('Rendite dei prossimi 12 mesi'), _('Servono le cedole e i dividendi previsti dei titoli: arrivano con il database dei prezzi del Portafoglio (Fase 2).'), 'bars') }}
@@ -810,6 +869,19 @@ if (extra.future_balance && shown('future_balance')) {
     { label: {{ _('Più ottimista')|tojson }}, data: f.high, color: 'textMuted', fill: '-1', fillAlpha: 0.12, borderWidth: 0, pointRadius: 0, noLegend: true },
     { label: {{ _('Saldo previsto')|tojson }}, data: f.balance, color: 'positive', fill: false, dash: [6, 4] },
   ], { money: true, legend: false });
+}
+// UI-72: the retirement plan's fan, the same as on the Pensione page
+if (extra.fire && extra.fire.state === 'ok' && shown('fire')) {
+  {{ fan_chart('fireChart', 'extra.fire') }}
+}
+// UI-73: below the highest point, month by month — red under the grey zero line, a dot on the worst month
+if (extra.drawdown && extra.drawdown.dd && shown('drawdown') && document.getElementById('drawdownChart')) {
+  const u = extra.drawdown;
+  makeLineChart('drawdownChart', u.labels, [
+    { label: {{ _('Sotto il massimo')|tojson }}, data: u.dd, color: 'negative', fill: 'origin', fillAlpha: 0.12, tension: 0,
+      pointRadius: u.dd.map((_v, i) => i === u.worst.index && u.worst.value < 0 ? 4 : 0) },
+    { label: '0', data: u.dd.map(() => 0), color: 'textMuted', fill: false, borderWidth: 1, pointRadius: 0, noTooltip: true },
+  ], { percent: true, legend: false });
 }
 if (extra.big_expenses && extra.big_expenses.total && shown('big_expenses')) {
   makeBarChart('bigExpensesChart', extra.big_expenses.labels, [

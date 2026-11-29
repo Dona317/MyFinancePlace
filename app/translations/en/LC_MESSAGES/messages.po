@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 12:19+0100\n"
+"POT-Creation-Date: 2026-11-29 20:52+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -810,6 +810,10 @@ msgid "%(pct)s all'anno · per confrontarlo con gli indici"
 msgstr "%(pct)s a year · to compare it with the indices"
 
 #, python-format
+msgid "%(pct)s%% di successo"
+msgstr "%(pct)s%% success"
+
+#, python-format
 msgid "%(pct)s%% rispetto al periodo precedente (%(amount)s)"
 msgstr "%(pct)s%% compared with the previous period (%(amount)s)"
 
@@ -835,11 +839,11 @@ msgstr "%(points)s %% points"
 
 #, python-format
 msgid ""
-"%(runs)s simulazioni con rendimenti casuali: la linea centrale è il caso "
-"mediano, le altre il 10%% peggiore e il 10%% migliore."
-msgstr ""
-"%(runs)s simulations with random returns: the middle line is the median "
-"case, the others the worst 10%% and the best 10%%."
+"%(runs)s simulazioni con rendimenti casuali: la linea è il caso mediano "
+"(il punto all’età della pensione), la banda chiara va dal 10%% peggiore "
+"al 10%% migliore, quella più scura dal 25%% al 75%%; il tratteggio grigio"
+" è quanto serve per l’indipendenza."
+msgstr "%(runs)s simulations with random returns: the line is the median case (the dot at the retirement age), the light band goes from the worst 10%% to the best 10%%, the darker one from 25%% to 75%%; the grey dashes are what financial independence needs."
 
 #, python-format
 msgid "%(seconds)s s"
@@ -1084,6 +1088,14 @@ msgstr "1M"
 msgid "1° sem"
 msgstr "1st half"
 
+#, python-format
+msgid "25%% migliore"
+msgstr "Best 25%%"
+
+#, python-format
+msgid "25%% peggiore"
+msgstr "Worst 25%%"
+
 msgid "26 (12,5 per i titoli di Stato)"
 msgstr "26 (12.5 for government bonds)"
 
@@ -1185,6 +1197,14 @@ msgstr "= average"
 msgid "A"
 msgstr "To"
 
+#, python-format
+msgid "A %(age)s anni"
+msgstr "At %(age)s"
+
+#, python-format
+msgid "A %(age)s anni mediana %(amount)s"
+msgstr "At %(age)s median %(amount)s"
+
 msgid ""
 "A chi sono intestati i conti e cosa vuoi seguire. Accendi solo le aree "
 "che ti servono: il menu resta più semplice e le riaccendi quando vuoi."
@@ -1195,6 +1215,9 @@ msgstr ""
 
 msgid "A chi sono intestati i conti e quali aree seguire."
 msgstr "Whom the accounts belong to and which areas to follow."
+
+msgid "A fine periodo"
+msgstr "At the end of the period"
 
 msgid "A mano"
 msgstr "By hand"
@@ -1851,11 +1874,11 @@ msgstr "Open Debts"
 msgid "Apri Obiettivi"
 msgstr "Open Goals"
 
-msgid "Apri Pensione"
-msgstr "Open Retirement"
-
 msgid "Apri i conti"
 msgstr "Open the accounts"
+
+msgid "Apri il Portafoglio"
+msgstr "Open the Portfolio"
 
 msgid "Apri il conto"
 msgstr "Open the account"
@@ -2420,6 +2443,17 @@ msgstr "Fall from the peak"
 msgid "Calo dal massimo (%%)"
 msgstr "Fall from the peak (%%)"
 
+#, python-format
+msgid "Calo dal massimo mese per mese: il peggiore %(pct)s %%"
+msgstr "Drawdown month by month: the worst %(pct)s %%"
+
+#, python-format
+msgid "Calo dal massimo — %(period)s"
+msgstr "Drawdown — %(period)s"
+
+msgid "Calo dal massimo — ultimi 36 mesi"
+msgstr "Drawdown — last 36 months"
+
 msgid "Calo dal prezzo medio (in percentuale)"
 msgstr "Fall from the average price (percent)"
 
@@ -2428,6 +2462,10 @@ msgstr "Maximum drawdown"
 
 msgid "Calo massimo dal picco"
 msgstr "Largest fall from the peak"
+
+#, python-format
+msgid "Calo peggiore %(pct)s %% (%(month)s)"
+msgstr "Worst drawdown %(pct)s %% (%(month)s)"
 
 msgid "Cambi"
 msgstr "Exchange rates"
@@ -4668,6 +4706,21 @@ msgid "Di chi"
 msgstr "Whose"
 
 msgid ""
+"Di quanto i titoli (TWR, senza contare versamenti e vendite) sono sotto "
+"il loro punto più alto precedente, mese per mese; zero quando sono al "
+"massimo. Il massimo si cerca dall’inizio della storia, anche prima dei "
+"mesi mostrati."
+msgstr "How far the holdings (TWR, leaving out deposits and sales) are below their previous highest point, month by month; zero at a new high. The high is looked for from the start of the history, also before the months shown."
+
+msgid ""
+"Di quanto i titoli (TWR, senza contare versamenti e vendite) sono sotto "
+"il loro punto più alto precedente, mese per mese; zero quando sono al "
+"massimo. Il massimo si cerca dall’inizio della storia, anche prima dei "
+"mesi mostrati; un periodo corto mostra almeno i 6 mesi fino alla sua "
+"fine."
+msgstr "How far the holdings (TWR, leaving out deposits and sales) are below their previous highest point, month by month; zero at a new high. The high is looked for from the start of the history, also before the months shown; a short period shows at least the 6 months up to its end."
+
+msgid ""
 "Di quanto il portafoglio (TWR) è oggi sotto il suo massimo storico: zero "
 "se è al massimo."
 msgstr ""
@@ -6588,13 +6641,6 @@ msgstr "The classic balanced mix: equities to grow, bonds to cushion the falls."
 msgid "Il budget non può essere negativo."
 msgstr "The budget cannot be negative."
 
-msgid ""
-"Il calcolo c'è già in Previsioni → Pensione: qui arriverà il ventaglio "
-"delle simulazioni con la linea di quanto serve."
-msgstr ""
-"The calculation is already in Forecasts → Retirement: the fan of the "
-"simulations with the line of what is needed will come here."
-
 msgid "Il codice ISIN del titolo: il modo più sicuro di riconoscerlo."
 msgstr "The holding's ISIN code: the surest way to recognise it."
 
@@ -6999,6 +7045,14 @@ msgid ""
 "attivo."
 msgstr "The plan needs a model portfolio: create one or make one active."
 
+msgid "Il piano salvato in Pensione non è valido: correggi le età o gli importi."
+msgstr "The plan saved in Retirement is not valid: correct the ages or the amounts."
+
+msgid ""
+"Il piano salvato non ha patrimonio, risparmio né spese: non c’è niente da"
+" simulare."
+msgstr "The saved plan has no wealth, saving or expenses: there is nothing to simulate."
+
 msgid "Il più piccolo: solo testi semplici"
 msgstr "The smallest: simple texts only"
 
@@ -7200,6 +7254,11 @@ msgstr ""
 "option, as it is what buying it back would cost. A sold option's gain is "
 "the premium cashed in less that cost."
 
+msgid ""
+"Il ventaglio si disegna dal tuo piano: imposta in Pensione età, spese e "
+"pensione, e salva."
+msgstr "The fan is drawn from your plan: set ages, expenses and pension in Retirement, and save."
+
 msgid "Il vision più leggero: buon compromesso"
 msgstr "The lightest vision model: a good compromise"
 
@@ -7386,6 +7445,9 @@ msgstr "Set"
 
 msgid "Imposta di bollo"
 msgstr "Stamp duty"
+
+msgid "Imposta il piano"
+msgstr "Set the plan"
 
 msgid ""
 "Imposta prima la password del backup automatico cifrato (qui sotto): "
@@ -8326,6 +8388,13 @@ msgstr ""
 "The 300 most recent transactions: change the tax year and save to see "
 "others."
 
+#, python-format
+msgid ""
+"Le bande vanno dal 10%% peggiore al 10%% migliore e dal 25%% al 75%%; il "
+"tratteggio grigio è quanto serve. Parte da oggi: non segue il periodo in "
+"alto."
+msgstr "The bands go from the worst 10%% to the best 10%% and from 25%% to 75%%; the grey dashes are what is needed. It starts from today: it does not follow the period above."
+
 msgid ""
 "Le bollette con il periodo e il consumo: quanto paghi al mese e per "
 "unità, come cambia con le stagioni e quanto avresti speso con un’altra "
@@ -8919,6 +8988,9 @@ msgstr "May"
 msgid "Mai"
 msgstr "Never"
 
+msgid "Mai sotto il massimo in questi mesi"
+msgstr "Never below the high in these months"
+
 msgid ""
 "Manca il conto di partenza o di arrivo: il saldo di uno dei due conti è "
 "sbagliato."
@@ -9102,6 +9174,17 @@ msgstr "Best"
 
 msgid "Migliori e peggiori"
 msgstr "Best and worst"
+
+#, python-format
+msgid ""
+"Mille simulazioni del piano salvato il %(date)s in Previsioni → Pensione,"
+" in euro di oggi."
+msgstr "A thousand simulations of the plan saved on %(date)s in Forecasts → Retirement, in today's euros."
+
+msgid ""
+"Mille simulazioni del piano salvato in Previsioni → Pensione, in euro di "
+"oggi."
+msgstr "A thousand simulations of the plan saved in Forecasts → Retirement, in today's euros."
 
 msgid "Minimo (€)"
 msgstr "Minimum (€)"
@@ -9503,6 +9586,11 @@ msgstr "Nature of %(name)s"
 
 msgid "Necessità"
 msgstr "Necessities"
+
+msgid ""
+"Nei mesi scelti i titoli non hanno ancora una storia: scegli un periodo "
+"più recente."
+msgstr "The holdings have no history yet in the months chosen: choose a more recent period."
 
 #, python-format
 msgid "Nei prossimi %(days)s giorni"
@@ -11160,6 +11248,12 @@ msgstr "Net worth at the end"
 msgid "Patrimonio investibile (€)"
 msgstr "Investable wealth (€)"
 
+#, python-format
+msgid ""
+"Patrimonio mediano a %(age)s anni: %(amount)s; probabilità di successo "
+"%(pct)s%%"
+msgstr "Median wealth at %(age)s: %(amount)s; probability of success %(pct)s%%"
+
 msgid "Patrimonio netto"
 msgstr "Net worth"
 
@@ -11187,6 +11281,9 @@ msgstr "Net worth: start and end"
 
 msgid "Peggiori"
 msgstr "Worst"
+
+msgid "Pensione"
+msgstr "Retirement"
 
 msgid "Pensione all'anno (€)"
 msgstr "Pension a year (€)"
@@ -12506,6 +12603,9 @@ msgid ""
 msgstr ""
 "How much of each month's income is left. Choose the years to compare: the"
 " choice is remembered."
+
+msgid "Quanto serve"
+msgstr "What is needed"
 
 msgid ""
 "Quanto è arrivato sul conto (dividendo, cedola) o quanto è uscito "
@@ -14353,6 +14453,11 @@ msgstr "At least 3 complete months of spending are needed for the average."
 msgid "Servono almeno due mesi di prezzi e operazioni."
 msgstr "At least two months of prices and operations are needed."
 
+msgid ""
+"Servono almeno due mesi di storia dei titoli, con i prezzi e le "
+"operazioni: poi il calo si disegna da solo."
+msgstr "At least two months of history of the holdings are needed, with prices and trades: then the drawdown draws itself."
+
 msgid "Servono almeno due prezzi per il grafico: aggiungili qui sotto."
 msgstr "At least two prices are needed for the chart: add them below."
 
@@ -14371,15 +14476,6 @@ msgstr "Some movements are needed to make a forecast"
 
 msgid "Servono i prezzi di allora: aggiorna i prezzi o aggiungi lo storico."
 msgstr "The prices of then are needed: update the prices or add the history."
-
-msgid ""
-"Servono i prezzi giornalieri dei titoli: arrivano con il database dei "
-"prezzi del Portafoglio (Fase 2). Allora dirà quanto sei sotto il massimo "
-"e da quanto."
-msgstr ""
-"The daily prices of the securities are needed: they come with the "
-"Portfolio's price database (Phase 2). Then it will show how far below the"
-" peak you are, and for how long."
 
 msgid ""
 "Servono l'ID dell'applicazione e la sua chiave privata (il file .pem "
@@ -14649,6 +14745,9 @@ msgstr "Pause"
 
 msgid "Sospesa"
 msgstr "Paused"
+
+msgid "Sotto il massimo"
+msgstr "Below the high"
 
 msgid "Sottocategoria di"
 msgstr "Subcategory of"
@@ -16960,6 +17059,10 @@ msgid "dal %(day)s"
 msgstr "since %(day)s"
 
 #, python-format
+msgid "dal %(month)s"
+msgstr "since %(month)s"
+
+#, python-format
 msgid "dal %(year)s: %(left)s su %(amount)s, fino al 31/12/%(until)s"
 msgstr "from %(year)s: %(left)s of %(amount)s, until 31/12/%(until)s"
 
@@ -17399,6 +17502,14 @@ msgid "income, expense o transfer; se manca decide il segno."
 msgstr "income, expense or transfer; if missing, the sign decides."
 
 #, python-format
+msgid "indipendenza a %(age)s anni"
+msgstr "independence at %(age)s"
+
+#, python-format
+msgid "indipendenza non raggiunta entro i %(age)s anni"
+msgstr "independence not reached by %(age)s"
+
+#, python-format
 msgid "indirizzo «%(host)s» non trovato"
 msgstr "address “%(host)s” not found"
 
@@ -17427,6 +17538,9 @@ msgstr "the source “%(name)s” no longer exists"
 
 msgid "la pagina è cambiata"
 msgstr "the page changed"
+
+msgid "la pensione copre le spese"
+msgstr "the pension covers the expenses"
 
 msgid "la risposta è cambiata"
 msgstr "the answer changed"
@@ -17630,6 +17744,9 @@ msgstr "no piece table"
 msgid "nome:tag"
 msgstr "name:tag"
 
+msgid "non ancora recuperato"
+msgstr "not recovered yet"
+
 msgid "non attiva"
 msgstr "not active"
 
@@ -17806,6 +17923,10 @@ msgstr "instalment %(n)s"
 msgid "recuperato"
 msgstr "recovered"
 
+#, python-format
+msgid "recuperato a %(month)s"
+msgstr "recovered by %(month)s"
+
 msgid "reddito di capitale (ETF, fondi)"
 msgstr "investment income (ETFs, funds)"
 
@@ -17960,6 +18081,13 @@ msgstr "replaces all current data"
 msgid "sostituita"
 msgstr "replaced"
 
+#, python-format
+msgid "sotto il massimo da %(n)s mesi"
+msgstr "below the high for %(n)s months"
+
+msgid "sotto il massimo da un mese"
+msgstr "below the high for a month"
+
 msgid "sotto il massimo storico"
 msgstr "below the all-time high"
 
@@ -17981,6 +18109,9 @@ msgstr "same day"
 
 msgid "stima"
 msgstr "estimate"
+
+msgid "storia breve"
+msgstr "short history"
 
 msgid "stornato"
 msgstr "reversed"

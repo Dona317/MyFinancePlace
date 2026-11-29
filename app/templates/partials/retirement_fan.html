@@ -1,0 +1,24 @@
+{# UI-72: the Monte Carlo of the retirement plan as a fan, the same on Previsioni → Pensione and on the dashboard
+   (G59-G60): blue bands from the worst 10 % to the best 10 % and, darker, from 25 % to 75 %; the median in full
+   blue with a dot at the retirement age; «Quanto serve» grey and dashed (none when the pension covers the spending).
+   No legend; the tooltip: «A 67 anni», the median, the worst 10 % and what is needed.
+   `fan`: a JS expression of the object with ages, p10 … p90, needed and retire_index (planning.simulate,
+   dashboard_charts.retirement_fan). Written inside a <script>. #}
+{% macro fan_chart(canvas_id, fan) -%}
+(() => {
+  const f = {{ fan }};
+  // an edge of a band: no line of its own; the upper edge fills down to the lower one (the dataset before it)
+  const edge = (label, data, fill, alpha, tip) => ({ label, data, color: 'blue', fill, fillAlpha: alpha, borderWidth: 0,
+                                                    pointRadius: 0, tension: 0.2, noLegend: true, noTooltip: !tip });
+  makeLineChart({{ canvas_id|tojson }}, f.ages, [
+    edge({{ _('10%% peggiore')|tojson }}, f.p10, false, 0, true),
+    edge({{ _('10%% migliore')|tojson }}, f.p90, '-1', 0.10, false),
+    edge({{ _('25%% peggiore')|tojson }}, f.p25, false, 0, false),
+    edge({{ _('25%% migliore')|tojson }}, f.p75, '-1', 0.18, false),
+    { label: {{ _('Mediana')|tojson }}, data: f.p50, color: 'blue', fill: false, tension: 0.2,
+      pointRadius: f.ages.map((_age, i) => i === f.retire_index ? 4 : 0) },
+    ...(f.needed ? [{ label: {{ _('Quanto serve')|tojson }}, data: f.ages.map(() => f.needed), color: 'textMuted',
+                      fill: false, dash: [6, 4], borderWidth: 1.5, pointRadius: 0 }] : []),
+  ], { money: true, legend: false, title: i => {{ _('A %(age)s anni', age='{age}')|tojson }}.replace('{age}', f.ages[i]) });
+})();
+{%- endmacro %}

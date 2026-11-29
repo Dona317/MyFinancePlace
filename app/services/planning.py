@@ -161,17 +161,28 @@ def suggested(today: date | None = None) -> Retirement:
                       yearly_saving=round(max(income - expenses, 0), 2))
 
 
-def load() -> Retirement:
+def saved() -> tuple[Retirement, date | None] | None:
+    """The plan saved on the Pensione page and the day it was saved (None for a plan saved before that was kept);
+    None when nothing was saved — the figures of suggested() are not a plan (the age 40 is invented, UI-19)."""
     data = settings_store.get_json(RETIREMENT_KEY, {}, expect=dict)
     if not data:
-        return suggested()
+        return None
     known = {k: v for k, v in data.items() if k in Retirement.__dataclass_fields__}
-    return Retirement(**known)
+    try:
+        on = date.fromisoformat(data["saved_on"]) if data.get("saved_on") else None
+    except (TypeError, ValueError):
+        on = None
+    return Retirement(**known), on
 
 
-def save(plan: Retirement) -> None:
+def load() -> Retirement:
+    plan = saved()
+    return plan[0] if plan else suggested()
+
+
+def save(plan: Retirement, today: date | None = None) -> None:
     plan.check()
-    settings_store.set_json(RETIREMENT_KEY, asdict(plan))
+    settings_store.set_json(RETIREMENT_KEY, {**asdict(plan), "saved_on": (today or date.today()).isoformat()})
 
 
 def _percentile(values: list[float], q: float) -> float:
@@ -179,11 +190,15 @@ def _percentile(values: list[float], q: float) -> float:
     return ordered[min(int(q * len(ordered)), len(ordered) - 1)]
 
 
-def simulate(plan: Retirement, runs: int = RUNS, seed: int = SEED, glide: bool = True) -> dict:
-    """The Monte Carlo of the plan; with a glide path, also the same run without it, to compare."""
+BANDS = (0.1, 0.25, 0.5, 0.75, 0.9)  # the percentiles of the fan (G59)
+
+
+def simulate(plan: Retirement, runs: int = RUNS, seed: int = SEED, glide: bool = True, compare: bool = True) -> dict:
+    """The Monte Carlo of the plan; with a glide path, also the same run without it, to compare (`compare=False`
+    skips that second run and keeps the glide path: the dashboard's block shows only the plan)."""
     plan.check()
     result = _simulate(plan, runs, seed, glide and plan.glides)
-    if glide and plan.glides:
+    if glide and plan.glides and compare:
         without = _simulate(plan, runs, seed, False)
         result["without"] = {"success": without["success"], "p10_end": without["p10"][-1], "p50_end": without["p50"][-1]}
         result["bonds"] = [round(plan.bond_share(age) * 100, 1) for age in result["ages"]]
@@ -214,12 +229,14 @@ def _simulate(plan: Retirement, runs: int, seed: int, glide: bool) -> dict:
             successes += 1
         else:
             ran_out.append(broke)
-    bands = {q: [round(_percentile([p[i] for p in paths], q), 0) for i in range(len(ages))] for q in (0.1, 0.5, 0.9)}
-    at_retirement = bands[0.5][ages.index(plan.retire_at)]
+    bands = {q: [round(_percentile([p[i] for p in paths], q), 0) for i in range(len(ages))] for q in BANDS}
+    retire_index = ages.index(plan.retire_at)
+    at_retirement = bands[0.5][retire_index]
     needed = gap / (plan.withdrawal_rate / 100) if gap else 0.0
     fire_age = next((age for age, value in zip(ages, bands[0.5]) if needed and value >= needed), None)
     return {
-        "ages": ages, "p10": bands[0.1], "p50": bands[0.5], "p90": bands[0.9],
+        "ages": ages, "p10": bands[0.1], "p25": bands[0.25], "p50": bands[0.5], "p75": bands[0.75], "p90": bands[0.9],
+        "retire_at": plan.retire_at, "retire_index": retire_index,
         "success": round(successes / runs * 100, 1),
         "median_at_retirement": at_retirement,
         "sustainable": round(at_retirement * plan.withdrawal_rate / 100, 0),

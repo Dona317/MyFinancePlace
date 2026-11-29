@@ -26,7 +26,7 @@ from sqlalchemy import func
 from app.extensions import db
 from app.models.transaction import Transaction
 from app.models.wealth import Holding, HoldingPrice
-from app.services import broker, holding_moves, market_data, periods, settings_store, wealth
+from app.services import broker, holding_moves, market_data, periods, request_cache, settings_store, wealth
 from app.services.i18n import _l
 from app.services.net_worth_growth import units_after
 from app.services.totals import VALUE
@@ -131,7 +131,20 @@ def _traded(ids: set[int]) -> set[int]:
 
 
 def monthly_returns(holdings: list[Holding], today: date | None = None) -> tuple[list[date], list[float]]:
+    """The TWR of each month (Modified Dietz within it) and the month-end it closes on (the last one is today).
+    Kept for the request (P4): the dashboard's blocks and the rates of its cards read the same month-ends."""
     today = today or date.today()
+    ids = tuple(sorted(h.id for h in holdings)) if all(h.id is not None for h in holdings) else None
+    if ids is None:  # holdings not saved yet: nothing to key them on
+        return _monthly_returns(holdings, today)
+    store, key = request_cache.data(), ("monthly_returns", ids, today)
+    if key not in store:
+        store[key] = _monthly_returns(holdings, today)
+    dates, returns = store[key]
+    return list(dates), list(returns)
+
+
+def _monthly_returns(holdings: list[Holding], today: date) -> tuple[list[date], list[float]]:
     first = _first_date(holdings)
     if first is None or first >= today:
         return [], []
@@ -166,6 +179,59 @@ def _drawdown(cumulative: list[float]) -> float:
         peak = max(peak, level)
         worst = min(worst, level / peak - 1)
     return worst
+
+
+def underwater_series(dates: list[date], returns: list[float], start: date | None = None, end: date | None = None,
+                      months: int | None = None, at_least: int = 0) -> dict:
+    """How far below its highest point the chained TWR is at each month-end, in % (0 at a new high), with the peak
+    always taken from the start of the history; only the month-ends in [start, end) — the shared period — or the
+    last `months` are returned, and at least the `at_least` month-ends up to the last of them (a month or a quarter
+    is too short a line). Labels are «mm/yy» strings, every figure a plain number (safe for |tojson)."""
+    if len(returns) < 2:
+        return {"empty": "few"}
+    level, peak, peak_at = 1.0, 1.0, 0
+    rows = []  # (date, % below the peak, index of the peak's month-end: 0 = the start)
+    for i, (day, r) in enumerate(zip(dates, returns), start=1):
+        level *= 1 + r
+        if level >= peak - 1e-12:
+            peak, peak_at = max(peak, level), i
+        rows.append((day, round((level / peak - 1) * 100, 2), peak_at))
+    window = [k for k, (day, _dd, _p) in enumerate(rows)
+              if (start is None or day >= start) and (end is None or day < end)]
+    if months is not None:
+        window = window[-months:]
+    if not window:
+        return {"empty": "window"}
+    if len(window) < at_least:
+        window = list(range(max(0, window[-1] + 1 - at_least), window[-1] + 1))
+    label = [day.strftime("%m/%y") for day, _dd, _p in rows]
+    dd = [rows[k][1] for k in window]
+    last = window[-1]
+    worst = min(window, key=lambda k: rows[k][1])
+    # the worst fall of the window, and the month-end it was first back at its peak (by the end of the window)
+    back = next((k for k in range(worst + 1, last + 1) if rows[k][1] == 0), None)
+    peak_index = rows[last][2]
+    return {
+        "labels": [label[k] for k in window], "dd": dd,
+        "today_dd": rows[last][1], "at_peak": rows[last][1] == 0,
+        "current": last == len(rows) - 1,  # the window ends today (else at the end of a past period)
+        "end_label": label[last],
+        "underwater_months": (last + 1 - peak_index) if rows[last][1] < 0 else 0,
+        "peak_label": label[peak_index - 1] if peak_index else None,  # None: the start of the history
+        "worst": {"label": label[worst], "value": rows[worst][1], "index": window.index(worst),
+                  "recovered": back is not None, "back_label": label[back] if back is not None else None},
+        "months": len(window), "history": len(rows),
+    }
+
+
+def underwater(holdings: list[Holding], today: date | None = None, start: date | None = None,
+               end: date | None = None, months: int | None = None, at_least: int = 0) -> dict:
+    """The dashboard's «Calo dal massimo» (F49, monthly): underwater_series() of the holdings' monthly TWR, the same
+    figures as the Rendimenti page («none»: no holdings)."""
+    if not holdings:
+        return {"empty": "none"}
+    dates, returns = monthly_returns(holdings, today or date.today())
+    return underwater_series(dates, returns, start, end, months, at_least)
 
 
 # ── Risk (F58) ─────────────────────────────────────────────────────────────────

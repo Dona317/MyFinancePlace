@@ -4,6 +4,10 @@
 
 *29 nov 2026 · ramo `test-Cloud` · riguarda i sette blocchi che oggi la dashboard disegna come schizzi grigi (UI-19)*
 
+> **Stato:** round 1 fatto il 29 nov (ramo `grafici-giro-1`): `fire` e `drawdown` sono blocchi veri (UI-71…73), la
+> pagina Pensione ha lo stesso ventaglio, il backup demo a 3 anni ha un piano Pensione salvato. Da mostrare a schermo
+> prima del round 2.
+
 ## Che cosa ho controllato nel codice
 
 Ho verificato le affermazioni da cui dipende l'ordine dei lavori. Tutto è stato letto senza modificare nulla.

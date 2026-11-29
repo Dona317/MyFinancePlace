@@ -4,7 +4,7 @@ from apiflask import APIBlueprint
 from flask import current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 
-from app.models.wealth import Debt, Holding
+from app.models.wealth import Debt
 from app.services import (
     analytics,
     budgets,
@@ -18,6 +18,7 @@ from app.services import (
     onboarding,
     open_banking,
     performance,
+    portfolio_models,
     portfolio_overview,
     price_feed,
     reports,
@@ -37,6 +38,8 @@ dashboard_bp = APIBlueprint(
 )
 
 
+DRAWDOWN_MONTHS = 36  # «Calo dal massimo» in the view «Investimenti», which has no period (decision L)
+DRAWDOWN_AT_LEAST = 6  # … and at least these month-ends up to the end of a shorter period (a month, a quarter)
 TREND_LINES = 6  # categories drawn one by one in the monthly lines; the rest are added up in «Altre»
 PIE_PARTS = ("year", "H1", "H2", "Q1", "Q2", "Q3", "Q4")  # the doughnuts: the whole year, a half or a quarter
 COMPARE_SETTING = "dashboard.compare"
@@ -73,7 +76,7 @@ def _forecast_figures(today: date) -> dict | None:
 def _rates() -> dict:
     """Backward-looking rates for the investments and debt cards: the portfolio's return over the last 12 months (and
     per year since the start), the average interest rate of the debts weighted by what is still owed."""
-    holdings = Holding.query.all()
+    holdings = portfolio_models.investments()  # those of Rendimenti: the same month-ends as «Calo dal massimo» (P4)
     report = performance.report(holdings) if holdings else None
     one_year = report.windows.get("1A", (None, None))[0] if report else None
     debts = [d for d in Debt.query.all() if (getattr(d, "active", True) is not False)]
@@ -205,6 +208,8 @@ def dashboard():
     layout = [w for w in layout if w["id"] != "debt_summary" or settings.get("dashboard_debt", True)]
     # and «Investimenti» the block of the investments in short
     layout = [w for w in layout if w["id"] != "investments" or settings.get("dashboard_investments", True)]
+    # P2: a block of a section the user may not use (switched off, or blocked) is not on the page nor computed
+    layout = [w for w in layout if dashboard_prefs.block_allowed(w["id"])]
     # UI-18: the blocks band by band (the order inside a band is the user's)
     band_order = list(dashboard_prefs.BANDS)
     if view == "overview":
@@ -254,6 +259,13 @@ def dashboard():
         "month_totals": dashboard_charts.month_totals,
         "future_balance": dashboard_charts.future_balance,
         "big_expenses": dashboard_charts.big_expenses,
+        "fire": dashboard_charts.retirement_fan,
+        # the peak always from the start of the history; shown: the months of the shared period, or the last 36 in a
+        # view without the period
+        "drawdown": lambda day: performance.underwater(
+            portfolio_models.investments(), day,
+            **({"start": pie_start, "end": pie_end, "at_least": DRAWDOWN_AT_LEAST} if view in dashboard_prefs.PERIOD_VIEWS
+               else {"months": DRAWDOWN_MONTHS})),
     }
     # computed for the blocks on the page, hidden ones too: Modifica shows a hidden block without a reload (UI-49:
     # most of them start hidden in «Panoramica»)
@@ -300,7 +312,7 @@ def dashboard():
         budget_alerts=budgets.alerts(today),
         autonomy_target=autonomy_target(),
         layout=layout,
-        widgets=dashboard_prefs.WIDGETS,
+        widgets=dashboard_prefs.WIDGETS, block_sections=dashboard_prefs.BLOCK_SECTION,
         kpi_layout=dashboard_prefs.kpi_layout(), kpi_titles=dashboard_prefs.KPI_CARDS,
         period_on_page=view in dashboard_prefs.PERIOD_VIEWS,
         layout_notice=layout_notice,

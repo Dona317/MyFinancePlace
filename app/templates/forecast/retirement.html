@@ -2,6 +2,7 @@
 {% from "forecast/_tabs.html" import forecast_tabs with context %}
 {% from "partials/kpi.html" import kpi %}
 {% from "partials/info.html" import info %}
+{% from "partials/retirement_fan.html" import fan_chart %}
 {% block chart_scripts %}{% include "partials/charts.html" %}{% endblock %}
 {% block page_title %}{{ _('Pensione e indipendenza finanziaria') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('forecast.index') }}">{{ _('Previsioni') }}</a></li><li>{{ _('Pensione e FIRE') }}</li>{% endblock %}
@@ -33,9 +34,9 @@
 <div class="card mb-24">
   <div class="card-header"><div>
     <div class="card-header-title">{{ _('Il patrimonio negli anni') }}</div>
-    <div class="card-header-sub">{{ _('%(runs)s simulazioni con rendimenti casuali: la linea centrale è il caso mediano, le altre il 10%% peggiore e il 10%% migliore.', runs=runs) }}</div>
+    <div class="card-header-sub">{{ _('%(runs)s simulazioni con rendimenti casuali: la linea è il caso mediano (il punto all’età della pensione), la banda chiara va dal 10%% peggiore al 10%% migliore, quella più scura dal 25%% al 75%%; il tratteggio grigio è quanto serve per l’indipendenza.', runs=runs) }}</div>
   </div></div>
-  <div class="card-body"><div class="h-320"><canvas id="retirementChart"></canvas></div></div>
+  <div class="card-body"><div class="h-320"><canvas id="retirementChart" role="img" aria-label="{{ _('Patrimonio mediano a %(age)s anni: %(amount)s; probabilità di successo %(pct)s%%', age=plan.retire_at, amount=result.median_at_retirement|money, pct=result.success|number(0)) }}"></canvas></div></div>
 </div>
 {% if result.without %}
 <div class="card mb-24" id="glide">
@@ -96,11 +97,8 @@
 {% block scripts %}
 {% if result %}
 <script>
-makeLineChart('retirementChart', {{ result.ages|tojson }}, [
-  { label: {{ _('10%% peggiore')|tojson }}, data: {{ result.p10|tojson }}, fill: false, pointRadius: 0, dash: [4, 4] },
-  { label: {{ _('Mediana')|tojson }}, data: {{ result.p50|tojson }}, fill: false, pointRadius: 0 },
-  { label: {{ _('10%% migliore')|tojson }}, data: {{ result.p90|tojson }}, fill: false, pointRadius: 0, dash: [4, 4] },
-]);
+{# UI-72: the same fan as the dashboard's «Pensione e indipendenza finanziaria» #}
+{{ fan_chart('retirementChart', result|tojson) }}
 {% if result.without %}
 makeLineChart('glideChart', {{ result.ages|tojson }}, [
   { label: {{ _('Quota in obbligazioni (%%)')|tojson }}, data: {{ result.bonds|tojson }}, pointRadius: 0 },

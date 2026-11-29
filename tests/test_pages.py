@@ -194,8 +194,11 @@ def test_the_dashboard_is_in_bands_with_the_new_blocks_and_no_last_transactions(
     assert '<details class="dash-band" data-band="time" open>' in html and '<details class="dash-band" data-band="future" open>' in html
     assert 'id="paceChart"' in html and 'data-widget="to_fix"' in html and 'id="nextDaysChart"' in html
     assert 'id="recent-table"' not in html
-    # UI-19: a block without its data says what is missing
-    assert 'data-widget="drawdown"' in html and "In arrivo" in html
+    # UI-19: a block without its data says what is missing; UI-71: «Calo dal massimo» is a real block now, with the
+    # reason it cannot be drawn yet (no investments)
+    assert "In arrivo" in html and 'data-widget="net_worth_bridge"' in html
+    drawdown = html.split('data-widget="drawdown"', 1)[1].split("</section>", 1)[0]
+    assert "ghost-card" not in drawdown and "Nessun investimento" in drawdown
 
 
 def test_uscite_keeps_the_unrecorded_cash_apart(client, db):
@@ -212,7 +215,9 @@ def test_every_page_drawing_a_chart_loads_the_chart_helpers():
     from pathlib import Path
 
     templates = Path(__file__).resolve().parents[1] / "app" / "templates"
-    missing = [str(path.relative_to(templates)) for path in templates.rglob("*.html")
-               if re.search(r"\bmake[A-Z]\w*Chart\(|new Chart\(", path.read_text(encoding="utf-8"))
-               and "chart_scripts" not in path.read_text(encoding="utf-8")]
-    assert missing == []
+    texts = {path.relative_to(templates).as_posix(): path.read_text(encoding="utf-8") for path in templates.rglob("*.html")}
+    drawing = [name for name, text in texts.items() if re.search(r"\bmake[A-Z]\w*Chart\(|new Chart\(", text)]
+    # a macro of partials/ drawing a chart (the retirement fan, UI-72): the pages importing it load the helpers
+    pages = [other for name in drawing if name.startswith("partials/") for other, text in texts.items()
+             if f'"{name}"' in text] + [name for name in drawing if not name.startswith("partials/")]
+    assert "forecast/retirement.html" in pages and [name for name in pages if "chart_scripts" not in texts[name]] == []

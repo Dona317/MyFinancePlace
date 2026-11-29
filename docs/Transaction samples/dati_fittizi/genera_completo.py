@@ -22,7 +22,8 @@ its payment; quarterly snapshots.
 
 The data also has: salary raises, a yearly bonus and the «tredicesima»; seasonal bills; yearly costs (car insurance,
 car tax, TARI); subscriptions with price increases and one cancelled; a few split purchases; payments in USD and GBP;
-budgets (two for a single month) and goals (one reached); the categories with their nature.
+budgets (two for a single month) and goals (one reached); a retirement plan saved on the Pensione page; the
+categories with their nature.
 
 Written next to this file:
 - backup_completo_3anni.zip — everything up to the end of the month before last (Esporta → Backup completo → Ripristina)
@@ -64,6 +65,7 @@ from app.services import (  # noqa: E402
     gigs,
     owners,
     personal_loans,
+    planning,
     portfolio_models,
     settings_store,
     spending_events,
@@ -528,8 +530,18 @@ def fill(today: date) -> dict:
         on = date(year, month + 1, 1) - timedelta(days=1)
         if on >= date(today.year - YEARS, today.month, 1):
             wealth.take_snapshot(f"Fine {on:%m/%Y}", on)
+    retirement_plan(cutoff - timedelta(days=1))
     db.session.commit()
     return {"moves": moves, "saved": len(rows), "cutoff": cutoff}
+
+
+def retirement_plan(on: date) -> None:
+    """A plan saved on Previsioni → Pensione (the dashboard's «Pensione e indipendenza finanziaria» draws only a saved
+    one, UI-72): wealth, saving and spending from the archive's last 12 months, Marco's age, retirement at 67 with
+    the expected state pension."""
+    plan = planning.suggested(on)
+    plan.age, plan.retire_at, plan.horizon, plan.pension = 42, 67, 95, 16000.0
+    planning.save(plan, on)
 
 
 # ── F22: limits, a car that loses value, the cash wallet, odd jobs, money between people ──────────
