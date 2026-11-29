@@ -25,7 +25,7 @@
 {% block period_row %}
   {% set month_choices = [] %}
   {% for m in (month_options + [month])|unique|sort(reverse=True) %}{{ month_choices.append((m.strftime('%Y-%m'), m|dateformat('MMMM y')|capitalize)) or '' }}{% endfor %}
-  {{ choice_box('month', month_choices, month_arg, keep={'tab': tab} if tab != 'month' else {}, shared=True, range=month_days(month)) }}
+  {{ choice_box('month', month_choices, month_arg, keep={'tab': tab} if tab != 'month' else {}, shared=True, range=month_days(month), day=month_day(month)) }}
 {% endblock %}
 
 {% block content %}

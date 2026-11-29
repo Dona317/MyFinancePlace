@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urlencode, urlsplit
 
-from flask import flash, has_request_context, request
+from flask import flash, g, has_request_context, request
 from flask_babel import format_date
 from flask_babel import gettext as _
 
@@ -222,13 +222,27 @@ def current(today: date | None = None, args=None) -> Period:
 def _share(found: Period, today: date) -> Period:
     """The period the address carries becomes the shared one. When it changes arriving from another page (a month
     clicked on a chart, a link kept among the bookmarks) a short notice says so: the change is no longer silent. The
-    box on top of the page itself needs none — the page is asked again from itself."""
+    box on top of the page itself needs none — the page is asked again from itself.
+    A page fetched ahead by the browser (the chip's ‹ › prefetched on hover, UI-67) shares nothing: it is marked
+    instead, and once it is really shown main.js asks for it again, which shares the period."""
     if found != saved(today):
+        if prefetched():
+            g.period_unshared = True
+            return found
         save(found)
         if has_request_context() and urlsplit(request.referrer or "").path != request.path:
             # UI-61: shown in the period row as its «changed» state (in the messages when the page has no row)
             flash(_("Periodo: %(label)s", label=found.label()), "period")
     return found
+
+
+def prefetched() -> bool:
+    """The request is the browser fetching a page ahead (<link rel=prefetch>), not a visit."""
+    if not has_request_context():
+        return False
+    headers = request.headers
+    return ("prefetch" in headers.get("Sec-Purpose", "").lower() or headers.get("Purpose", "").lower() == "prefetch"
+            or headers.get("X-Moz", "").lower() == "prefetch")
 
 
 def from_register(args, today: date | None = None) -> Period:
@@ -354,6 +368,9 @@ def nav(period: Period, offered: list[int], keep=None, today: date | None = None
     halves = [_cell(Period(shown, shown, "H1"), period, today, _("1° sem"), keep),
               _cell(Period(shown, shown, "H2"), period, today, _("2° sem"), keep),
               _cell(Period(shown, shown), period, today, _("Tutto il %(year)s", year=shown), keep)]
+    # PageUp / PageDown on the chip: the same part a year before or after (Q2 2026 › Q2 2025), within the years offered
+    jumps = [None if period.part == LAST_12 else Period(period.year + steps, period.year_to + steps, period.part)
+             for steps in (-1, 1)]
     back = home(period, today)
     if back and back.unit == "month" and has_request_context():
         # mid-sentence the month keeps the locale's own case: «Torna a novembre 2026», «Back to November 2026»
@@ -363,6 +380,8 @@ def nav(period: Period, offered: list[int], keep=None, today: date | None = None
     return {
         "before": before and {"url": period_url(before, keep), "label": before.label()},
         "after": after and {"url": period_url(after, keep), "label": after.label()},
+        "year_before": period_url(jumps[0], keep) if jumps[0] and jumps[0].year >= offered[0] else "",
+        "year_after": period_url(jumps[1], keep) if jumps[1] and jumps[1].year_to <= offered[-1] else "",
         "quick": [(label, period_url(choice, keep), choice == period) for label, choice in quick_choices(today)],
         "year": shown, "low": offered[0], "high": offered[-1], "rows": rows, "halves": halves,
         "base": page_url({key: value for key, value in dict(keep or {}).items() if key not in ("year", "year_to", "part")}),
@@ -418,6 +437,21 @@ def month_text(month, today: date | None = None) -> str:
             return ""
     first = month.replace(day=1)
     return days_text(first, _last_day(first.year, first.month), today)
+
+
+def month_day_text(month, today: date | None = None) -> str:
+    """How far the current month has gone, after its days in the Budget's period row: «giorno 28 di 30» (UI-67);
+    empty for any other month."""
+    today = today or date.today()
+    if isinstance(month, str):
+        try:
+            month = date(int(month[:4]), int(month[5:7]), 1)
+        except (ValueError, IndexError):
+            return ""
+    if (month.year, month.month) != (today.year, today.month):
+        return ""
+    # «day N of M»: the numbers stand alone, so no plural form is needed in any language
+    return _("giorno %(day)s di %(days)s", day=today.day, days=_last_day(today.year, today.month).day)
 
 
 def _last_day(year: int, month: int) -> date:

@@ -1,6 +1,7 @@
 """UI-67 (28 Nov 2026): the period chip «‹ │ ▦ 2026 ▾ │ ›» — the steps of a period, the quick choices of its panel,
 the links of ‹ › kept on the page, the grey «in corso» tag, «Torna a…», and the single-choice pages (a series in time
 gets the chip, a horizon from today the segmented scale, one option stays written out)."""
+import calendar
 import re
 from datetime import date
 
@@ -108,3 +109,97 @@ def test_the_single_choice_pages(client, db):
     subscriptions = _row(client.get("/subscriptions/").get_data(as_text=True))
     assert 'class="period-scale-lead" aria-hidden="true">Prossimi</span>' in subscriptions and 'role="radiogroup"' in subscriptions
     assert 'href="/subscriptions/?kind=' in subscriptions and "period-chip" not in subscriptions
+
+
+# ── The parts left for later, done on 29 Nov 2026: the phone's sheet, «giorno 28 di 30», the keyboard, the quick
+# dates of Stato patrimoniale, the steppers of «Più anni», the prefetch of ‹ › ─────────────────────────────────────
+
+def test_how_far_the_current_month_has_gone(app):
+    with app.test_request_context():
+        assert shared_period.month_day_text(date(2026, 11, 1), TODAY) == "giorno 28 di 30"
+        assert shared_period.month_day_text("2026-11", TODAY) == "giorno 28 di 30"
+        assert shared_period.month_day_text("2026-02", date(2026, 2, 3)) == "giorno 3 di 28"
+        assert shared_period.month_day_text(date(2026, 10, 1), TODAY) == ""  # not the current month: nothing
+        assert shared_period.month_day_text(date(2025, 11, 1), TODAY) == ""
+        assert shared_period.month_day_text("boh", TODAY) == ""
+
+
+def test_the_budget_says_the_day_of_the_month(client, db):
+    today = date.today()
+    row = _row(client.get(f"/lifestyle/budget?month={today:%Y-%m}").get_data(as_text=True))
+    days = calendar.monthrange(today.year, today.month)[1]
+    assert f'<span class="period-day"> · giorno {today.day} di {days}</span></span> <span class="period-tag">in corso</span>' in row
+    past = _row(client.get(f"/lifestyle/budget?month={today.year - 1}-{today.month:02d}").get_data(as_text=True))
+    assert 'class="period-day"' not in past and "giorno " not in past
+
+
+def test_the_chip_steps_a_year_with_page_up_and_down(app):
+    with app.test_request_context("/dashboard"):
+        nav = shared_period.nav(Period(2026, 2026, "Q2"), [2025, 2026, 2027], {}, TODAY)
+        assert nav["year_before"] == "/dashboard?year=2025&year_to=2025&part=Q2"
+        assert nav["year_after"] == "/dashboard?year=2027&year_to=2027&part=Q2"
+        alone = shared_period.nav(Period(2026, 2026, "M03"), [2026], {}, TODAY)
+        assert alone["year_before"] == "" and alone["year_after"] == ""  # past the years offered
+        years = shared_period.nav(Period(2024, 2026), list(range(2020, 2028)), {}, TODAY)
+        assert years["year_before"] == "/dashboard?year=2023&year_to=2025&part=year"  # a range shifts whole
+        rolling = shared_period.nav(Period(2026, 2026, LAST_12), [2025, 2026, 2027], {}, TODAY)
+        assert rolling["year_before"] == "" and rolling["year_after"] == ""
+
+
+def test_the_chip_markup_for_the_sheet_and_the_keyboard(client, db):
+    year = date.today().year
+    row = _row(client.get(f"/dashboard?year={year}&year_to={year}&part=Q2").get_data(as_text=True))
+    # PageUp / PageDown: the same quarter a year before or after
+    assert f'data-year-prev="/dashboard?year={year - 1}&amp;year_to={year - 1}&amp;part=Q2"' in row
+    assert f'data-year-next="/dashboard?year={year + 1}&amp;year_to={year + 1}&amp;part=Q2"' in row
+    # «p» opens it: said in the title of its centre
+    assert re.search(r'class="period-trigger" aria-haspopup="dialog" aria-label="[^"]*" title="[^"]* \(P\)" aria-keyshortcuts="p"', row)
+    # on a phone: the dimmed page behind and the sheet's head with ✕ (drawn by the CSS there only)
+    assert '<div class="period-scrim" data-period-scrim aria-hidden="true"></div>' in row
+    assert 'class="period-sheet-title">Scegli il periodo</span>' in row and 'data-period-close aria-label="Chiudi"' in row
+    budget = _row(client.get("/lifestyle/budget").get_data(as_text=True))
+    assert "data-period-scrim" in budget and "data-period-close" in budget and "data-year-prev" not in budget
+
+
+def test_more_years_with_steppers(client, db):
+    low = shared_period.years([], date.today())[-1]
+    html = client.get(f"/dashboard?year={low}&year_to={low}&part=year").get_data(as_text=True)
+    form = html.split("data-more-years", 1)[1].split("</form>", 1)[0]
+    assert '<input type="number"' not in form and f'name="year" value="{low}"' in form and f'name="year_to" value="{low}"' in form
+    # the first year at the oldest offered and equal to the second: only «Al: un anno dopo» can be pressed
+    assert form.count(" disabled>") == 3 and 'aria-label="Al: un anno dopo">' in form
+    assert 'class="period-stepper-num" aria-live="polite">' + str(low) in form
+
+
+def test_the_balance_sheet_quick_dates(client, db):
+    today = date.today()
+    last_month = date.fromordinal(today.replace(day=1).toordinal() - 1)
+    row = _row(client.get("/accounting/balance-sheet").get_data(as_text=True))
+    assert f'class="pill-switch is-active" href="/accounting/balance-sheet?date={today.isoformat()}" aria-current="true">Oggi</a>' in row
+    assert f'href="/accounting/balance-sheet?date={last_month.isoformat()}">Fine mese scorso</a>' in row
+    # the end of last year only when it is among the dates offered, and once (in January it is the last month's end)
+    assert ("Fine anno scorso" in row) == (2 <= today.month <= 11)
+    # then the ends of the months under their heading, today not among them
+    assert 'class="period-list-head" id="period-date-head">Fine mese</p>' in row
+    assert 'class="period-list" role="group" aria-labelledby="period-date-head"' in row
+    assert f'class="period-cell" href="/accounting/balance-sheet?date={last_month.isoformat()}" title="Al ' in row
+    assert f'class="period-cell" href="/accounting/balance-sheet?date={today.isoformat()}"' not in row
+    chosen = _row(client.get(f"/accounting/balance-sheet?date={last_month.isoformat()}").get_data(as_text=True))
+    assert f'class="pill-switch is-active" href="/accounting/balance-sheet?date={last_month.isoformat()}" aria-current="true">Fine mese scorso</a>' in chosen
+    assert f'class="period-cell is-current" href="/accounting/balance-sheet?date={last_month.isoformat()}"' in chosen
+
+
+def test_a_page_fetched_ahead_shares_nothing(app, client, db):
+    with app.test_request_context():
+        before = shared_period.saved()
+        assert not shared_period.prefetched()
+    url = "/dashboard?year=2024&year_to=2024&part=Q3"
+    for header in ({"Sec-Purpose": "prefetch"}, {"Purpose": "prefetch"}, {"X-Moz": "prefetch"}):
+        html = client.get(url, headers=header).get_data(as_text=True)
+        assert "data-period-unshared" in html and "3Q24" in html  # the page drawn for that period, marked
+        with app.test_request_context():
+            assert shared_period.saved() == before
+    client.head(url)  # what main.js asks once the page fetched ahead is shown
+    with app.test_request_context():
+        assert shared_period.saved() == Period(2024, 2024, "Q3")
+    assert "data-period-unshared" not in client.get(url).get_data(as_text=True)

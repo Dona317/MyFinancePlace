@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 01:01+0100\n"
+"POT-Creation-Date: 2026-11-29 01:35+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -1533,6 +1533,12 @@ msgstr "Per month, on average"
 #, python-format
 msgid "Al modello vanno solo le intestazioni e le prime %(count)s righe"
 msgstr "Only the headers and the first %(count)s rows are sent to the model"
+
+msgid "Al: un anno dopo"
+msgstr "To: a year later"
+
+msgid "Al: un anno prima"
+msgstr "To: a year earlier"
 
 msgid ""
 "Alcune quote erano in portafoglio prima della prima operazione "
@@ -4366,6 +4372,12 @@ msgstr "From saving"
 msgid "Dal tuo storico: come hai categorizzato transazioni simili"
 msgstr "From your history: how you categorized similar transactions"
 
+msgid "Dal: un anno dopo"
+msgstr "From: a year later"
+
+msgid "Dal: un anno prima"
+msgstr "From: a year earlier"
+
 msgid "Dall'inizio"
 msgstr "Since the start"
 
@@ -5654,9 +5666,18 @@ msgstr "End"
 msgid "Fine (facoltativa)"
 msgstr "End (optional)"
 
+msgid "Fine anno scorso"
+msgstr "End of last year"
+
 #, python-format
 msgid "Fine garanzia: %(what)s"
 msgstr "Warranty ends: %(what)s"
+
+msgid "Fine mese"
+msgstr "End of month"
+
+msgid "Fine mese scorso"
+msgstr "End of last month"
 
 msgid "Fine ricorrenza"
 msgstr "Recurrence end"
@@ -17235,6 +17256,10 @@ msgstr "average balance"
 #, python-format
 msgid "giorno %(day)s"
 msgstr "day %(day)s"
+
+#, python-format
+msgid "giorno %(day)s di %(days)s"
+msgstr "day %(day)s of %(days)s"
 
 msgid "già accantonato"
 msgstr "already set aside"

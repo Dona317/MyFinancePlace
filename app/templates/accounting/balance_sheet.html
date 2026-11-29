@@ -7,11 +7,15 @@
 {% block page_title %}{{ _('Panoramica finanziaria') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('accounting.index') }}">{{ _('Panoramica finanziaria') }}</a></li><li>{{ _('Stato patrimoniale') }}</li>{% endblock %}
 
-{# UI-58: the date of the statement and «Confronta» in the period row (the choice already says the date) #}
+{# UI-58: the date of the statement and «Confronta» in the period row (the choice already says the date). UI-67: in
+   the panel «Oggi · Fine mese scorso · Fine anno scorso» on top, then the ends of the months under «Fine mese» #}
 {% block period_row %}
   {%- set date_options = [] -%}
-  {%- for d in choices %}{{ date_options.append((d.isoformat(), _('Oggi') if d == today else _('Al %(date)s', date=d|it_date))) or '' }}{% endfor %}
-  {{ choice_box('date', date_options, sheet.date.isoformat(), hint=_('Lo stato patrimoniale a una fine mese, o a oggi.')) }}
+  {%- set month_ends = [] -%}
+  {%- for d in choices %}{% set label = _('Oggi') if d == today else _('Al %(date)s', date=d|it_date) %}{{ date_options.append((d.isoformat(), label)) or '' }}
+    {%- if d != today %}{{ month_ends.append((d.isoformat(), d|dateformat('LLL y')|capitalize if d in ends else d|it_date, label)) or '' }}{% endif %}{% endfor %}
+  {{ choice_box('date', date_options, sheet.date.isoformat(), hint=_('Lo stato patrimoniale a una fine mese, o a oggi.'),
+                quick=quick_dates, heading=_('Fine mese'), listed=month_ends) }}
   {% include "accounting/_compare.html" %}
 {% endblock %}
 
