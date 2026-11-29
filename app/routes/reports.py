@@ -18,6 +18,7 @@ from app.services import (
     forecast,
     groups,
     i18n,
+    net_worth_growth,
     page_layout,
     pdf_report,
     periods,
@@ -272,6 +273,7 @@ def year_review():
     """The year in review (F23): net worth, where its change came from, spending against the year before, and more."""
     year = _summary_year()
     return render_template("reports/year_review.html", data=annual_review.review(year), year=year,
+                           growth_steps=[(key, net_worth_growth.LABELS[key]) for key in (*net_worth_growth.STEPS, "other", "change")],
                            years=analytics.available_years(), tabs=reports.TABS,
                            groups=groups.of(studio.current()))
 

@@ -16,7 +16,15 @@ from app.services.categories import UNCATEGORIZED  # noqa: F401 - used by report
 from app.services.financial_health import autonomy, income_stability, nature_split  # noqa: F401 - older imports
 from app.services.i18n import N_
 from app.services.money import share
-from app.services.periods import month_bounds, month_index, month_label, month_labels, shift_month, year_bounds
+from app.services.periods import (
+    last_complete_months,
+    month_bounds,
+    month_index,
+    month_label,
+    month_labels,
+    shift_month,
+    year_bounds,
+)
 from app.services.totals import LINE_CATEGORY, LINE_VALUE, VALUE, analysed, lines_query, value_total, with_lines
 
 OTHER = N_("Altre")  # the categories past the top ones, added up in one series
@@ -52,6 +60,30 @@ def totals(start: date, end: date) -> dict:
         "net": net,
         "savings_rate": savings_rate(income, expenses),
     }
+
+
+PACE_MONTHS = 12
+
+
+def saving_pace(today: date | None = None) -> dict:
+    """P9 (GRAFICI_IN_ARRIVO): the one saving pace of the app — income minus expenses of the analyses over the last
+    12 complete months, a month on average over the months the archive covers in them (from its first movement on:
+    an archive of four months is not a year with eight empty months). The Pensione page's proposal, the financial
+    health of the dashboard and the projection of the net worth all read it. `months`: the months covered (0: none
+    complete yet)."""
+    today = today or date.today()
+    start, end = last_complete_months(today, PACE_MONTHS)
+    first = (db.session.query(func.min(Transaction.date))
+             .filter(Transaction.type.in_(["income", "expense"]), Transaction.date < end, analysed()).scalar())
+    covered = 0
+    if first is not None:
+        since = max(first.replace(day=1), start)
+        covered = (end.year - since.year) * 12 + end.month - since.month
+    income, expenses = _sum("income", start, end), _sum("expense", start, end)
+    per_month = (lambda value: round(value / covered, 2)) if covered else (lambda _value: 0.0)
+    return {"income": round(income, 2), "expenses": round(expenses, 2), "saving": round(income - expenses, 2),
+            "months": covered, "monthly": per_month(income - expenses), "monthly_income": per_month(income),
+            "monthly_expenses": per_month(expenses)}
 
 
 def savings_rate(income: float, expenses: float) -> float:

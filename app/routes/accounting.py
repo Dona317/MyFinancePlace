@@ -125,8 +125,12 @@ def growth():
     # UI-67: a scale of segments — the full name in the title, the short one on the segment
     options = ([(str(n), _("Ultimi %(count)s mesi", count=n), _("%(count)s mesi", count=n)) for n in (6, 12, 24, 36)]
                + [(f"y{y}", _("Anno %(year)s", year=y), str(y)) for y in sorted(years, reverse=True)])
+    # the whole span as one bridge (UI-77): the same function as the dashboard's «Variazione del patrimonio» and the
+    # year in review, so the months add up to it
+    bridge = net_worth_growth.bridge(rows[0].first, rows[-1].end, rows[-1].end) if rows else {"empty": "none"}
     return render_template("accounting/growth.html", rows=rows, velocity=net_worth_growth.velocity(rows), months=choice,
-                           options=options, labels=[r.end.strftime("%m/%y") for r in rows])
+                           options=options, labels=[r.end.strftime("%m/%y") for r in rows], bridge=bridge,
+                           steps=[(key, net_worth_growth.LABELS[key]) for key in (*net_worth_growth.STEPS, "other")])
 
 
 @accounting_bp.route("/closes")

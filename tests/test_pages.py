@@ -194,11 +194,14 @@ def test_the_dashboard_is_in_bands_with_the_new_blocks_and_no_last_transactions(
     assert '<details class="dash-band" data-band="time" open>' in html and '<details class="dash-band" data-band="future" open>' in html
     assert 'id="paceChart"' in html and 'data-widget="to_fix"' in html and 'id="nextDaysChart"' in html
     assert 'id="recent-table"' not in html
-    # UI-19: a block without its data says what is missing; UI-71: «Calo dal massimo» is a real block now, with the
-    # reason it cannot be drawn yet (no investments)
-    assert "In arrivo" in html and 'data-widget="net_worth_bridge"' in html
+    # UI-19: a block without its data says what is missing (the Sankey of a month without movements); UI-71: «Calo
+    # dal massimo» is a real block now, with the reason it cannot be drawn yet (no investments); UI-77: «Variazione
+    # del patrimonio» too, drawn from the one expense
+    assert "In arrivo" in html
     drawdown = html.split('data-widget="drawdown"', 1)[1].split("</section>", 1)[0]
     assert "ghost-card" not in drawdown and "Nessun investimento" in drawdown
+    bridge = html.split('data-widget="net_worth_bridge"', 1)[1].split("</section>", 1)[0]
+    assert "ghost-card" not in bridge and 'id="netWorthBridgeChart"' in bridge
 
 
 def test_uscite_keeps_the_unrecorded_cash_apart(client, db):

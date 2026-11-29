@@ -87,7 +87,7 @@ WIDGETS = {
 # in Moduli, or blocked by an administrator) does not get the block, nor is its data computed.
 BLOCK_SECTION = {
     "investments": "portfolio", "investments_trend": "portfolio", "drawdown": "portfolio", "future_income": "portfolio",
-    "fire": "forecast", "goals_eta": "goals", "debt_payoff": "debt",
+    "fire": "forecast", "future_net_worth": "forecast", "goals_eta": "goals", "debt_payoff": "debt",
 }
 
 

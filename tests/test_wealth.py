@@ -109,6 +109,44 @@ def test_balance_sheet_in_the_past_ignores_later_transactions(db, sample_data):
     assert sheet["cash"] == 1000 + 2800 - 600  # December bonus + May
 
 
+def test_balance_sheet_in_the_past_counts_the_units_of_that_day(app, db):
+    """P8 (GRAFICI_IN_ARRIVO): a past balance sheet values each holding with the units it had that day — one sold
+    out since is still there, the units bought later are not. Before, today's units at the price of then."""
+    from app.models.wealth import HoldingPrice
+
+    etf = Holding(name="ETF", asset_class="ETF", quantity=10, avg_price=100, current_price=120,
+                  purchase_date=date(2026, 3, 10), opening_quantity=0, opening_price=0)
+    enel = Holding(name="Enel", asset_class="Azione", quantity=0, avg_price=6, current_price=7,
+                   purchase_date=date(2026, 1, 15), opening_quantity=0, opening_price=0)
+    later = Holding(name="Dopo", asset_class="ETF", quantity=3, avg_price=50, current_price=50,
+                    opening_quantity=0, opening_price=0)  # no purchase date: bought in August
+    db.session.add_all([etf, enel, later])
+    db.session.flush()
+
+    def trade(holding, day, units, price):
+        return make_tx(description="Operazione", type="transfer", category="Investimenti", amount=Decimal(abs(units) * price),
+                       date=day, holding_id=holding.id, units=Decimal(units), unit_price=Decimal(price))
+
+    db.session.add_all([
+        trade(etf, date(2026, 3, 10), 5, 90), trade(etf, date(2026, 8, 10), 5, 110),
+        trade(enel, date(2026, 1, 15), 100, 6), trade(enel, date(2026, 7, 15), -100, 7),
+        trade(later, date(2026, 8, 20), 3, 50),
+        HoldingPrice(holding_id=etf.id, on=date(2026, 5, 29), price=100),
+        HoldingPrice(holding_id=enel.id, on=date(2026, 5, 29), price=Decimal("6.5")),
+        HoldingPrice(holding_id=later.id, on=date(2026, 5, 29), price=48),
+    ])
+    db.session.commit()
+    on = date(2026, 5, 31)
+    with app.test_request_context():
+        assert wealth.held_units(etf, on) == 5 and wealth.held_units(enel, on) == 100 and wealth.held_units(later, on) == 0
+        assert wealth.value_on(enel, on) == 650  # sold out in July: still worth its 100 units at the end of May
+        sheet = wealth.balance_sheet(on)
+        now = wealth.balance_sheet()
+    # 5 ETF × 100 + 100 Enel × 6,50; with today's units it was 10 × 100 + 0 + 3 × 48 = 1144
+    assert sheet["investments"] == 1150
+    assert now["investments"] == 10 * 120 + 3 * 50  # today: today's units at today's price
+
+
 # ── Pages ──────────────────────────────────────────────────────────────────────
 
 PAGES = ["/portfolio/", "/portfolio/new", "/portfolio/prices", "/debt/", "/debt/new", "/insurance/", "/insurance/new",

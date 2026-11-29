@@ -55,12 +55,9 @@ def review(year: int, today: date | None = None) -> dict:
                    "before": last_year.get(line["category"]), "change": _change(line["amount"], last_year.get(line["category"]) or 0)}
                   for line in statement["expense_lines"][:TOP_CATEGORIES]]
 
-    months = 12 if end.month == 12 or year < today.year else end.month
-    growth = net_worth_growth.months(months, end)
-    growth_total = {field: round(sum(getattr(m, field) for m in growth), 2)
-                    for field in ("change", "savings", "markets", "debt_repaid", "new_assets")}
-    growth_total["other"] = round(growth_total["change"] - growth_total["savings"] - growth_total["markets"]
-                                  - growth_total["debt_repaid"] - growth_total["new_assets"], 2)
+    # where the change came from: the same function as Crescita and the dashboard's bridge, over the whole year
+    growth = net_worth_growth.between(date(year, 1, 1), end, today)
+    growth_total = growth.totals() if growth else dict.fromkeys((*net_worth_growth.STEPS, "other", "change"), 0.0)
 
     debts = []
     for debt in Debt.query.order_by(Debt.name):
@@ -160,9 +157,7 @@ def _body(pdf: FPDF, data: dict) -> None:
 
     pdf_report._heading(pdf, "Da dove viene la variazione del patrimonio")
     growth = data["growth"]
-    rows = [("Risparmio (entrate meno uscite)", money(growth["savings"])), ("Andamento dei mercati", money(growth["markets"])),
-            ("Debiti rimborsati (quota capitale)", money(growth["debt_repaid"])), ("Nuovi beni", money(growth["new_assets"])),
-            ("Altro (giroconti, rettifiche)", money(growth["other"])), ("Variazione totale", money(growth["change"]))]
+    rows = [(net_worth_growth.LABELS[key], money(growth[key])) for key in (*net_worth_growth.STEPS, "other", "change")]
     pdf_report._table(pdf, None, rows, (130, 50), {len(rows) - 1: "total"})
 
     pdf_report._heading(pdf, "Patrimonio: inizio e fine")

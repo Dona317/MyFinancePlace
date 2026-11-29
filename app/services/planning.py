@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import asdict, dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from flask_babel import gettext as _
@@ -26,7 +26,7 @@ from app.extensions import db
 from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.wealth import Goal
-from app.services import accounts, currency, periods, settings_store, wealth
+from app.services import accounts, analytics, currency, periods, settings_store, wealth
 from app.services.totals import value_total
 
 RETIREMENT_KEY = "planning.retirement"
@@ -246,15 +246,13 @@ class Retirement:
 
 
 def suggested(today: date | None = None) -> Retirement:
-    """A starting point from the archive: investable wealth, last year's expenses and saving."""
+    """A starting point from the archive: investable wealth, a year of expenses and of saving at the saving pace of
+    the app (P9: the last 12 complete months, on average over the months the archive covers)."""
     today = today or date.today()
     sheet = wealth.balance_sheet()
-    start = periods.add_months(today, -12)
-    period = (Transaction.date > start, Transaction.date <= today)
-    expenses = value_total(Transaction.type == "expense", *period)
-    income = value_total(Transaction.type == "income", *period)
-    return Retirement(wealth=round(sheet["cash"] + sheet["investments"], 2), expenses=round(expenses, 2),
-                      yearly_saving=round(max(income - expenses, 0), 2))
+    pace = analytics.saving_pace(today)
+    return Retirement(wealth=round(sheet["cash"] + sheet["investments"], 2), expenses=round(pace["monthly_expenses"] * 12, 2),
+                      yearly_saving=round(max(pace["monthly"] * 12, 0), 2))
 
 
 def saved() -> tuple[Retirement, date | None] | None:
@@ -340,4 +338,165 @@ def _simulate(plan: Retirement, runs: int, seed: int, glide: bool) -> dict:
         "fire_age": fire_age,
         "first_broke": min(ran_out) if ran_out else None,
         "gap": round(gap, 0),
+    }
+
+
+# ── The net worth in 10 years (P10 of GRAFICI_IN_ARRIVO) ──────────────────────
+
+PATH_MONTHS = 120
+PATH_PAST_YEARS = 5
+BAND = 2.0  # the band: the return 2 points lower and higher (decision F, as the goals' scenarios)
+MIN_HISTORY = 3  # complete months of saving before the projection is worth drawing (dashboard_prefs.MIN_HISTORY)
+INVESTED_LINES = (wealth.INVESTMENTS, "Previdenza complementare")  # what grows at the expected return
+
+
+@dataclass
+class Start:
+    """Today's net worth in the buckets that move differently: the liquid money (0 % nominal: it loses the
+    inflation), the investments (the expected return), the house and the other things that keep their value in
+    today's euro, the vehicles (their value at the end of each month, worked out already), the debts with a plan
+    (`debts`: each one's `path` — owed today and at the end of each month after — its `installment` and whether it
+    is on a loan account, `account`) and the other debts, which stay as they are (no plan, Debiti vari, people)."""
+    liquid: float = 0.0
+    invested: float = 0.0
+    real: float = 0.0
+    vehicles: list[float] = field(default_factory=list)
+    debts: list[dict] = field(default_factory=list)
+    other_debts: float = 0.0
+
+
+def _at(path: list[float], k: int) -> float:
+    return path[min(k, len(path) - 1)] if path else 0.0
+
+
+def project(start: Start, saving: float, share: float, rate: float, inflation: float, months: int = PATH_MONTHS,
+            retire_month: int | None = None, retire_saving: float = 0.0) -> list[float]:
+    """The net worth at the end of each month from today (month 0) to `months`, in today's euro. Every month the
+    investments grow at the real return and get `share` of the saving, the liquid money loses the inflation and gets
+    the rest; a saving below zero comes out of the liquid money, and the liquid money does not go below zero while
+    there are investments to sell. A debt repaid gives its installment back to the saving (decision H); one on a
+    loan account takes its capital out of the liquid money (that installment is a giroconto, not in the saving).
+    The debts and the vehicles are in euro of their day, brought to today's. From `retire_month` the saving is
+    `retire_saving` (the pension less the expenses) and nothing else."""
+    grow = ((1 + rate / 100) / (1 + inflation / 100)) ** (1 / 12)
+    lose = (1 + inflation / 100) ** (-1 / 12)
+    liquid, invested, out = start.liquid, start.invested, []
+    for k in range(months + 1):
+        owed = start.other_debts + sum(_at(d["path"], k) for d in start.debts)
+        out.append(liquid + invested + start.real + (_at(start.vehicles, k) - owed) * lose ** k)
+        if k == months:
+            break
+        later = lose ** (k + 1)
+        if retire_month is not None and k >= retire_month:
+            month_saving = retire_saving
+        else:
+            freed = sum(d["installment"] for d in start.debts
+                        if not d["account"] and _at(d["path"], 0) > 0 and _at(d["path"], k) <= 0)
+            month_saving = saving + freed * later
+        for d in start.debts:  # the capital of a loan account's installment leaves the cash as the debt goes down
+            if d["account"]:
+                liquid -= (_at(d["path"], k) - _at(d["path"], k + 1)) * later
+        liquid, invested = liquid * lose, invested * grow
+        if month_saving >= 0:
+            invested += share * month_saving
+            liquid += (1 - share) * month_saving
+        else:
+            liquid += month_saving
+        if liquid < 0 < invested:
+            taken = min(-liquid, invested)
+            invested, liquid = invested - taken, liquid + taken
+    return out
+
+
+def _start(today: date) -> tuple[Start, dict]:
+    """Today's balance sheet (the card's) in the buckets of project()."""
+    sheet = wealth.balance_sheet(today)
+    other = sheet["other_assets"]
+    cars = [(h.value, float(h.depreciation_rate or 0)) for h in wealth.holdings_on(today) if h.asset_class == "Veicolo"]
+    vehicles = [sum(value * (1 - rate / 100) ** (k / 12) for value, rate in cars) for k in range(PATH_MONTHS + 1)]
+    paths = wealth.payoff_paths(today, PATH_MONTHS)
+    start = Start(
+        liquid=sum(sheet["current_assets"].values()) + other.get(wealth.PEOPLE_OWE_ME, 0.0),
+        invested=sum(other.get(line, 0.0) for line in INVESTED_LINES),
+        real=other.get("Immobili", 0.0) + other.get("Altri beni", 0.0) - vehicles[0],
+        vehicles=vehicles if cars else [], debts=paths,
+        other_debts=round(sheet["total_liabilities"] - sum(_at(d["path"], 0) for d in paths), 2))
+    return start, sheet
+
+
+def _invested_share(today: date, saved_total: float) -> float:
+    """The share of the saving that went into the investments over the last 12 complete months: the money put into
+    them (bought less sold) over what was saved, between 0 and 1."""
+    from app.services import net_worth_growth  # here: net_worth_growth reads wealth and income_report
+
+    if saved_total <= 0:
+        return 0.0
+    first, end = periods.last_complete_months(today, 12)
+    ids = {h.id for h in wealth.holdings_on(today)
+           if wealth.ASSET_CLASSES.get(h.asset_class, ("", False))[0] in INVESTED_LINES}
+    flows = net_worth_growth.holding_flows(first - timedelta(days=1), end - timedelta(days=1))
+    return min(max(sum(v for hid, v in flows.items() if hid in ids) / saved_total, 0.0), 1.0)
+
+
+def _retirement(today: date) -> tuple[int | None, float, int | None]:
+    """(month from today, monthly saving from then, year) of the retirement of the saved plan, when it falls within
+    the projection. The figures of suggested() are not a plan (UI-19): without a saved plan, no retirement."""
+    found = saved()
+    if found is None:
+        return None, 0.0, None
+    plan, saved_on = found
+    since = (today.year - saved_on.year) * 12 + today.month - saved_on.month if saved_on else 0
+    month = (plan.retire_at - plan.age) * 12 - since
+    if not 0 <= month <= PATH_MONTHS:
+        return None, 0.0, None
+    return month, -max(plan.expenses - plan.pension, 0.0) / 12, periods.add_months(today, month).year
+
+
+def net_worth_path(today: date | None = None) -> dict:
+    """P10: today's net worth carried month by month for 10 years, in today's euro (decision E) — the saving pace of
+    the app (P9) less the holdings' income (the return is a total one), invested in the share of the last 12
+    months, the return and the inflation of Pensione e FIRE (decision G; without a saved plan, its proposal), the
+    liquid money at 0 % nominal, the debts down their plans with the installment of a debt repaid back in the saving
+    (decision H), the vehicles losing value, the retirement of the saved plan when it comes within the 10 years. The
+    band: the return 2 points lower and higher (decision F). The past: the net worth at the end of the last years
+    (the Balance Sheet, P8) and today's, the same as the card. A point a year. JSON-safe. `empty`: «few» (less than
+    3 complete months of saving), «none» (no net worth and no saving)."""
+    today = today or date.today()
+    pace = analytics.saving_pace(today)
+    if pace["months"] < MIN_HISTORY:
+        return {"empty": "few"}
+    first, end = periods.last_complete_months(today, 12)
+    received = value_total(Transaction.type == "income", Transaction.holding_id.isnot(None),
+                           Transaction.date >= first, Transaction.date < end)
+    saving = round(pace["monthly"] - received / pace["months"], 2)
+    start, sheet = _start(today)
+    now = round(sheet["net_worth"], 2)
+    if not now and not saving:
+        return {"empty": "none"}
+    share = _invested_share(today, saving * pace["months"])
+    plan = load()
+    rate, inflation = float(plan.expected_return), float(plan.inflation)
+    retire_month, retire_saving, retire_year = _retirement(today)
+    low, central, high = (project(start, saving, share, r, inflation, PATH_MONTHS, retire_month, retire_saving)
+                          for r in (rate - BAND, rate, rate + BAND))
+    oldest = min(analytics.available_years())
+    years = [y for y in range(today.year - PATH_PAST_YEARS, today.year) if y >= oldest]
+    past = [round(wealth.balance_sheet(date(y, 12, 31))["net_worth"], 2) for y in years]
+    marks = list(range(12, PATH_MONTHS + 1, 12))
+
+    def ahead(values: list[float]) -> list:
+        return [None] * len(past) + [now] + [round(values[k], 0) for k in marks]
+
+    owed = [sum(_at(d["path"], k) for d in start.debts) for k in range(PATH_MONTHS + 1)]
+    free = next((k for k, value in enumerate(owed) if value <= 0), None) if start.debts else None
+    return {
+        "empty": None,
+        "labels": [str(y) for y in years] + [_("Oggi")] + [str(periods.add_months(today, k).year) for k in marks],
+        "past": past + [now] + [None] * len(marks), "central": ahead(central), "low": ahead(low), "high": ahead(high),
+        "today": now, "end": round(central[-1], 0), "end_low": round(low[-1], 0), "end_high": round(high[-1], 0),
+        "end_year": periods.add_months(today, PATH_MONTHS).year, "monthly_saving": saving,
+        "invested_share": round(share * 100, 0), "rate": rate, "inflation": inflation, "plan_saved": saved() is not None,
+        "retire_year": retire_year,
+        # the year the debts with a plan are repaid, when they are the only ones
+        "debt_free_year": periods.add_months(today, free).year if free and not start.other_debts else None,
     }

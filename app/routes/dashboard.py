@@ -97,13 +97,13 @@ def _savings_flow(cash_flow: dict) -> dict:
     return {"saved": saved, "saved_cumulative": cumulative, "income_cumulative": income_cum, "expenses_cumulative": expense_cum}
 
 
-def _health(kpis: dict, cash_flow: dict) -> dict:
+def _health(kpis: dict, today: date) -> dict:
     """Months of spending covered without a salary (cash alone, cash and investments) and what a typical
-    unexpected expense takes from the savings, in share of the liquid money and months of saving to rebuild it."""
+    unexpected expense takes from the savings, in share of the liquid money and months of saving to rebuild it
+    (the saving pace of the app, P9: the last 12 complete months)."""
     run = kpis["autonomy"]
     avg = run.get("avg_expenses")
-    months_with_data = [(i, e) for i, e in zip(cash_flow["income"], cash_flow["expenses"]) if i or e]
-    avg_saving = (sum(i - e for i, e in months_with_data) / len(months_with_data)) if months_with_data else 0.0
+    avg_saving = analytics.saving_pace(today)["monthly"]
     liquid = run.get("liquid") or 0.0
     shocks = [{"key": key, "amount": amount,
                "share": round(amount / liquid * 100, 1) if liquid > 0 else None,
@@ -211,7 +211,7 @@ def dashboard():
     band_of = dashboard_prefs.BAND_OF if view == "overview" else {w["id"]: "now" for w in layout}
     shown = {w["id"] for w in layout if w["visible"]}
     kpis = analytics.dashboard_kpis(today)
-    last_12 = analytics.last_12_months(today)  # the financial health is about the last 12 months, whatever the period
+    last_12 = analytics.last_12_months(today)  # the savings card: the last 12 months, whatever the period
     # One period for the whole page, cards and charts — the shared one (F101): chosen here or on Entrate, Uscite,
     # Transazioni, Report, Budget. Any year can be chosen, from three before the first with data to the next one.
     years = shared_period.years(analytics.available_years(), today)
@@ -240,8 +240,9 @@ def dashboard():
     sheet = wealth.balance_sheet(as_of)
     kpis = {**kpis, "net_worth": sheet["net_worth"], "total_investments": sheet["investments"],
             "total_debt": sheet["total_liabilities"],
-            # the Portafoglio page's «Valore totale» (property and vehicles included) on the same day
-            "portfolio_value": wealth.portfolio_summary(wealth.holdings_on(as_of))["value"]}
+            # the Portafoglio page's «Valore totale» (property and vehicles included) on the same day: P8, with the
+            # units and the prices of that day (today's for the period under way)
+            "portfolio_value": round(sum(wealth.value_on(h, as_of) for h in wealth.holdings_on(as_of)), 2)}
     cards = {card: {"start": pie_start, "end": pie_end, "totals": period_totals} for card in dashboard_prefs.WINDOW_CARDS}
     # UI-18: the new blocks, each computed only when it is on the page
     new_blocks = {
@@ -257,6 +258,10 @@ def dashboard():
         "debt_payoff": dashboard_charts.debt_payoff,
         "goals_eta": dashboard_charts.goals_eta,
         "future_income": dashboard_charts.future_income,
+        # round 3: why the net worth changed over the shared period (Crescita's function), and where it goes in 10
+        # years from today (the assumptions of Pensione e FIRE)
+        "net_worth_bridge": lambda day: dashboard_charts.net_worth_bridge(pie_start, pie_end - timedelta(days=1), day),
+        "future_net_worth": dashboard_charts.future_net_worth,
         # the peak always from the start of the history; shown: the months of the shared period, or the last 36 in a
         # view without the period
         "drawdown": lambda day: performance.underwater(
@@ -304,7 +309,7 @@ def dashboard():
         bands=dashboard_prefs.BANDS, band_of=band_of, view=view, band_views=dashboard_prefs.BAND_VIEW,
         view_tabs=[(key, url_for("dashboard.dashboard", view=None if key == "overview" else key), title, icon)
                    for key, (title, icon, _blocks) in dashboard_prefs.VIEWS.items()],
-        health=_health(kpis, last_12),
+        health=_health(kpis, today),
         investments=portfolio_overview.dashboard_blocks(today) if shown & {"investments", "investments_trend"} else None,
         budget_alerts=budgets.alerts(today),
         autonomy_target=autonomy_target(),

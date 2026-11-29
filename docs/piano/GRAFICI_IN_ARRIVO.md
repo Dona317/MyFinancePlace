@@ -11,6 +11,13 @@
 > Panoramica, la scheda Obiettivi, Portafoglio → Rendite e In evidenza usano gli stessi servizi. I dati demo bastavano
 > già (fondo d'emergenza collegato al conto deposito con 200 € al mese); il BTP della demo non ha scadenza, quindi le
 > sue cedole restano «fuori dalla stima» finché non si aggiungono le caratteristiche dell'obbligazione.
+> Round 3 fatto il 29 nov (ramo `grafici-giri-2-3`): `net_worth_bridge` e `future_net_worth` sono blocchi veri
+> (UI-77, UI-78) con P8 (un solo patrimonio netto: `balance_sheet` con le quote di ogni data, Debiti vari e prestiti
+> tra persone dentro), P9 (`analytics.saving_pace`) e P10 (`planning.net_worth_path`); Contabilità → Crescita e il
+> bilancio dell'anno usano `net_worth_growth.between`. **Alcune cifre storiche cambiano** (decisione A): i bilanci
+> passati, «Andamento del patrimonio», la card a fine di un periodo passato e Crescita ora contano le quote di allora
+> (demo: titoli a fine 2023 −5.952 €, a fine 2025 −1.810 €). Sulla demo «Altro» è 0 nel 2025 e sotto i 150 € al mese
+> nel 2026. Dei sette blocchi solo `future_net_worth` con meno di 3 mesi completi resta uno schizzo (il dato manca).
 
 ## Che cosa ho controllato nel codice
 
@@ -183,6 +190,9 @@ Ogni round chiude con lint, test a fine sessione (non dopo ogni modifica di inte
   - Poi `value_on`/`balance_sheet` usano le quote di allora (P7).
   - `net_worth_growth` legge il netto da `balance_sheet` (Debiti vari e persone compresi).
   - Cambiano i numeri della card «Patrimonio netto» a fine periodo passato, di «Andamento del patrimonio», dello Stato patrimoniale e di Contabilità → Crescita. Va detto all'utente (vedi la decisione A).
+  - *Fatto (29 nov):* `wealth.value_on` conta le quote del giorno (`held_units`), quindi anche l'imposta di bollo di
+    fine anno dei titoli (`stamp_duty.holding_duties`) usa le quote al 31/12; nota in DESIGN.md §9 («Un solo
+    patrimonio netto»).
 - **Variazione del patrimonio**
   - `net_worth_growth.between(first, last)`: apertura = giorno prima dell'inizio del periodo, chiusura = fine del periodo o oggi.
   - Voci: Risparmio, Rendite, Mercati (solo le classi d'investimento), Commissioni (anche quelle con `fee_for_id`, che oggi finiscono in «Altro»), Tasse, Debiti, Beni (compreso l'ammortamento dell'auto, che oggi finisce in «Mercati») e Altro sopra una soglia.

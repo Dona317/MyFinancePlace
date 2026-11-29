@@ -270,19 +270,27 @@ function buildLineChart(ctx, labels, datasets, opts = {}) {
 }
 
 /* The tooltip of a line chart. opts.percent: values in %; opts.money: amounts in opts.currency (the base one by
-   default); opts.title(index): its first line; opts.footer(index): its last line; a dataset with noTooltip (the
+   default); opts.title(index): its first line; opts.label(index): each line; opts.footer(index): its last line; a dataset with noTooltip (the
    edge of a band, a zero line) is left out of it. */
 function lineTooltip(datasets, opts, percent) {
   const callbacks = {};
   if (opts.percent) callbacks.label = c => `${c.dataset.label}: ${percent(c.raw)}`;
   if (opts.money) callbacks.label = c => `${c.dataset.label}: ${c.raw === null || c.raw === undefined ? "—" : formatMoney(c.raw, opts.currency)}`;
+  // opts.label(index): the line of a bar or a point, written by the page (a floating bar's raw is [low, high])
+  if (opts.label) callbacks.label = c => opts.label(c.dataIndex, c.datasetIndex);
   if (opts.title) callbacks.title = items => items.length ? opts.title(items[0].dataIndex) : "";
   if (opts.footer) callbacks.footer = items => items.length ? opts.footer(items[0].dataIndex) : "";
-  // opts.skipZero: a series at zero that month is left out (a stack read by index: «Cedole € 0» says nothing)
-  const skip = item => datasets[item.datasetIndex].noTooltip || (opts.skipZero && !item.raw);
+  // opts.skipZero: a series at zero that month is left out (a stack read by index: «Cedole € 0» says nothing);
+  // opts.skipNull: a series without a value there (the past of a projection); a dataset's noTooltipAt: the points
+  // it leaves to another series (the projection's «Oggi», already in the past's line)
+  const skip = item => {
+    const ds = datasets[item.datasetIndex];
+    return ds.noTooltip || (ds.noTooltipAt || []).includes(item.dataIndex) || (opts.skipZero && !item.raw)
+      || (opts.skipNull && (item.raw === null || item.raw === undefined));
+  };
   return {
     callbacks,
-    ...(datasets.some(ds => ds.noTooltip) || opts.skipZero ? { filter: item => !skip(item) } : {}),
+    ...(datasets.some(ds => ds.noTooltip || ds.noTooltipAt) || opts.skipZero || opts.skipNull ? { filter: item => !skip(item) } : {}),
   };
 }
 
@@ -332,7 +340,7 @@ function buildBarChart(ctx, labels, datasets, opts) {
       onClick: clickHandler(opts),
       plugins: { legend: { display: false }, htmlLegend: { display: opts.legend ?? datasets.length > 1 },
                  // opts.money / title / footer: the tooltip of the line charts (amounts through formatMoney)
-                 ...(opts.money || opts.title || opts.footer ? { tooltip: lineTooltip(datasets, opts) } : {}) },
+                 ...(opts.money || opts.title || opts.footer || opts.label ? { tooltip: lineTooltip(datasets, opts) } : {}) },
       scales: {
         [labelAxis]: { grid: { display: false }, stacked: opts.stacked || false },
         [valueAxis]: { grid: { color: Theme.border }, stacked: opts.stacked || false },

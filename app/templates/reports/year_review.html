@@ -42,12 +42,10 @@
   <div class="card">
     <div class="card-header"><div class="card-header-title"><i class="bi bi-diagram-3"></i> {{ _('Da dove viene la variazione') }}</div></div>
     <div class="table-wrapper"><table class="table-compact"><tbody>
-      <tr><td>{{ _('Risparmio (entrate meno uscite)') }}</td><td class="text-right nowrap">{{ d.growth.savings|money }}</td></tr>
-      <tr><td>{{ _('Andamento dei mercati') }}</td><td class="text-right nowrap">{{ d.growth.markets|money }}</td></tr>
-      <tr><td>{{ _('Debiti rimborsati (quota capitale)') }}</td><td class="text-right nowrap">{{ d.growth.debt_repaid|money }}</td></tr>
-      <tr><td>{{ _('Nuovi beni') }}</td><td class="text-right nowrap">{{ d.growth.new_assets|money }}</td></tr>
-      <tr><td>{{ _('Altro (giroconti, rettifiche)') }}</td><td class="text-right nowrap">{{ d.growth.other|money }}</td></tr>
-      <tr class="font-semibold"><td>{{ _('Variazione') }}</td><td class="text-right nowrap">{{ d.growth.change|money }}</td></tr>
+      {# the steps of net_worth_growth.between, the same as Crescita and the dashboard's bridge #}
+      {% for key, label in growth_steps %}
+      <tr{{ ' class="font-semibold"'|safe if key == 'change' }}><td>{{ _(label) }}</td><td class="text-right nowrap">{{ d.growth[key]|money }}</td></tr>
+      {% endfor %}
     </tbody></table></div>
   </div>
   <div class="card">

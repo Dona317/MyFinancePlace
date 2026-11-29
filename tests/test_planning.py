@@ -74,7 +74,9 @@ def test_suggested_and_saved(app, db):
     db.session.commit()
     with app.test_request_context():
         suggested = planning.suggested(TODAY)
-        assert (suggested.wealth, suggested.expenses, suggested.yearly_saving) == (32000, 18000, 12000)
+        # P9: the saving pace of the app — the archive covers four complete months (June to September), so a year
+        # of it is three times their figures
+        assert (suggested.wealth, suggested.expenses, suggested.yearly_saving) == (32000, 54000, 36000)
         assert planning.load() == suggested_without_today(app)
         planning.save(Retirement(age=45, wealth=1))
         db.session.commit()
@@ -292,3 +294,103 @@ def test_goals_eta_two_goals_on_one_account(app, db):
     assert eta["shared"] == [["A", "B"]] and nothing == 2
     assert json.loads(json.dumps(eta)) == eta  # P3: only numbers and strings
     assert (empty["rows"], empty["count"], empty["dated_count"]) == ([], 0, 0)
+
+
+# ── P10: the net worth in 10 years ─────────────────────────────────────────────
+
+def test_the_projection_of_the_saving_alone():
+    """Nothing today, 1.000 € a month all invested at a real return of 0 %: 120.000 € in 10 years."""
+    path = planning.project(planning.Start(), 1000, 1.0, 2, 2)
+    assert len(path) == 121 and path[0] == 0 and path[-1] == pytest.approx(120000)
+    # in cash, without inflation, the same
+    assert planning.project(planning.Start(), 1000, 0.0, 0, 0)[-1] == pytest.approx(120000)
+
+
+def test_the_projection_of_the_investments_is_future_value():
+    path = planning.project(planning.Start(invested=10000), 500, 1.0, 5, 2)
+    real = ((1.05 / 1.02) - 1) * 100
+    assert path[-1] == pytest.approx(planning.future_value(10000, 500, real, 120))
+    low, high = (planning.project(planning.Start(invested=10000), 500, 1.0, r, 2)[-1] for r in (3, 7))
+    assert low < path[-1] < high
+
+
+def test_a_debt_repaid_gives_its_installment_back():
+    """Decision H: the installment of a debt repaid is saved from the month after."""
+    debt = {"path": [2000, 1000, 0], "installment": 1050, "account": False}
+    path = planning.project(planning.Start(debts=[debt]), 500, 0.0, 0, 0, months=5)
+    steps = [round(b - a, 2) for a, b in zip(path, path[1:])]
+    assert path[0] == -2000 and steps[:2] == [1500, 1500]  # the saving and the capital repaid
+    assert steps[2:] == [1550, 1550, 1550]  # then the saving and the whole installment: the slope grows
+
+
+def test_a_loan_account_takes_its_capital_out_of_the_cash():
+    """F34: the capital of the installment is a giroconto, not in the saving: the net worth grows by the saving."""
+    debt = {"path": [2000, 1000, 0], "installment": 1000, "account": True}
+    path = planning.project(planning.Start(liquid=3000, debts=[debt]), 500, 0.0, 0, 0, months=4)
+    assert path == [1000, 1500, 2000, 2500, 3000]
+
+
+def test_the_retirement_within_the_ten_years():
+    path = planning.project(planning.Start(invested=100000), 1000, 1.0, 2, 2, months=24, retire_month=12,
+                            retire_saving=-2000)
+    assert path[12] == pytest.approx(112000) and path[24] == pytest.approx(88000)
+
+
+def test_a_saving_below_zero_sells_the_investments_when_the_cash_is_gone():
+    path = planning.project(planning.Start(liquid=1000, invested=10000), -500, 0.5, 0, 0, months=24)
+    assert path[10] == pytest.approx(6000) and path[22] == pytest.approx(0)
+    assert path[24] == pytest.approx(-1000)  # nothing left to sell: the cash goes below zero
+    # with a return, selling the investments only when the cash is gone keeps them growing longer
+    growing = planning.project(planning.Start(liquid=1000, invested=10000), -500, 0.5, 12, 0, months=2)
+    assert growing[2] == pytest.approx(1000 - 1000 + 10000 * (1.12 ** (2 / 12)))
+
+
+def test_net_worth_path_needs_three_complete_months(app, db):
+    with app.test_request_context():
+        assert planning.net_worth_path(TODAY) == {"empty": "few"}
+
+
+@pytest.fixture()
+def six_months(db):
+    bank = Account(name="Corrente", kind="current", opening_balance=Decimal("10000"))
+    db.session.add(bank)
+    db.session.flush()
+    for month in range(4, 10):  # April to September 2026
+        db.session.add_all([
+            make_tx(description="Stipendio", type="income", category="Stipendio", amount=Decimal("3000"),
+                    date=date(2026, month, 5), account_id=bank.id),
+            make_tx(description="Spese", amount=Decimal("2000"), category="Altro", date=date(2026, month, 9),
+                    account_id=bank.id),
+        ])
+    db.session.commit()
+
+
+def test_net_worth_path_from_the_balance_sheet(app, db, six_months):
+    import json
+
+    from app.services import wealth
+
+    with app.test_request_context():
+        p = planning.net_worth_path(TODAY)
+        sheet = wealth.balance_sheet(TODAY)
+    assert json.loads(json.dumps(p)) == p  # P3: only numbers and strings
+    assert p["today"] == sheet["net_worth"] == 16000  # the point «Oggi» is the card's figure
+    assert p["labels"][0] == "Oggi" and len(p["labels"]) == 11 and p["labels"][-1] == "2036"  # no year before 2026
+    assert p["past"][0] == p["central"][0] == 16000 and p["past"][1] is None and p["central"][1] is not None
+    assert p["monthly_saving"] == 1000 and p["invested_share"] == 0 and (p["rate"], p["inflation"]) == (5.0, 2.0)
+    assert not p["plan_saved"] and p["retire_year"] is None and p["debt_free_year"] is None
+    # nothing invested: the band of the return is closed; the cash at 0 % loses the inflation (decision H)
+    assert p["end_low"] == p["end"] == p["end_high"]
+    assert p["end"] == pytest.approx(planning.future_value(16000, 1000, (1 / 1.02 - 1) * 100, 120), abs=1)
+
+
+def test_net_worth_path_with_the_saved_plan(app, db, six_months):
+    with app.test_request_context():
+        planning.save(Retirement(age=60, retire_at=65, horizon=90, wealth=16000, expenses=30000, pension=18000,
+                                 expected_return=4, inflation=1), TODAY)
+        db.session.commit()
+        p = planning.net_worth_path(TODAY)
+    assert p["plan_saved"] and (p["rate"], p["inflation"]) == (4.0, 1.0)
+    assert p["retire_year"] == 2031  # 60 months from October 2026
+    after = [b - a for a, b in zip(p["central"][6:], p["central"][7:])]
+    assert all(step < 0 for step in after)  # from the retirement it spends 1.000 € a month more than the pension

@@ -62,6 +62,8 @@ def test_panoramica_shows_every_chart_band_by_band(client, db):
     assert 'data-widget="net_worth"' in time and 'data-widget="savings_trend"' in time
     future = client.get("/dashboard?view=future").get_data(as_text=True)
     assert 'data-widget="future_net_worth"' in future and "Apri la scheda" not in future
+    # UI-78: a real block; an empty archive has no saving yet, and the sketch says so (UI-19: the data miss)
+    assert "Servono almeno 3 mesi completi di movimenti: poi la proiezione" in future and "Da costruire" not in future
 
 
 def test_reveal_with_nothing_saved(db):

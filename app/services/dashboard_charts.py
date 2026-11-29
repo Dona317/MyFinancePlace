@@ -7,8 +7,9 @@ The figures of the dashboard's new blocks (UI-18, 18 Nov 2026), one function per
   accounts to reconcile), each with the page where it is fixed;
 - «Futuro»: the balance of the next 12 months (the forecast, with the range of its methods), the big expenses
   of the next 12 months, month by month, and the retirement plan's fan (round 1 of GRAFICI_IN_ARRIVO); when the
-  debts end, when each goal gets there and the income of the next 12 months (round 2): each from the service its
-  page uses too, so that page and block give the same figure.
+  debts end, when each goal gets there and the income of the next 12 months (round 2); the net worth in 10 years
+  (round 3): each from the service its page uses too, so that page and block give the same figure;
+- «Nel tempo»: why the net worth changed over the period, as a bridge (round 3, the function of Crescita).
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ from app.services import (
     deadlines,
     forecast,
     income_report,
+    net_worth_growth,
     planning,
     sections,
     wealth,
@@ -287,3 +289,15 @@ def future_income(today: date) -> dict | None:
     """«Rendite dei prossimi 12 mesi»: income_report.next_12, the estimate of Portafoglio → Rendite. None: Portafoglio
     not allowed."""
     return income_report.next_12(today) if sections.allowed("portfolio") else None
+
+
+def net_worth_bridge(first: date, last: date, today: date) -> dict:
+    """«Variazione del patrimonio»: net_worth_growth.bridge over the shared period (from the end of the day before it
+    to its last day, or today), the same function as Contabilità → Crescita and the year in review."""
+    return net_worth_growth.bridge(first, last, today)
+
+
+def future_net_worth(today: date) -> dict | None:
+    """«Patrimonio tra 10 anni»: planning.net_worth_path, with the assumptions of Pensione e FIRE. None: Previsioni
+    not allowed."""
+    return planning.net_worth_path(today) if sections.allowed("forecast") else None

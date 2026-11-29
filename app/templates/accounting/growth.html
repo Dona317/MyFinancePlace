@@ -1,6 +1,9 @@
 {% extends "accounting/base.html" %}
 {% from "partials/period_box.html" import choice_box, year_box %}
 {% from "partials/kpi.html" import kpi %}
+{% from "partials/info.html" import info %}
+{% from "partials/empty.html" import empty_state %}
+{% import "partials/net_worth_bridge.html" as nwb with context %}
 {% block chart_scripts %}{% include "partials/charts.html" %}{% endblock %}
 {% block page_title %}{{ _('Panoramica finanziaria') }}{% endblock %}
 {% block breadcrumb %}<li><a href="{{ url_for('accounting.index') }}">{{ _('Panoramica finanziaria') }}</a></li><li>{{ _('Crescita del patrimonio') }}</li>{% endblock %}
@@ -19,25 +22,37 @@
   {{ kpi('graph-up-arrow', _('Dai mercati'), value=velocity.markets|money) }}
 </div>
 
-<div class="card mb-24">
-  <div class="card-header"><div>
-    <div class="card-header-title">{{ _('Da dove viene ogni mese') }}</div>
-    <div class="card-header-sub">{{ _('La variazione del patrimonio netto divisa in risparmio (entrate meno uscite), mercati (guadagni e perdite dei titoli), debito rimborsato (la quota capitale delle rate) e nuovi beni.') }}</div>
-  </div></div>
-  <div class="card-body"><div class="h-300"><canvas id="growthChart"></canvas></div></div>
+{# UI-77: the whole span as one bridge (the dashboard's «Variazione del patrimonio»), then month by month #}
+<div class="grid-2 mb-24">
+  <div class="card">
+    <div class="card-header"><div>
+      <div class="card-header-title">{{ _('Da dove viene la variazione') }} {{ info(_('Le barre spiegano la variazione del patrimonio netto nel periodo: risparmio, rendite, mercati, costi, debiti e beni. Acquisti, vendite e giroconti non la cambiano. Il patrimonio è quello dello Stato patrimoniale, con le quote che i titoli avevano a ogni data.')) }}</div>
+      {% if not bridge.empty %}<div class="card-header-sub">{{ nwb.bridge_sub(bridge) }}</div>{% endif %}
+    </div></div>
+    <div class="card-body">
+      {% if not bridge.empty %}<div class="chart-container chart-h-md"><canvas id="growthBridgeChart" class="clickable-chart" role="img" aria-label="{{ _('Variazione del patrimonio: %(amount)s', amount=bridge.change|money) }}"></canvas></div>
+      {% else %}{{ empty_state(text=_('Nessun movimento e nessun patrimonio nei mesi scelti.'), compact=True) }}{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div>
+      <div class="card-header-title">{{ _('Da dove viene ogni mese') }}</div>
+      <div class="card-header-sub">{{ _('La variazione del patrimonio netto di ogni mese divisa nelle stesse voci; la linea è la variazione.') }}</div>
+    </div></div>
+    <div class="card-body"><div class="chart-container chart-h-md"><canvas id="growthChart"></canvas></div></div>
+  </div>
 </div>
 
 <div class="card">
   <div class="table-wrapper">
     <table>
-      <thead><tr><th>{{ _('Mese') }}</th><th class="text-right">{{ _('Risparmio') }}</th><th class="text-right">{{ _('Mercati') }}</th>
-        <th class="text-right">{{ _('Debito rimborsato') }}</th><th class="text-right">{{ _('Nuovi beni') }}</th><th class="text-right">{{ _('Altro') }}</th>
+      <thead><tr><th>{{ _('Mese') }}</th>{% for _key, label in steps %}<th class="text-right">{{ _(label) }}</th>{% endfor %}
         <th class="text-right">{{ _('Variazione') }}</th><th class="text-right">{{ _('Patrimonio netto') }}</th></tr></thead>
       <tbody>
         {% for r in rows|reverse %}
         <tr>
           <td class="nowrap">{{ r.end|it_date }}</td>
-          {% for value in (r.savings, r.markets, r.debt_repaid, r.new_assets, r.other) %}
+          {% for key, _label in steps %}{% set value = r[key] %}
           <td class="text-right nowrap {{ 'text-negative' if value < 0 }}">{{ value|money if value else '—' }}</td>
           {% endfor %}
           <td class="text-right nowrap {{ 'text-positive' if r.change > 0 else ('text-negative' if r.change < 0) }}"><strong>{{ ('+' if r.change > 0 else '') ~ r.change|money }}</strong></td>
@@ -53,12 +68,10 @@
 {% block scripts %}
 <script>
 makeBarChart('growthChart', {{ labels|tojson }}, [
-  { label: {{ _('Risparmio')|tojson }}, data: {{ rows|map(attribute='savings')|list|tojson }} },
-  { label: {{ _('Mercati')|tojson }}, data: {{ rows|map(attribute='markets')|list|tojson }} },
-  { label: {{ _('Debito rimborsato')|tojson }}, data: {{ rows|map(attribute='debt_repaid')|list|tojson }} },
-  { label: {{ _('Nuovi beni')|tojson }}, data: {{ rows|map(attribute='new_assets')|list|tojson }} },
-  { label: {{ _('Altro')|tojson }}, data: {{ rows|map(attribute='other')|list|tojson }} },
+  {% for key, label in steps %}{ label: {{ _(label)|tojson }}, data: {{ rows|map(attribute=key)|list|tojson }} },
+  {% endfor %}
   { type: 'line', label: {{ _('Variazione')|tojson }}, data: {{ rows|map(attribute='change')|list|tojson }}, color: 'primary' },
 ], { stacked: true });
+{% if not bridge.empty %}{{ nwb.bridge_chart('growthBridgeChart', bridge|tojson) }}{% endif %}
 </script>
 {% endblock %}

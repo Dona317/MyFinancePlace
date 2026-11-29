@@ -11,6 +11,7 @@
 {% from "partials/debt_payoff.html" import payoff_chart %}
 {% import "partials/compact_list.html" as cl %}
 {% import "partials/goals_eta.html" as goals_eta %}
+{% import "partials/net_worth_bridge.html" as nwb with context %}
 
 {% block page_title %}{{ _('Dashboard') }}{% endblock %}
 {% block breadcrumb %}<li>{{ _('Dashboard') }}</li>{% endblock %}
@@ -620,7 +621,25 @@
     </div>
   </div>
 
-  {% elif w.id == 'net_worth_bridge' %}{{ ghost(_('Variazione del patrimonio'), _('Da costruire: dirà perché il patrimonio è cambiato nel periodo, a cascata — versamenti, rendite, plus e minusvalenze, costi e tasse. I movimenti che servono ci sono già.'), 'waterfall') }}
+  {% elif w.id == 'net_worth_bridge' %}
+  {# UI-77: why the net worth changed over the period — horizontal bars of the changes only, from zero, green when
+     they add and red when they take (the user's choice B); the net worth at the start and at the end in the
+     header. The same function as Contabilità → Crescita and the year in review #}
+  {% set nb = extra.net_worth_bridge %}
+  {% set nb_title = _('Variazione del patrimonio — %(period)s', period=period_label) %}
+  {% set nb_tip = _('Le barre spiegano la variazione del patrimonio netto nel periodo: risparmio, rendite, mercati, costi, debiti e beni. Acquisti, vendite e giroconti non la cambiano. Verde se aggiunge, rosso se toglie; un clic apre la pagina della voce. Il patrimonio è quello della card, con le quote che i titoli avevano a ogni data.') %}
+  {% if nb and not nb.empty %}
+  {% set nb_sub2 = _('in corso fino a oggi') if nb.partial else _('dal %(first)s al %(last)s', first=nb.first, last=nb.last) %}
+  {% call block_card(nb_title, tip=nb_tip, sub=nwb.bridge_sub(nb), sub2=nb_sub2, link=url_for('accounting.growth'), link_label=_('Crescita')) %}
+    <div class="chart-container chart-h-md"><canvas id="netWorthBridgeChart" class="clickable-chart" role="img" aria-label="{{ _('Variazione del patrimonio: %(amount)s', amount=nb.change|money) }}"></canvas></div>
+  {% endcall %}
+  {% else %}
+  {% set nb_reason = {'future': _('Il periodo scelto deve ancora arrivare: scegli quello in corso o uno passato.')}.get(nb.empty if nb else '',
+                     _('Nessun patrimonio e nessun movimento nel periodo: la cascata si disegna dal primo movimento.')) %}
+  {% call block_card(nb_title, tip=nb_tip, link=url_for('accounting.growth'), link_label=_('Crescita')) %}
+    {{ empty_state(text=nb_reason, compact=True) }}
+  {% endcall %}
+  {% endif %}
   {% elif w.id == 'drawdown' %}
   {# UI-73: how far the holdings are below their highest point, month by month; red under zero (the colour of the
      sign, the user's choice B); the peak from the start of the history, the months of the period (36 in a view
@@ -646,7 +665,23 @@
     {% call empty_state(text=dd_reason, compact=True) %}{% if not uw or uw.empty == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-ghost btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
   {% endcall %}
   {% endif %}
-  {% elif w.id == 'future_net_worth' %}{{ ghost(_('Patrimonio tra 10 anni'), _('Da costruire: il patrimonio di oggi proiettato al ritmo di risparmio attuale, con il rendimento che sceglierai; il passato pieno, il futuro tratteggiato. I dati ci sono già.'), 'line') }}
+  {% elif w.id == 'future_net_worth' %}
+  {# UI-78: the net worth in 10 years at today's pace, in today's euro — the past full, the future dashed, the grey
+     band of the return 2 points lower and higher; the assumptions are those of Pensione e FIRE #}
+  {% set fw = extra.future_net_worth %}
+  {% set fw_tip = _('Il patrimonio di oggi con il risparmio medio degli ultimi 12 mesi (senza le rendite dei titoli, già nel rendimento) e il rendimento e l’inflazione di Pensione e FIRE, in euro di oggi. La banda: rendimento 2 punti più basso o più alto. La liquidità non rende; i debiti scendono con i loro piani e la rata di un debito finito torna risparmio; con un piano salvato, dalla pensione si spende la differenza tra spese e pensione. Parte da oggi: non segue il periodo in alto.') %}
+  {% if fw and not fw.empty %}
+  {% set fw_sub %}{{ _('Nel %(year)s circa', year=fw.end_year) }} <strong>{{ whole(fw.end) }}</strong> ({{ _('da %(low)s a %(high)s', low=whole(fw.end_low), high=whole(fw.end_high)) }}){% endset %}
+  {% set fw_sub2 %}{{ _('risparmio %(amount)s al mese', amount=whole(fw.monthly_saving)) }} · {{ _('rendimento %(rate)s %%, inflazione %(inflation)s %%, in euro di oggi', rate=fw.rate|number(1), inflation=fw.inflation|number(1)) }}{% if fw.retire_year %} · {{ _('pensione nel %(year)s', year=fw.retire_year) }}{% endif %}{% if fw.debt_free_year %} · {{ _('senza debiti dal %(year)s', year=fw.debt_free_year) }}{% endif %}{% endset %}
+  {% call block_card(_('Patrimonio tra 10 anni'), tip=fw_tip, sub=fw_sub, sub2=fw_sub2, link=url_for('forecast.retirement'), link_label=_('Cambia le ipotesi')) %}
+    <div class="chart-container chart-h-md"><canvas id="futureNetWorthChart" role="img" aria-label="{{ _('Patrimonio netto nel %(year)s: circa %(amount)s, da %(low)s a %(high)s', year=fw.end_year, amount=whole(fw.end), low=whole(fw.end_low), high=whole(fw.end_high)) }}"></canvas></div>
+    {% if not fw.plan_saved %}<p class="text-xs text-muted mt-6">{{ _('Rendimento e inflazione proposti: salva il piano in Pensione per usare i tuoi.') }}</p>{% endif %}
+  {% endcall %}
+  {% elif fw and fw.empty == 'none' %}
+  {% call block_card(_('Patrimonio tra 10 anni'), tip=fw_tip, link=url_for('forecast.retirement'), link_label=_('Cambia le ipotesi')) %}
+    {{ empty_state(text=_('Nessun patrimonio e nessun risparmio da proiettare.'), compact=True) }}
+  {% endcall %}
+  {% else %}{{ ghost(_('Patrimonio tra 10 anni'), _('Servono almeno 3 mesi completi di movimenti: poi la proiezione si disegna da sola.'), 'line') }}{% endif %}
   {% elif w.id == 'fire' %}
   {# UI-72: the plan saved on the Pensione page as the fan of its simulations; the probability of success is the
      figure in evidence; without a saved plan, the way to set it (its figures would be invented, UI-19) #}
@@ -960,6 +995,24 @@ if (extra.future_income && extra.future_income.total && shown('future_income') &
        footer: i => {{ _('Totale')|tojson }} + ' ' + formatMoney(fi.coupons[i] + fi.dividends[i] + fi.interest[i])
          + (fi.coupons_gross[i] ? ' · ' + {{ _('cedole lorde')|tojson }} + ' ' + formatMoney(fi.coupons_gross[i]) : ''),
        onClickIndex: () => { window.location.href = {{ url_for('portfolio.income', _anchor='bond-coupons')|tojson }}; } });
+}
+// UI-77: why the net worth changed over the period, the same bars as Contabilità → Crescita
+if (extra.net_worth_bridge && !extra.net_worth_bridge.empty && shown('net_worth_bridge')) {
+  {{ nwb.bridge_chart('netWorthBridgeChart', 'extra.net_worth_bridge') }}
+}
+// UI-78: the net worth in 10 years — the past full green, the future dashed, the band of the return ±2 points grey
+if (extra.future_net_worth && !extra.future_net_worth.empty && shown('future_net_worth')) {
+  const fw = extra.future_net_worth;
+  const now = fw.past.findIndex((v, i) => v !== null && fw.past[i + 1] === null);  // «Oggi»: in the past's line
+  makeLineChart('futureNetWorthChart', fw.labels, [
+    { label: {{ _('Più prudente')|tojson }}, data: fw.low, color: 'textMuted', fill: false, borderWidth: 0, pointRadius: 0,
+      pointHoverRadius: 0, noLegend: true, noTooltipAt: [now] },
+    { label: {{ _('Più ottimista')|tojson }}, data: fw.high, color: 'textMuted', fill: '-1', fillAlpha: 0.12, borderWidth: 0,
+      pointRadius: 0, pointHoverRadius: 0, noLegend: true, noTooltipAt: [now] },
+    { label: {{ _('Patrimonio netto')|tojson }}, data: fw.past, color: 'positive', fill: false, tension: 0, pointRadius: 3 },
+    { label: {{ _('Proiezione')|tojson }}, data: fw.central, color: 'positive', fill: false, tension: 0, dash: [6, 4],
+      pointRadius: 0, noTooltipAt: [now] },
+  ], { money: true, legend: false, skipNull: true });
 }
 if (extra.big_expenses && extra.big_expenses.total && shown('big_expenses')) {
   makeBarChart('bigExpensesChart', extra.big_expenses.labels, [

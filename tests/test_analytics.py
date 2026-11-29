@@ -123,3 +123,23 @@ def test_transaction_form_links(client, db):
                                            "description": "Rata auto", "debt_id": str(loan.id)})
     tx = Transaction.query.one()
     assert tx.debt_id == loan.id and tx.holding_id is None
+
+
+def test_saving_pace_over_the_months_the_archive_covers(db):
+    """P9: the one saving pace — the last 12 complete months, a month on average over the months the archive covers
+    (an archive of three months is not a year with nine empty months); the month under way does not count."""
+    today = date(2026, 10, 13)
+    assert analytics.saving_pace(today)["months"] == 0 and analytics.saving_pace(today)["monthly"] == 0
+    db.session.add_all([
+        make_tx(date=date(2026, 7, 3), description="Stipendio", amount=2000, type="income", category="Stipendio"),
+        make_tx(date=date(2026, 7, 20), description="Spesa", amount=500, category="Spesa"),
+        make_tx(date=date(2026, 8, 3), description="Stipendio", amount=2000, type="income", category="Stipendio"),
+        make_tx(date=date(2026, 9, 10), description="Spesa", amount=1500, category="Spesa"),
+        make_tx(date=date(2026, 10, 5), description="Premio", amount=9999, type="income", category="Bonus"),
+    ])
+    db.session.commit()
+    pace = analytics.saving_pace(today)
+    assert (pace["months"], pace["income"], pace["expenses"], pace["saving"]) == (3, 4000, 2000, 2000)
+    assert (pace["monthly"], pace["monthly_income"], pace["monthly_expenses"]) == (666.67, 1333.33, 666.67)
+    # a full year: twelve months, whatever came before
+    assert analytics.saving_pace(date(2027, 9, 1))["months"] == 12

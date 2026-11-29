@@ -17,7 +17,16 @@ from app.models.account import Account
 from app.models.personal_loan import PersonalLoan
 from app.models.transaction import Transaction
 from app.models.wealth import Debt, Holding, HoldingPrice, Snapshot
-from app.services import accounts, asset_classes, currency, fund_facts, market_data, request_cache, settings_store
+from app.services import (
+    accounts,
+    asset_classes,
+    currency,
+    fund_facts,
+    holding_moves,
+    market_data,
+    request_cache,
+    settings_store,
+)
 from app.services.i18n import N_
 from app.services.periods import add_months, last_complete_months
 from app.services.totals import LINE_CATEGORY, LINE_VALUE, lines_query, value_total
@@ -271,15 +280,9 @@ def _by_month(level: float, path: list[tuple[date, float]], today: date, span: i
     return out
 
 
-def payoff(today: date | None = None) -> dict:
-    """P5 (GRAFICI_IN_ARRIVO): the debts from what is really owed today down to zero, month by month — the plan's
-    installment and rate applied to today's balance (the one typed, the loan's account, else the plan's), from the
-    first installment still due (the month after today when the plan has none left). The contract (the plan as
-    signed) is the comparison, shown only when it is more than 1 % away. A debt without an installment is «senza
-    piano», one whose installment does not cover the interest never ends: both are left out of the curve and listed.
-    `other_debts`: the «Debiti vari» and what is owed to people, which have no plan. JSON-safe: only numbers and
-    strings (dates as «mm/aa», «mm/aaaa» or ISO)."""
-    today = today or date.today()
+def _paths(today: date) -> tuple[list, list[dict], list[dict]]:
+    """The debts owed today: those with a plan that ends — (real path, contract, row, debt) — those whose installment
+    does not cover the interest, and those without an installment (payoff)."""
     planned, no_plan, never = [], [], []
     for debt in debts(by_name=True):
         summary = debt_summary(debt, today)
@@ -303,8 +306,33 @@ def payoff(today: date | None = None) -> dict:
         else:  # an installment without a dated plan: no contract to compare, the real path stands for it
             signed = (owed, [(due, left) for due, left, _i in real])
         row.update(state="ok", end=real[-1][0].strftime("%m/%Y"), months=len(real),
-                   interest_left=_money(sum(i for _due, _left, i in real)))
-        planned.append((real, signed, row))
+                   interest_left=_money(sum(i for _due, _left, i in real)), installment=payment)
+        planned.append((real, signed, row, debt))
+    return planned, no_plan, never
+
+
+def payoff_paths(today: date | None = None, span: int = 120) -> list[dict]:
+    """The debts with a plan that ends, each one's curve of payoff() (what is owed today, then at the end of each of
+    the next `span` months), its installment and whether its movements are on a loan account (F34: the capital of
+    the installment is a giroconto, not an expense). The projection of the net worth (planning.net_worth_path)."""
+    today = today or date.today()
+    found, _no_plan, _never = _paths(today)
+    return [{"id": row["id"], "installment": row["installment"], "account": bool(debt.account_id),
+             "path": _by_month(row["balance"], [(due, left) for due, left, _i in real], today, span)}
+            for real, _signed, row, debt in found]
+
+
+def payoff(today: date | None = None) -> dict:
+    """P5 (GRAFICI_IN_ARRIVO): the debts from what is really owed today down to zero, month by month — the plan's
+    installment and rate applied to today's balance (the one typed, the loan's account, else the plan's), from the
+    first installment still due (the month after today when the plan has none left). The contract (the plan as
+    signed) is the comparison, shown only when it is more than 1 % away. A debt without an installment is «senza
+    piano», one whose installment does not cover the interest never ends: both are left out of the curve and listed.
+    `other_debts`: the «Debiti vari» and what is owed to people, which have no plan. JSON-safe: only numbers and
+    strings (dates as «mm/aa», «mm/aaaa» or ISO)."""
+    today = today or date.today()
+    found, no_plan, never = _paths(today)
+    planned = [(real, signed, row) for real, signed, row, _debt in found]
     # at least one month: a last installment still due this month is in the next month's point (_by_month), so the
     # curve has its two points — today and zero — instead of today alone
     months = max((max(_month_gap(today, real[-1][0]), 1) for real, _s, _r in planned), default=0)
@@ -400,12 +428,33 @@ def _recorded_prices(on: date, store: dict, first: bool) -> dict[int, tuple[date
     return found
 
 
+def units_after(on: date) -> dict[int, float]:
+    """Units bought minus sold after `on`, by holding: what is held today less these is what was held then (the
+    trades are read once per request, each date answered once)."""
+    store = request_cache.data().setdefault("units_after", {})
+    if on not in store:
+        totals: dict[int, Decimal] = defaultdict(Decimal)
+        for trade in holding_moves.trades():
+            if trade.date > on:
+                totals[trade.holding_id] += trade.units
+        store[on] = {hid: float(units) for hid, units in totals.items()}
+    return store[on]
+
+
+def held_units(holding: Holding, on: date) -> float:
+    """P8 (GRAFICI_IN_ARRIVO): the units a holding had at the end of `on` — today's quantity less the trades since,
+    × its multiplier. A holding sold out since then still has what it held; one bought later has none."""
+    quantity = float(holding.quantity or 0) - units_after(on).get(holding.id, 0.0)
+    return quantity * float(holding.multiplier if holding.multiplier is not None else 1)
+
+
 def value_on(holding: Holding, on: date | None, prices: dict[int, float] | None = None) -> float:
-    """The holding's value on a date: at the latest price recorded by then; with none, at its current price."""
+    """The holding's value on a date: the units it had then (P8: not today's) at the latest price recorded by then;
+    with no price recorded, at its current price. Today and later: its value now."""
     if on is None or on >= date.today():
         return holding.value
     price = (prices if prices is not None else prices_on(on)).get(holding.id)
-    return holding.units * price if price is not None else holding.value
+    return held_units(holding, on) * (price if price is not None else holding.price)
 
 
 def record_price(holding: Holding, price, on: date | None = None, native=None, currency: str | None = None) -> None:
@@ -539,8 +588,11 @@ def _people_balances(on: date) -> tuple[float, float]:
 
 def balance_sheet(on: date | None = None) -> dict:
     """
-    Assets and liabilities on a date. Holdings are valued at the latest price recorded by that date (their current
-    price when none was); debts follow their amortization plan; cash is the balance of the transactions.
+    Assets and liabilities on a date. Holdings are valued with the units they had that day (P8, 29 Nov 2026: before,
+    today's units — a holding sold since vanished from the past, one bought later swelled it) at the latest price
+    recorded by then (their current price when none was); debts follow their amortization plan, plus the «Debiti
+    vari» and the money between people; cash is the balance of the transactions. The one net worth of the app: the
+    card, «Andamento del patrimonio», Crescita, the bridge of the period and the projection all read it.
     """
     today = date.today()
     on = on or today
@@ -566,7 +618,8 @@ def balance_sheet(on: date | None = None) -> dict:
             line = N_("Prestiti a lungo termine")
         liabilities[line] += summary["balance"]
         debt_rows.append({"name": debt.name, "type": debt.type, "line": line, "balance": summary["balance"]})
-    other_debts = debt_picture(on)["extra"]  # F40: only what the Debiti section does not already count
+    picture = debt_picture(on)
+    other_debts = picture["extra"]  # F40: only what the Debiti section does not already count
     if other_debts:
         liabilities[OTHER_DEBTS] += other_debts
     owed, owing = _people_balances(on)  # F22: money between people
@@ -595,6 +648,8 @@ def balance_sheet(on: date | None = None) -> dict:
         "cash": _money(assets["Liquidità"]),
         "investments": _money(assets[INVESTMENTS]),
         "debts": debt_rows,
+        # F40: the Debiti section, what the Debiti accounts explain, and the debts in all (net_worth_growth.between)
+        "debt_picture": picture,
     }
 
 

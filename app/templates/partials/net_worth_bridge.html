@@ -1,0 +1,55 @@
+{# UI-77: why the net worth changed over a span (net_worth_growth.bridge), the same in the dashboard's «Variazione del
+   patrimonio» and on Contabilità → Crescita: horizontal floating bars of the changes only, from zero — each step
+   from where the one before ended, the change itself last, from zero — coloured by sign (the user's choice B: green
+   when it adds, red when it takes); the net worth at the start and at the end are in the header, not bars. No
+   legend; the tooltip: the amount, its share of the change and what is in the step. A click opens the page of the
+   step. Import it «with context» (it asks allowed()). #}
+
+{# The page each step opens, for who may use it #}
+{% macro bridge_links() -%}
+{{ {'savings': url_for('accounting.cash_flow'),
+    'income': url_for('portfolio.income') if allowed('portfolio') else none,
+    'markets': url_for('portfolio.performance_page') if allowed('portfolio') else none,
+    'fees': url_for('portfolio.orders_page') if allowed('portfolio') else none,
+    'taxes': url_for('portfolio.orders_page') if allowed('portfolio') else none,
+    'debts': url_for('debt.index') if allowed('debt') else none,
+    'assets': url_for('portfolio.index') if allowed('portfolio') else none,
+    'other': url_for('accounting.growth'),
+    'change': url_for('accounting.growth')}|tojson }}
+{%- endmacro %}
+
+{# The header's line: «Da 182.400 € a 191.150 € · +8.750 € (+4,8 %)» #}
+{% macro bridge_sub(b) -%}
+{{ _('Da %(start)s a %(end)s', start=b.opening|money, end=b.closing|money) }} ·
+<strong class="{{ 'text-positive' if b.change > 0 else ('text-negative' if b.change < 0 else '') }}">{{ '+' if b.change > 0 }}{{ b.change|money }}{% if b.pct is not none %} ({{ '+' if b.pct > 0 }}{{ b.pct|number(1) }} %){% endif %}</strong>
+{%- endmacro %}
+
+{# The chart. `b`: a JS expression of the object (steps with label, low, high, value, share, key). Written inside a
+   <script>. #}
+{% macro bridge_chart(canvas_id, b) -%}
+(() => {
+  const b = {{ b }};
+  const links = {{ bridge_links() }};
+  const notes = {
+    savings: {{ _('Entrate meno uscite, senza le rendite e i costi dei titoli; la rata intera di un mutuo è un’uscita.')|tojson }},
+    income: {{ _('Dividendi, cedole e interessi.')|tojson }},
+    markets: {{ _('Guadagni e perdite di titoli, fondi e conti deposito, al netto di acquisti e vendite.')|tojson }},
+    fees: {{ _('Le commissioni delle operazioni e quelle della categoria Commissioni.')|tojson }},
+    taxes: {{ _('Le imposte dei titoli e l’imposta di bollo (categoria Bollo).')|tojson }},
+    debts: {{ _('Il capitale rimborsato dai piani dei debiti; un debito nuovo senza soldi arrivati (un mutuo per la casa) è negativo.')|tojson }},
+    assets: {{ _('Case, auto e beni di valore, anche il valore che perdono, e le posizioni entrate senza versamenti.')|tojson }},
+    other: {{ _('Cambi, rettifiche dei saldi, categorie escluse dalle analisi, prestiti tra persone.')|tojson }},
+    change: {{ _('La variazione del patrimonio netto nel periodo.')|tojson }},
+  };
+  const signed = v => (v > 0 ? '+' : '') + formatMoney(v);
+  const pct = v => Number(v).toLocaleString(document.documentElement.dataset.locale || 'it-IT', { maximumFractionDigits: 1 });
+  makeBarChart({{ canvas_id|tojson }}, b.steps.map(s => s.label), [
+    { label: {{ _('Variazione del patrimonio')|tojson }}, data: b.steps.map(s => [s.low, s.high]),
+      colors: b.steps.map(s => s.value >= 0 ? 'positive' : 'negative') },
+  ], { horizontal: true, legend: false,
+       label: i => signed(b.steps[i].value) + (b.steps[i].key !== 'change' && b.steps[i].share !== null
+         ? ' · ' + {{ _('%(pct)s %% della variazione', pct='{pct}')|tojson }}.replace('{pct}', pct(b.steps[i].share)) : ''),
+       footer: i => notes[b.steps[i].key] || '',
+       onClickIndex: i => { const url = links[b.steps[i].key]; if (url) window.location.href = url; } });
+})();
+{%- endmacro %}
