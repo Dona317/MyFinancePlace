@@ -328,14 +328,11 @@ def reveal() -> list[str]:
         block, shape = REVEALED_SHAPES.get(key, (key, {}))
         changes.setdefault(block, {"visible": True}).update(shape)
 
-    def apply(items) -> None:
-        for item in items or []:
-            if isinstance(item, dict) and item.get("id") in changes:
-                item.update(changes[item["id"]])
-
     saved = settings_store.get_json(LAYOUT_SETTING, None, expect=list)
     if saved:
-        apply(saved)
+        for item in saved:
+            if isinstance(item, dict) and item.get("id") in changes:
+                item.update(changes[item["id"]])
         settings_store.set_json(LAYOUT_SETTING, saved)
     if "sankey" in changes:  # its switch in Impostazioni → Dashboard, on again with it
         ui = settings_store.get_json(UI_SETTINGS_KEY, None, expect=dict)

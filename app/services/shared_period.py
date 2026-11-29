@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urlencode, urlsplit
 
-from flask import flash, g, has_request_context, request
+from flask import flash, has_request_context, request
 from flask_babel import format_date
 from flask_babel import gettext as _
 
@@ -227,13 +227,21 @@ def _share(found: Period, today: date) -> Period:
     instead, and once it is really shown main.js asks for it again, which shares the period."""
     if found != saved(today):
         if prefetched():
-            g.period_unshared = True
+            request.environ[UNSHARED_KEY] = True  # on the request: a test client may keep one app context (and g)
             return found
         save(found)
         if has_request_context() and urlsplit(request.referrer or "").path != request.path:
             # UI-61: shown in the period row as its «changed» state (in the messages when the page has no row)
             flash(_("Periodo: %(label)s", label=found.label()), "period")
     return found
+
+
+UNSHARED_KEY = "mfp.period_unshared"
+
+
+def unshared() -> bool:
+    """This request drew a page fetched ahead, whose period was not shared (see _share)."""
+    return has_request_context() and bool(request.environ.get(UNSHARED_KEY))
 
 
 def prefetched() -> bool:

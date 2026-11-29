@@ -332,7 +332,7 @@
       </div><!-- /page-head -->
       {% endif %}
       {% if head_period %}
-      <div class="period-row{{ ' is-changed' if period_changed }}" role="group" aria-label="{{ _('Periodo della pagina') }}"{% if g.period_unshared %} data-period-unshared{% endif %}>
+      <div class="period-row{{ ' is-changed' if period_changed }}" role="group" aria-label="{{ _('Periodo della pagina') }}"{% if period_unshared() %} data-period-unshared{% endif %}>
         {{ head_period }}
         {% for message in period_changed %}<span class="period-changed" role="status"><i class="bi bi-arrow-repeat"></i> {{ message }} · {{ _('cambiato dal link') }}</span>{% endfor %}
       </div><!-- /period-row -->

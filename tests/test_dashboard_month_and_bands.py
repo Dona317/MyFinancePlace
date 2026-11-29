@@ -148,9 +148,10 @@ def test_an_arrangement_saved_now_needs_no_step(db):
 def test_the_flow_of_money_covers_the_current_month_unless_one_is_chosen(client, db):
     today = date.today()
     page = client.get(f"/dashboard?year={today.year}").get_data(as_text=True)
-    assert "Flusso del denaro — " in page and "Riferito al mese in corso, aggiornato a oggi" in page
-    # drawn, or an empty month: the grey sketch (UI-19, UI-70)
-    assert f'data-start="{today.replace(day=1).isoformat()}"' in page or "Il flusso si disegna appena il mese ha entrate o uscite." in page
+    assert "Flusso del denaro — " in page
+    # drawn for the month under way (its «i» says so), or an empty month: the grey sketch (UI-19, UI-70)
+    drawn = f'data-start="{today.replace(day=1).isoformat()}"' in page and "Riferito al mese in corso, aggiornato a oggi" in page
+    assert drawn or "Il flusso si disegna appena il mese ha entrate o uscite." in page
 
 
 def test_the_flow_of_money_follows_a_single_month_chosen(client, db):

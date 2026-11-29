@@ -123,5 +123,5 @@ def register_context(app: Flask) -> None:
         return {"settings": current_settings(), "palette_vars": lambda: palettes.css_vars(current_settings()), "notification_count": notification_count, "display": display.prefs(),
                 "current_language": current_language, "working_client": working_client, "no_accounts": no_accounts, "period_view": period_view, "archive_choices": archive_choices, "shown_archive": shown_archive, "is_own_archive": is_own_archive, "archive_owner": archive_owner, "client_groups": client_groups, "ui_font": current_font,
                 "shown": sections.in_menu, "allowed": sections.allowed, "shown_any": lambda *keys: any(sections.in_menu(k) for k in keys),
-                "year_days": shared_period.year_text, "month_days": shared_period.month_text, "month_day": shared_period.month_day_text, "ahead_days": shared_period.ahead_text,
+                "period_unshared": shared_period.unshared, "year_days": shared_period.year_text, "month_days": shared_period.month_text, "month_day": shared_period.month_day_text, "ahead_days": shared_period.ahead_text,
                 "page_menu": page_index.menu, "page_search_rows": page_index.search_rows, "first_steps": first_steps, "rate_problems": rate_problems}
