@@ -18,7 +18,7 @@
 
 <!-- KPI ──────────────────────────────────────────────────────────────────── -->
 <div class="kpi-grid mb-24">
-  {{ kpi('shield-check', _('Polizze attive'), value=active_count, cls='kpi-primary', sub=(_('non scadute'))) }}
+  {{ kpi('shield-check', _('Polizze attive'), value=active_count, cls='kpi-neutral', sub=(_('non scadute'))) }}
   {{ kpi('cash-stack', _('Premio annuo totale'), value=annual_total|money, cls='kpi-negative', sub=(_('%(amount)s al mese', amount=(annual_total / 12)|money))) }}
   {{ kpi('calendar-event', _('Prossima scadenza'), value=(next_expiry.expiry_date|it_date if next_expiry else '—'), cls='kpi-warning', sub=((next_expiry.type ~ ' · ' ~ next_expiry.company) if next_expiry else _('Nessuna scadenza'))) }}
   {{ kpi('umbrella', _('Copertura totale'), value=coverage_total|money, cls='kpi-positive', sub=(_('massimali cumulati'))) }}

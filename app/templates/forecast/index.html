@@ -94,7 +94,7 @@
   {% call blocks.tools() %}{{ widgets[w.id][0] }}{% endcall %}
   {% if w.id == 'kpi' %}
   <div class="kpi-grid">
-    {{ kpi('calendar-check', _('Chiusura %(month)s', month=cur.label), amount=cur.net, cls='kpi-primary', value_class=('positive' if cur.net >= 0 else 'negative'), sub=(_('Registrato fino al %(day)s + previsto', day=fc.cutoff|it_date))) }}
+    {{ kpi('calendar-check', _('Chiusura %(month)s', month=cur.label), amount=cur.net, cls='kpi-neutral', value_class=('positive' if cur.net >= 0 else 'negative'), sub=(_('Registrato fino al %(day)s + previsto', day=fc.cutoff|it_date))) }}
     {% if nxt %}
     {{ kpi('arrow-down-circle', _('Entrate %(month)s', month=nxt.label), amount=nxt.income, cls='kpi-positive', sub=(_('di cui ricorrenti %(amount)s', amount=nxt.scheduled_income|money))) }}
     {{ kpi('arrow-up-circle', _('Uscite %(month)s', month=nxt.label), amount=nxt.expenses, cls='kpi-negative', sub=(_('di cui ricorrenti %(amount)s', amount=nxt.scheduled_expenses|money))) }}

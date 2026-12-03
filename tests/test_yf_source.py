@@ -106,6 +106,7 @@ def test_the_second_source_of_the_filler(app, db, store, monkeypatch):
         raise OSError("Yahoo: 429 Too Many Requests")
     monkeypatch.setattr(history_filler, "SOURCES", (("yahoo", yahoo_down), *history_filler.SOURCES[1:]))
     monkeypatch.setattr(yf_source, "_library", lambda: library)
+    monkeypatch.setattr(yf_source, "available", lambda: True)  # the library stands in for the real one, installed or not
     app.config["YFINANCE"] = True
     try:
         result = history_filler.fill(history_filler.targets(TODAY)[0], TODAY)

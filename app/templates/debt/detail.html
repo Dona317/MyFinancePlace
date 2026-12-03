@@ -17,7 +17,7 @@
   {{ kpi('credit-card-2-back', _('Residuo oggi'), value=summary.balance|money, cls='kpi-purple', sub=(_('dal conto del prestito') if d.account_id else _('saldo inserito da te') if d.balance is not none else _('dal piano di ammortamento'))) }}
   {% call kpi('calendar-check', _('Rata mensile'), value=(summary.installment|money if summary.installment else '—'), cls='kpi-warning') %}{{ d.type|tr }} · {{ _('tasso %(rate)s%%', rate=d.annual_rate|number(3)) }}{% endcall %}
   {{ kpi('hourglass-split', _('Rate rimanenti'), value=summary.months_left, sub=(_('ultima il %(date)s', date=summary.end_date|it_date) if summary.end_date else '')) }}
-  {{ kpi('percent', _('Interessi ancora da pagare'), value=summary.interest_left|money, cls='kpi-primary', sub=(_("%(amount)s pagati quest'anno", amount=summary.interest_ytd|money))) }}
+  {{ kpi('percent', _('Interessi ancora da pagare'), value=summary.interest_left|money, cls='kpi-neutral', sub=(_("%(amount)s pagati quest'anno", amount=summary.interest_ytd|money))) }}
 </div>
 
 {% if summary.never_ends %}

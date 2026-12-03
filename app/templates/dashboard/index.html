@@ -80,7 +80,7 @@
 {% for k in kpi_layout %}
 {% if k.id == 'net_worth' and settings.dashboard_net_worth %}
 {% call kpi_slot(k) %}
-  <div class="kpi-card kpi-click kpi-primary" data-href="{{ url_for('accounting.balance_sheet', date=as_of.isoformat()) }}" title="{{ _('Apri lo stato patrimoniale') }}">
+  <div class="kpi-card kpi-click kpi-neutral" data-href="{{ url_for('accounting.balance_sheet', date=as_of.isoformat()) }}" title="{{ _('Apri lo stato patrimoniale') }}">
     <div class="kpi-icon"><i class="bi bi-bank"></i></div>
     <div class="kpi-label">{{ _('Patrimonio netto') }}</div>
     <div class="kpi-value" data-amount="{{ kpis.net_worth }}">—</div>

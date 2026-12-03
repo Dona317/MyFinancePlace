@@ -30,7 +30,7 @@
   {{ kpi('cash-stack', _('Flusso operativo'), value=report.operating|money, cls='kpi-positive', value_class=('text-negative' if report.operating < 0 else 'text-positive'), sub=(was('operating') if previous else _('Entrate − Uscite'))) }}
   {{ kpi('graph-up', _('Flusso degli investimenti'), value=report.investing|money, sub=(was('investing') if previous else _('Investimenti netti'))) }}
   {{ kpi('bank2', _('Flusso finanziario'), value=report.financing|money, cls='kpi-warning', sub=(was('financing') if previous else _('Prestiti e rimborsi'))) }}
-  {{ kpi('wallet2', _('Variazione netta della cassa'), value=report.net_change|money, cls='kpi-primary', sub=(was('net_change') if previous else _('Apertura → Chiusura'))) }}
+  {{ kpi('wallet2', _('Variazione netta della cassa'), value=report.net_change|money, cls='kpi-neutral', sub=(was('net_change') if previous else _('Apertura → Chiusura'))) }}
 </div>
 {# the operating flow comes from the income and the expenses of the year: their pages, on the same year #}
 {% if shown('reports') %}

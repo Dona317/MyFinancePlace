@@ -341,7 +341,8 @@ def test_windows_registration(monkeypatch, tmp_path):
 
 
 def test_tray_only_on_windows(monkeypatch):
-    assert not tray.supported()  # these tests run on Linux
+    monkeypatch.setattr(sys, "platform", "linux")  # the tests run on Linux in CI, on Windows on a developer's PC
+    assert not tray.supported()
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setitem(sys.modules, "pystray", None)  # not installed
     assert not tray.supported()

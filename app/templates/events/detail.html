@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="kpi-grid mb-24">
-  {{ kpi('cash-coin', _('Costo'), value=summary.net|money, cls='kpi-primary', sub=_('%(count)s movimenti', count=summary.count)) }}
+  {{ kpi('cash-coin', _('Costo'), value=summary.net|money, cls='kpi-neutral', sub=_('%(count)s movimenti', count=summary.count)) }}
   {{ kpi('calendar-event', _('Al giorno'), value=summary.per_day|money, sub=_('%(days)s giorni', days=summary.days)) }}
   {% if event.budget is not none %}
   {{ kpi('clipboard-check', _('Budget'), value=event.budget|money, cls='kpi-negative' if summary.left < 0 else 'kpi-positive',

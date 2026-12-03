@@ -13,7 +13,7 @@
 
 <div class="kpi-grid mb-16">
   {{ kpi('percent', _('Detrazioni stimate'), amount=data.detrazioni, cls='kpi-positive', sub=_('meno imposta nel 730 %(next)s', next=year + 1)) }}
-  {{ kpi('dash-circle', _('Deduzioni'), amount=data.deduzioni, cls='kpi-primary',
+  {{ kpi('dash-circle', _('Deduzioni'), amount=data.deduzioni, cls='kpi-neutral',
          sub=_('meno reddito: valgono %(low)s–%(high)s', low=(data.deduzioni * data.rates[0] / 100)|money, high=(data.deduzioni * data.rates[-1] / 100)|money)) }}
   {{ kpi('list-check', _('Voci con spese'), value=data.lines|length, cls='kpi-neutral', sub=_('su %(count)s del quadro E', count=data.all_lines|length)) }}
   {{ kpi('tag', _('Da assegnare'), value=data.unassigned|length, cls=('kpi-warning' if data.unassigned else 'kpi-neutral'), sub=_('spese con tag «detraibile» fuori dalle voci')) }}

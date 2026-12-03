@@ -15,7 +15,7 @@
 
 {% block content %}
 <div class="kpi-grid mb-24">
-  {% call kpi('bank', _('Saldo oggi'), value=balance|money(symbol), cls='kpi-primary', value_class=('text-negative' if balance < 0)) %}{{ kinds.get(account.kind, account.kind) }}{% if account.iban_tail %} · …{{ account.iban_tail }}{% endif %}{% endcall %}
+  {% call kpi('bank', _('Saldo oggi'), value=balance|money(symbol), cls='kpi-neutral', value_class=('text-negative' if balance < 0)) %}{{ kinds.get(account.kind, account.kind) }}{% if account.iban_tail %} · …{{ account.iban_tail }}{% endif %}{% endcall %}
   {{ kpi('flag', _('Saldo iniziale'), value=account.opening_balance|money(symbol), sub=(_('prima della prima transazione'))) }}
   {{ kpi('check2-circle', _('Riconciliato'), value=(account.reconciled_on|it_date if account.reconciled_on else _('Mai')), cls=('kpi-positive' if account.reconciled_on else 'kpi-warning'), sub=(_('saldo %(amount)s', amount=account.reconciled_balance|money(symbol)) if account.reconciled_on else _("confronta con l'estratto qui sotto"))) }}
 </div>

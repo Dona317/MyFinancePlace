@@ -37,7 +37,7 @@
 <div class="kpi-grid mb-24">
   {{ kpi('wallet2', _('Totale attività'), value=sheet.total_assets|money, cls='kpi-positive', value_class='text-positive', sub=(_('il %(date)s: %(value)s', date=previous.date|it_date, value=previous.total_assets|money) if previous else none)) }}
   {{ kpi('exclamation-circle', _('Totale passività'), value=sheet.total_liabilities|money, cls='kpi-negative', value_class='text-negative', sub=(_('il %(date)s: %(value)s', date=previous.date|it_date, value=previous.total_liabilities|money) if previous else none)) }}
-  {{ kpi('bank', _('Patrimonio netto'), value=sheet.net_worth|money, cls='kpi-primary', sub=(_('il %(date)s: %(value)s', date=previous.date|it_date, value=previous.net_worth|money) if previous else _('al %(date)s', date=sheet.date|it_date))) }}
+  {{ kpi('bank', _('Patrimonio netto'), value=sheet.net_worth|money, cls='kpi-neutral', sub=(_('il %(date)s: %(value)s', date=previous.date|it_date, value=previous.net_worth|money) if previous else _('al %(date)s', date=sheet.date|it_date))) }}
 </div>
 
 <div class="row-2">

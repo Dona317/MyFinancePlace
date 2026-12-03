@@ -35,7 +35,7 @@
 
 <div class="kpi-grid mb-24">
   {{ kpi('clock-history', left.title, value=left.net_worth|money, sub=(_('patrimonio netto al %(day)s', day=left.date|it_date))) }}
-  {{ kpi('calendar-check', right.title, value=right.net_worth|money, cls='kpi-primary', sub=(_('patrimonio netto al %(day)s', day=right.date|it_date))) }}
+  {{ kpi('calendar-check', right.title, value=right.net_worth|money, cls='kpi-neutral', sub=(_('patrimonio netto al %(day)s', day=right.date|it_date))) }}
   {% set change = right.net_worth - left.net_worth %}
   {% call kpi('graph-' ~ ('up' if change >= 0 else 'down') ~ '-arrow', _('Variazione'), value=('+' if change > 0 else '') ~ change|money,
             cls=('kpi-positive' if change >= 0 else 'kpi-negative'), value_class=('text-positive' if change >= 0 else 'text-negative')) %}

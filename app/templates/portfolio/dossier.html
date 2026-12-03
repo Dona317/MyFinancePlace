@@ -19,7 +19,7 @@
 </p>
 
 <div class="kpi-grid mb-24">
-  {{ kpi('safe', _('Totale'), value=total|money, cls='kpi-primary', sub=_('titoli + liquidità')) }}
+  {{ kpi('safe', _('Totale'), value=total|money, cls='kpi-neutral', sub=_('titoli + liquidità')) }}
   {{ kpi('briefcase', _('Titoli'), value=summary.value|money, sub=_('ai prezzi più recenti')) }}
   {{ kpi('cash-coin', _('Liquidità'), value=cash|money, sub=_('saldo del conto di regolamento')) }}
   {{ kpi('graph-' ~ ('up' if summary.gain >= 0 else 'down') ~ '-arrow', _('Guadagno'), value=('+' if summary.gain > 0 else '') ~ summary.gain|money,

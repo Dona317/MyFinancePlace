@@ -15,7 +15,7 @@
 {% block content %}
 
 <div class="kpi-grid mb-24">
-  {{ kpi('briefcase', _('Valore'), value=o.value|money, cls='kpi-primary', sub=_('ai prezzi più recenti')) }}
+  {{ kpi('briefcase', _('Valore'), value=o.value|money, cls='kpi-neutral', sub=_('ai prezzi più recenti')) }}
   {{ kpi('piggy-bank', _('Versato netto'), value=o.invested|money, sub=_('acquisti con commissioni meno vendite')) }}
   {{ kpi('graph-' ~ ('up' if o.gain >= 0 else 'down') ~ '-arrow', _('Guadagno'), value=('+' if o.gain > 0 else '') ~ o.gain|money,
          cls=('kpi-positive' if o.gain >= 0 else 'kpi-negative'), value_class=('text-positive' if o.gain >= 0 else 'text-negative'),

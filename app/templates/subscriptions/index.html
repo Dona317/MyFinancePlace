@@ -30,7 +30,7 @@
 {% block content %}
 <div class="kpi-grid mb-16">
   {{ kpi('calendar-month', _('Al mese'), amount=(-data.monthly if kind == 'expense' else data.monthly), cls=('kpi-negative' if kind == 'expense' else 'kpi-positive'), sub=_('equivalente mensile')) }}
-  {{ kpi('calendar3', _("All'anno"), amount=(-data.yearly if kind == 'expense' else data.yearly), cls='kpi-primary', sub=_('ai prezzi attuali')) }}
+  {{ kpi('calendar3', _("All'anno"), amount=(-data.yearly if kind == 'expense' else data.yearly), cls='kpi-neutral', sub=_('ai prezzi attuali')) }}
   {{ kpi('arrow-repeat', _('Attivi'), value=data.count, cls='kpi-warning', sub=(_('%(count)s da confermare', count=data.to_confirm) if data.to_confirm else _('tutti confermati'))) }}
   {{ kpi('clock', _('Prossimi %(days)s giorni', days=data.upcoming_days), amount=(-data.upcoming if kind == 'expense' else data.upcoming), sub=(_('%(count)s aumenti di prezzo', count=data.increases) if data.increases else _('nessun aumento di prezzo'))) }}
 </div>

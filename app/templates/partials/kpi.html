@@ -3,7 +3,7 @@
    dashboard, which has markup of its own. `amount` leaves the value to the browser, which formats it in the chosen
    currency; a line below with markup goes in a {% call %} block instead of `sub`. `icon` is kept for the callers but
    not drawn (the row has no icons). The colour follows the meaning (DESIGN.md 2.2): `cls` kpi-positive / -negative /
-   -blue / -purple colour the figure; kpi-primary, -warning and -neutral leave it plain (orange is for actions). #}
+   -blue / -purple colour the figure; kpi-neutral, -warning and -neutral leave it plain (orange is for actions). #}
 {% macro kpi(icon, label, value='—', sub=none, cls='kpi-neutral', value_class='', amount=none, value_style='') -%}
 {% set tone = {'kpi-positive': 'positive', 'kpi-negative': 'negative', 'kpi-blue': 'blue', 'kpi-purple': 'purple'}.get(cls) %}
 <div class="stat{{ ' stat-' ~ tone if tone }}" role="listitem">

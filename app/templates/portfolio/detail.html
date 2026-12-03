@@ -27,7 +27,7 @@
 </p>
 
 <div class="kpi-grid mb-24">
-  {{ kpi('briefcase', _('Valore'), value=holding.value|money, cls='kpi-primary',
+  {{ kpi('briefcase', _('Valore'), value=holding.value|money, cls='kpi-neutral',
          sub=_('%(units)s quote × %(price)s', units=holding.quantity|number(4), price=holding.price|money)) }}
   {{ kpi('graph-' ~ ('up' if perf.unrealized >= 0 else 'down') ~ '-arrow', _('Guadagno non realizzato'),
          value=('+' if perf.unrealized > 0 else '') ~ perf.unrealized|money, cls=('kpi-positive' if perf.unrealized >= 0 else 'kpi-negative'),

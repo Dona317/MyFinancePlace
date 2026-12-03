@@ -19,7 +19,7 @@
 <div class="kpi-grid mb-16">
   {{ kpi('graph-up-arrow', _('Plusvalenze'), amount=gains, cls='kpi-positive', sub=_('vendite in guadagno nel %(year)s', year=year)) }}
   {{ kpi('graph-down-arrow', _('Minusvalenze'), amount=-losses, cls='kpi-negative', sub=_('vendite in perdita nel %(year)s', year=year)) }}
-  {{ kpi('arrow-left-right', _('Compensate'), amount=data.boxes|sum(attribute='offset'), cls='kpi-primary', sub=_('plusvalenze annullate da minus precedenti')) }}
+  {{ kpi('arrow-left-right', _('Compensate'), amount=data.boxes|sum(attribute='offset'), cls='kpi-neutral', sub=_('plusvalenze annullate da minus precedenti')) }}
   {{ kpi('bank', _('Imposta stimata'), amount=-data.tax, cls='kpi-warning', sub=_('26%%, titoli di Stato 12,5%%, cripto 33%% dal 2026')) }}
 </div>
 

@@ -19,7 +19,7 @@
 
 {% block content %}
 <div class="kpi-grid mb-24">
-  {{ kpi('cash-stack', _('Spese del %(year)s', year=year), value=calendar.total|money, cls='kpi-primary') }}
+  {{ kpi('cash-stack', _('Spese del %(year)s', year=year), value=calendar.total|money, cls='kpi-neutral') }}
   {{ kpi('calendar-check', _('Giorni con spese'), value=calendar.days_with ~ ' / ' ~ calendar.days) }}
   {{ kpi('calendar', _('Giorni senza spese'), value=calendar.days - calendar.days_with) }}
 </div>

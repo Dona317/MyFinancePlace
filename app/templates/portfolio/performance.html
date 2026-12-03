@@ -31,7 +31,7 @@
 {% else %}
 <div class="kpi-grid mb-16">
   {# XIRR first (what your money earned, when you put it in counts), the TWR beside it (the instruments alone) #}
-  {{ kpi('cash-coin', _('Rendimento sui tuoi soldi (XIRR)'), value=(xirr|number(2) ~ ' %') if xirr is not none else '—', cls='kpi-primary', sub=_('all\'anno, conta quando hai versato')) }}
+  {{ kpi('cash-coin', _('Rendimento sui tuoi soldi (XIRR)'), value=(xirr|number(2) ~ ' %') if xirr is not none else '—', cls='kpi-neutral', sub=_('all\'anno, conta quando hai versato')) }}
   {{ kpi('graph-up-arrow', _('Rendimento dei titoli (TWR)'), value=pct(report.twr),
          sub=(_('%(pct)s all\'anno · per confrontarlo con gli indici', pct=report.annualized|number(2) ~ ' %') if report.annualized is not none else _('da %(first)s', first=report.labels[0]))) }}
   {{ kpi('bar-chart-steps', _('Volatilità'), value=(report.volatility|number(2) ~ ' %') if report.volatility is not none else '—', sub=_('all\'anno')) }}

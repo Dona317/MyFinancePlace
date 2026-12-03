@@ -36,7 +36,7 @@
 
 <!-- KPI ──────────────────────────────────────────────────────────────── -->
 <div class="kpi-grid mb-24">
-  {{ kpi('briefcase', _('Valore totale'), value=summary.value|money, cls='kpi-primary', sub=(_('ai prezzi più recenti'))) }}
+  {{ kpi('briefcase', _('Valore totale'), value=summary.value|money, cls='kpi-neutral', sub=(_('ai prezzi più recenti'))) }}
   {{ kpi('graph-' ~ ('up' if summary.gain >= 0 else 'down') ~ '-arrow', _('Guadagno'), value=('+' if summary.gain > 0 else '') ~ summary.gain|money,
          cls=('kpi-positive' if summary.gain >= 0 else 'kpi-negative'), value_class=('text-positive' if summary.gain >= 0 else 'text-negative'),
          sub=('+' if summary.gain_pct > 0 else '') ~ _('%(pct)s%% sul capitale', pct=summary.gain_pct|number)) }}
