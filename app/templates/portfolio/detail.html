@@ -166,7 +166,7 @@
         {% set k = kind_of(tx) %}
         <tr>
           <td class="nowrap">{{ tx.date|it_date }}</td>
-          <td><span class="badge {{ 'badge-positive' if k in ('sell', 'dividend', 'coupon') else ('badge-primary' if k == 'buy' else 'badge-muted') }}">{{ kinds[k] }}</span>
+          <td><span class="badge {{ 'badge-positive' if k in ('sell', 'dividend', 'coupon') else ('badge-blue' if k == 'buy' else 'badge-muted') }}">{{ kinds[k] }}</span>
             <div class="text-xs text-muted">{{ tx.description }}</div></td>
           <td class="amount text-right">{{ tx.units|abs|number(4) if tx.units is not none else '' }}</td>
           <td class="amount text-right">{{ tx.unit_price|money if tx.unit_price is not none else '' }}</td>

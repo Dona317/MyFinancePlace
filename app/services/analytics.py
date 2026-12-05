@@ -7,11 +7,12 @@ Amounts are stored as positive numbers; the direction comes from `type`
 from datetime import date, timedelta
 from itertools import accumulate
 
-from sqlalchemy import extract, func
+from sqlalchemy import case, extract, func, null
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.models.transaction import Transaction
-from app.services import categories, wealth
+from app.services import categories, one_offs, wealth
 from app.services.categories import UNCATEGORIZED  # noqa: F401 - used by reports, forecast and their routes
 from app.services.financial_health import autonomy, income_stability, nature_split  # noqa: F401 - older imports
 from app.services.i18n import N_
@@ -46,6 +47,13 @@ def available_years() -> list[int]:
 
 # ── Aggregations ───────────────────────────────────────────────────────────────
 
+def analysed_rows():
+    """totals.analysed for the queries that load the transactions and count their parts (one_offs.analysed_parts):
+    a split transaction is kept whatever its own category (the largest part's), its parts in an excluded category
+    are left out one by one — as the reports do (totals.with_lines)."""
+    return analysed(case((Transaction.splits.any(), null()), else_=Transaction.category))
+
+
 def _sum(tx_type: str, start: date, end: date) -> float:
     return value_total(Transaction.type == tx_type, Transaction.date >= start, Transaction.date < end)
 
@@ -70,20 +78,39 @@ def saving_pace(today: date | None = None) -> dict:
     12 complete months, a month on average over the months the archive covers in them (from its first movement on:
     an archive of four months is not a year with eight empty months). The Pensione page's proposal, the financial
     health of the dashboard and the projection of the net worth all read it. `months`: the months covered (0: none
-    complete yet)."""
+    complete yet). UI-90: the one-offs (services.one_offs: a bonus, a car paid cash) are left out — a pace repeated
+    for ten years must not repeat them; `one_off_income` and `one_off_expenses` say how much was left out. The totals
+    and the one-offs count the same thing: the parts of the transactions outside the excluded categories
+    (analysed_rows, one_offs.analysed_parts)."""
+    from app.services.forecast import series_key  # forecast imports this module
+
     today = today or date.today()
     start, end = last_complete_months(today, PACE_MONTHS)
     first = (db.session.query(func.min(Transaction.date))
-             .filter(Transaction.type.in_(["income", "expense"]), Transaction.date < end, analysed()).scalar())
-    covered = 0
+             .filter(Transaction.type.in_(["income", "expense"]), Transaction.date < end, analysed_rows()).scalar())
+    covered, found, rows = 0, [], []
+    excluded = set(categories.excluded_names())
     if first is not None:
         since = max(first.replace(day=1), start)
         covered = (end.year - since.year) * 12 + end.month - since.month
-    income, expenses = _sum("income", start, end), _sum("expense", start, end)
+        rows = (Transaction.query.options(selectinload(Transaction.splits))
+                .filter(Transaction.type.in_(["income", "expense"]), Transaction.date >= since, Transaction.date < end,
+                        analysed_rows()).all())
+        # as the forecast does: a series flagged recurring (its latest movement, maybe after the window) is never a
+        # one-off, its older unflagged movements included (a yearly premium paid once in the window)
+        flagged = {series_key(t) for t in Transaction.query.filter(
+            Transaction.is_recurring.is_(True), Transaction.type.in_(["income", "expense"]), analysed_rows())}
+        found = one_offs.find([t for t in rows if series_key(t) not in flagged],
+                              range(month_index(since), month_index(since) + covered), excluded)
+    trimmed_in = sum(o.amount for o in found if o.type == "income")
+    trimmed_out = sum(o.amount for o in found if o.type == "expense")
+    income = sum(one_offs.analysed_value(t, excluded) for t in rows if t.type == "income") - trimmed_in
+    expenses = sum(one_offs.analysed_value(t, excluded) for t in rows if t.type == "expense") - trimmed_out
     per_month = (lambda value: round(value / covered, 2)) if covered else (lambda _value: 0.0)
     return {"income": round(income, 2), "expenses": round(expenses, 2), "saving": round(income - expenses, 2),
             "months": covered, "monthly": per_month(income - expenses), "monthly_income": per_month(income),
-            "monthly_expenses": per_month(expenses)}
+            "monthly_expenses": per_month(expenses), "one_off_income": round(trimmed_in, 2),
+            "one_off_expenses": round(trimmed_out, 2)}
 
 
 def savings_rate(income: float, expenses: float) -> float:

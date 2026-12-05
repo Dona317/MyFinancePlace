@@ -67,7 +67,7 @@
             <div class="text-xs text-muted">{{ _('%(count)s pagamenti, ultimo il %(last)s', count=s.count, last=tx.date|it_date) }}
               · <a href="{{ url_for('transactions.index', q=tx.description) }}">{{ _('transazioni') }}</a></div>
           </td>
-          <td class="col-optional">{% if tx.category %}<span class="badge badge-primary">{{ tx.category }}</span>{% else %}—{% endif %}</td>
+          <td class="col-optional">{% if tx.category %}<span class="badge badge-neutral">{{ tx.category }}</span>{% else %}—{% endif %}</td>
           <td><span class="badge badge-muted">{{ s.frequency_label }}</span></td>
           <td class="amount {{ tx.type|tone }} text-right nowrap">{{ signed(tx, s.amount) }}</td>
           <td class="amount text-right nowrap col-optional">{{ signed(tx, s.monthly) }}</td>

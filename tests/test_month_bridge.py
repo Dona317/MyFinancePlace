@@ -38,12 +38,11 @@ def test_the_bridge_counts_only_real_income_and_spending(app, db):
     assert november["steps"][-1]["low"] == 0.0 and all(s["low"] >= 0 for s in november["steps"])
 
 
-def test_the_dashboard_shows_the_month_of_the_shared_period(client, db):
+def test_the_dashboard_shows_the_month_under_way_whatever_the_period(client, db):
+    """UI-83: the bridge is in «Questo mese», always today's month."""
     db.session.add(make_tx(date=date(2025, 3, 10), amount=40, category="Spese mediche"))
     db.session.commit()
-    client.post("/dashboard/layout?view=month", json={"widgets": [{"id": "bridge", "span": 1}]})
-    page = client.get("/dashboard?view=month&year=2025&part=year").get_data(as_text=True)
-    card = page[page.index("Bridge del mese"):][:1500]
-    assert "Dic 25" in card and "l’ultimo mese del periodo in alto" in card
-    page = client.get("/dashboard?view=month&year=2025&part=M03").get_data(as_text=True)
-    assert "Mar 25" in page[page.index("Bridge del mese"):][:1500]
+    for part in ("year", "M03"):
+        page = client.get(f"/dashboard?year=2025&part={part}").get_data(as_text=True)
+        card = page[page.index("Bridge del mese"):][:1500]
+        assert "il mese in corso, fino a oggi" in card and "Dic 25" not in card and "Mar 25" not in card

@@ -93,7 +93,7 @@
 <tr data-model="{{ m.name }}">
   <td>
     <div class="font-semibold text-strong">{{ m.name }}
-      {% if provider == 'ollama' and model == m.name %}<span class="badge badge-primary">{{ _('In uso') }}</span>{% endif %}
+      {% if provider == 'ollama' and model == m.name %}<span class="badge badge-positive">{{ _('In uso') }}</span>{% endif %}
     </div>
     {% if m.note %}<div class="text-xs text-muted">{{ m.note|tr }}</div>{% endif %}
   </td>

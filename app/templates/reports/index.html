@@ -178,7 +178,7 @@
       {% macro tx_row(tx) %}
       <a class="report-row" href="{{ url_for('transactions.edit', tx_id=tx.id, next=request.full_path) }}">
         <span class="report-row-desc">{{ tx.description }}</span>
-        <span class="report-row-cat">{% if tx.category %}<span class="badge badge-primary">{{ tx.category }}</span>{% endif %}</span>
+        <span class="report-row-cat">{% if tx.category %}<span class="badge badge-neutral">{{ tx.category }}</span>{% endif %}</span>
         <span class="report-row-account">{{ account_names.get(tx.account_id, '') }}</span>
         {% set part = tx.shown_value if tx.shown_value is defined else tx.magnitude %}
         <span class="amount {{ tx.type|tone }}">{{ ('+' if tx.type == 'income' else '−') }}{{ part|money }}{% if part|round(2) != tx.magnitude|round(2) %}

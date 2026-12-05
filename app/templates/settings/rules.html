@@ -49,7 +49,7 @@
         {% for r in rules %}
         <tr>
           <td class="font-mono">{{ r.keyword }}</td>
-          <td><span class="badge badge-primary">{{ r.category }}</span></td>
+          <td><span class="badge badge-neutral">{{ r.category }}</span></td>
           <td><span class="badge {{ 'badge-neutral' if r.source == 'manual' else 'badge-warning' }}">{{ _('Tua') if r.source == 'manual' else _('Imparata') }}</span></td>
           <td class="text-right">{{ r.hits }}</td>
           <td>
@@ -80,7 +80,7 @@
         <thead><tr><th>{{ _('Categoria') }}</th><th>{{ _('Parole chiave') }}</th></tr></thead>
         <tbody>
           {% for category, keywords in builtin %}
-          <tr><td class="nowrap"><span class="badge badge-primary">{{ category }}</span></td><td class="text-sm">{{ keywords|join(', ') }}</td></tr>
+          <tr><td class="nowrap"><span class="badge badge-neutral">{{ category }}</span></td><td class="text-sm">{{ keywords|join(', ') }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

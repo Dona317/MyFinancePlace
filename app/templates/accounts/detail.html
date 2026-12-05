@@ -261,7 +261,7 @@
           <td class="nowrap text-xs text-muted">{{ tx.date|it_date }}</td>
           <td><a href="{{ url_for('transactions.edit', tx_id=tx.id, next=request.path) }}">{{ tx.description|truncate(70) }}</a>
             {% if tx.type == 'transfer' %}<div class="text-xs text-muted">{{ _('Trasferimento da %(account)s', account=tx.account.name) if incoming and tx.account else _('Trasferimento verso %(account)s', account=tx.counter_account.name) if tx.counter_account else _('Trasferimento') }}</div>{% endif %}</td>
-          <td>{% if tx.category %}<span class="badge badge-primary">{{ tx.category }}</span>{% endif %}</td>
+          <td>{% if tx.category %}<span class="badge badge-neutral">{{ tx.category }}</span>{% endif %}</td>
           <td class="amount text-right {{ 'positive' if incoming else 'negative' }}">{{ '+' if incoming else '-' }}{{ in_account(tx)|money(symbol) }}
             {% if (tx.currency or 'EUR') != (account.currency or 'EUR') %}<div class="text-xs text-muted">{{ tx.amount|abs|money(tx.currency) }}{% if (tx.account_amount if tx.account_id == account.id else tx.counter_amount) is none %} · {{ _('al cambio') }}{% endif %}</div>{% endif %}</td>
           {% if running %}<td class="amount text-right nowrap {{ 'negative' if running[loop.index0] < 0 }}">{{ running[loop.index0]|money(symbol) }}</td>{% endif %}

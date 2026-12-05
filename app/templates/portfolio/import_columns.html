@@ -17,7 +17,7 @@
         <div>
           <div class="card-header-title">{{ filename }} {{ info(_('Per ogni dato dell’operazione scegli la colonna del file che lo contiene; i dati che il file non ha restano su «non presente». Dopo l’anteprima puoi salvare le colonne come preset, applicato da solo ai prossimi file con le stesse colonne.')) }}</div>
           <div class="card-header-sub">{{ _('Scegli le colonne') }}
-            {% if preset %} · <span class="badge badge-primary"><i class="bi bi-bookmark-check"></i> {{ _('Preset «%(name)s» applicato', name=preset.name) }}</span>{% endif %}</div>
+            {% if preset %} · <span class="badge badge-neutral"><i class="bi bi-bookmark-check"></i> {{ _('Preset «%(name)s» applicato', name=preset.name) }}</span>{% endif %}</div>
         </div>
       </div>
       <div class="card-body">

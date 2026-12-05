@@ -66,6 +66,7 @@ class Deadline:
     # RFC 5545 rule, so the calendar gets one recurring event instead of a copy of each date
     series: str = ""
     rrule: str = ""
+    debt_id: int | None = None  # the debt an installment, or a recurring movement linked to it, pays (UI-90)
 
     @property
     def icon(self) -> str:
@@ -231,7 +232,7 @@ def _recurring(start: date, end: date) -> list[Deadline]:
             found.append(Deadline(day, "recurring", tx.description, amount=Decimal(str(tx.magnitude)),
                                   outgoing=tx.type == "expense", url=url_for("transactions.edit", tx_id=tx.id),
                                   key=f"tx{tx.id}", series=f"tx{tx.id}",
-                                  rrule=rrule(frequency, day, tx.recurrence_end, day=tx.date.day)))
+                                  rrule=rrule(frequency, day, tx.recurrence_end, day=tx.date.day), debt_id=tx.debt_id))
     return found
 
 
@@ -244,7 +245,8 @@ def _installments(start: date, end: date) -> list[Deadline]:
             if row.due >= start:
                 found.append(Deadline(row.due, "installment", _("Rata %(name)s", name=debt.name),
                                       _("rata %(n)s", n=row.number), Decimal(str(round(row.payment, 2))),
-                                      url=url_for("debt.detail", debt_id=debt.id), key=f"debt{debt.id}-{row.number}"))
+                                      url=url_for("debt.detail", debt_id=debt.id), key=f"debt{debt.id}-{row.number}",
+                                      debt_id=debt.id))
     return found
 
 

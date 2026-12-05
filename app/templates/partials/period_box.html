@@ -65,7 +65,7 @@
 {% set nav = period_nav(period, years, keep) %}
 {% set rolling = period.part == 'last12' %}
 <div class="period-chip" role="group" aria-label="{{ _('Periodo') }}" data-period-chip data-year-prev="{{ nav.year_before }}" data-year-next="{{ nav.year_after }}">
-  {{ _step(nav.before, 'prev', _('Periodo precedente'), _('Gli ultimi 12 mesi arrivano sempre a oggi') if rolling else _('Niente prima')) }}
+  {{ _step(nav.before, 'prev', _('Periodo precedente'), _('Gli ultimi 12 mesi finiscono sempre con il mese scorso') if rolling else _('Niente prima')) }}
   <details class="period-picker">
     {{ _trigger(period.title(), period.title(short=True), period.label() if period.unit == 'quarter' else period.title()) }}
     {{ _scrim() }}
@@ -103,7 +103,7 @@
       {% if shared %}{{ _shared_note() }}{% endif %}
     </div>
   </details>
-  {{ _step(nav.after, 'next', _('Periodo successivo'), _('Gli ultimi 12 mesi arrivano sempre a oggi') if rolling else _('Niente dopo')) }}
+  {{ _step(nav.after, 'next', _('Periodo successivo'), _('Gli ultimi 12 mesi finiscono sempre con il mese scorso') if rolling else _('Niente dopo')) }}
 </div>
 {{ _after(period.range_text(), shared) }}
 {% if nav.home %}<a class="period-today" href="{{ nav.home.url }}"><i class="bi bi-arrow-counterclockwise"></i> {{ nav.home.text }}</a>{% endif %}

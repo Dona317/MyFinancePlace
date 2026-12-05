@@ -144,9 +144,10 @@ Il colore (`cls`) segue la tabella 2.2; **l'arancio non si usa per i KPI**: la c
 (UI-79) e un KPI senza classe è neutro.
 
 ### 7.5 Badge, tag, pillole
-- `badge-positive/negative/warning/neutral/muted/primary`: brevi stati e categorie.
-- **Categorie** con badge neutro (o il colore del suo gruppo di spesa), **conteggi** in testo normale: niente
-  arancio, che resta alle azioni (UI-15) **(da fare)**.
+- `badge-positive/negative/warning/neutral/muted/blue`: brevi stati e categorie.
+- **Categorie** e tipi con badge neutro (o il colore del suo gruppo di spesa), **conteggi** in testo normale: niente
+  arancio, che resta alle azioni (UI-15). La classe `badge-primary` non esiste più (UI-80); un acquisto di titoli
+  usa `badge-blue`, il colore degli investimenti.
 - Tag: `tag-chip` (link al filtro di quel tag).
 - Pillole (999px): filtri e interruttori, mai navigazione.
 
@@ -209,26 +210,32 @@ e in verde, trasferimenti con ⇄ e colore neutro. Le valute diverse dall'euro m
 - **Proiezione** (UI-78): il passato pieno, il futuro tratteggiato `[6, 4]` dello stesso colore, l'incertezza una
   banda grigia (0,12) senza linee proprie; in euro di oggi, detto nel sottotitolo.
 
-### 9.1 Dashboard (UI-18)
-Dall'urgente al lento, in fasce:
-1. **Come sto** — una riga di 4 numeri: patrimonio netto (con variazione del mese e linea minima), risparmio del mese
-   contro la media, mesi coperti dalla liquidità (barra verso l'obiettivo), «Da sistemare».
-   Sotto le card, «Entrate e uscite del periodo» a tutta riga.
-2. **Questo mese** — il flusso del denaro (Sankey, UI-70) a tutta riga; ritmo di spesa con i budget più vicini al
-   limite; dove va il denaro (treemap) con le due ciambelle; bridge del mese (cascata) con i prossimi 30 giorni.
-3. **Nel tempo** — flusso di cassa con il tasso di risparmio; patrimonio con la sua variazione (la cascata del
-   periodo, UI-77); uscite ed entrate per categoria; investimenti, valore e versato, calo dal massimo; salute
-   finanziaria con i debiti. Aperta di default (UI-25), la pagina ricorda la scelta.
-4. **Futuro** — saldo dei prossimi 12 mesi con le uscite grosse; patrimonio tra 10 anni (UI-78) con pensione e FIRE
-   (il ventaglio del piano salvato, UI-72); debiti fino all'ultima rata (UI-74), obiettivi con la data prevista
-   (UI-75), rendite dei prossimi 12 mesi (UI-76). Lo schizzo grigio (UI-19) resta solo dove il dato manca davvero:
-   il Sankey di un mese senza movimenti, il saldo previsto e il patrimonio tra 10 anni con meno di 3 mesi completi.
+### 9.1 Dashboard (UI-18, rifatta da UI-84)
+Dal quadro più ampio al più stretto, in fasce con lo stesso nome e lo stesso ordine delle schede in alto
+(Panoramica · Net worth · Portfolio · Trend · Questo mese · Outlook; i nomi in inglese sono una scelta dell'utente):
+0. **Testata, senza titolo** — la riga di 4 card di oggi (patrimonio netto con variazione del mese e linea minima,
+   risparmio del mese contro la media, mesi coperti dalla liquidità, «Da sistemare») e, sotto, «Entrate e uscite» del
+   periodo in alto con «Confronta».
+1. **Net worth** («Quanto valgo, perché è cambiato e quanto sono solido?») — andamento del patrimonio | variazione
+   (cascata, UI-77); salute finanziaria | debiti.
+2. **Portfolio** (da oggi) — valore contro versato | investimenti in breve; calo dal massimo (sempre gli ultimi 36
+   mesi) | rendite dei prossimi 12 mesi (UI-76).
+3. **Trend** («Com'è andato l'anno?») — flusso di cassa e risparmio | tasso di risparmio mese per mese; uscite per
+   categoria nel tempo | ciambella delle uscite; *dettaglio*: entrate per categoria nel tempo | ciambella delle entrate.
+4. **Questo mese · dicembre 2026** (sempre il mese di oggi) — ritmo di spesa | bridge del mese; flusso del denaro
+   (Sankey, UI-70) | dove va il denaro (mappa a riquadri); *dettaglio*: prossimi 30 giorni | budget più vicini al limite.
+5. **Outlook** (da oggi) — patrimonio tra 10 anni (UI-78) | pensione e FIRE (UI-72); saldo dei prossimi 12 mesi
+   (previsione onesta, UI-90) | uscite grosse; *dettaglio*: debiti fino all'ultima rata (UI-74) | obiettivi (UI-75).
 
-**Misure (UI-69)**: a tutta riga solo il Sankey e le righe di numeri; due terzi i grafici con l'asse dei mesi o dei
-giorni; un terzo liste, ciambelle, card e schizzi. A tre colonne ogni fascia si chiude in righe complete e le due metà
-di una riga parlano della stessa cosa; tra 769 e 1200 px un terzo rimasto solo riempie il buco (`grid-auto-flow: dense`).
-Nascosti di base solo tre blocchi che ripetono numeri della pagina: «Entrate e uscite del mese» (ora nella riga dei
-totali del Sankey), «Totale del periodo» e il blocco «Da sistemare» (c'è la card).
+**Il tempo (UI-83)**: il periodo in alto parte dall'anno in corso a ogni accesso; Net worth e Trend leggono un mese, un
+trimestre o un semestre come il suo anno fino alla sua fine («Gen–Nov 2026»); «Questo mese» è sempre il mese di oggi;
+Portfolio e Outlook partono da oggi. La riga del periodo c'è solo in Panoramica, Net worth e Trend.
+
+**Misure (UI-84)**: ogni fascia si legge in righe da 2/3 + 1/3 — quadro, spiegazione, dettaglio — con il grafico
+sull'asse dei mesi o dei giorni a sinistra e il blocco che lo completa a destra; ogni blocco ha una sola larghezza,
+uguale in Panoramica e nella sua scheda. A tutta riga solo le righe di numeri. Tra 769 e 1200 px un terzo rimasto solo
+riempie il buco (`grid-auto-flow: dense`). Nascoste di base le righe di dettaglio e due blocchi che ripetono numeri
+della pagina: «Entrate e uscite del mese» (nella testata del Sankey) e il blocco «Da sistemare» (c'è la card).
 
 Il redesign delle altre schermate sullo stesso modello è in bozza in
 [REDESIGN_SCHERMATE.md](../piano/REDESIGN_SCHERMATE.md).
@@ -354,6 +361,12 @@ Nessuna (le A1–A5 del 18 nov sono diventate UI-12…UI-16). Una domanda nuova 
 | UI-77 | 29 nov 2026 | **Variazione del patrimonio a cascata** (round 3 di [GRAFICI_IN_ARRIVO](../piano/GRAFICI_IN_ARRIVO.md), decisioni A-B-C-D): `net_worth_growth.between(primo, ultimo)` spiega il patrimonio netto dalla fine del giorno prima del periodo alla sua fine (o a oggi, «in corso fino a oggi») con le voci **Risparmio** (entrate meno uscite delle analisi, senza le rendite e i costi dei titoli; la rata intera di un mutuo è un'uscita), **Rendite** (dividendi, cedole, interessi), **Mercati** (titoli, fondi, conti deposito, al netto di acquisti e vendite), **Commissioni** (quelle salvate con l'operazione, che prima finivano in «Altro», e la categoria Commissioni su un titolo o un dossier; quelle del conto corrente restano nel Risparmio), **Tasse e bollo** (le spese di un titolo o di un dossier che non sono operazioni né commissioni, e la categoria «Bollo»), **Debiti** (il capitale rimborsato dai piani; un debito nuovo senza soldi arrivati è negativo; i debiti su un conto Debiti sono già nella liquidità), **Beni** (case, auto e beni di valore — anche l'ammortamento dell'auto, che prima finiva in «Mercati» — e le posizioni entrate senza versamenti) e **Altro** (cambi, rettifiche, categorie escluse, prestiti tra persone), disegnato solo da 1 € e dallo 0,5 % della variazione. Gli interessi passivi restano nel Risparmio (decisione D). **Barre orizzontali di sole variazioni da zero** (anche a un terzo e sul telefono), la variazione per ultima; inizio e fine nell'intestazione «Da … a … · +… (+…%)»; **colori per segno**, verde o rosso; le barre a zero non si disegnano; tooltip con l'importo, la quota della variazione e cosa c'è nella voce; un clic apre la pagina della voce (Flusso di cassa, Rendite, Rendimenti, Operazioni, Debiti, Portafoglio, Crescita) a chi può usarla. Segue il periodo condiviso; un periodo ancora da venire lo dice. **La stessa funzione** in Contabilità → Crescita (colonne e barre mese per mese con le stesse voci, e la cascata del periodo scelto accanto: `months()` è `between()` mese per mese) e nel bilancio dell'anno (pagina e PDF). Il patrimonio è quello unico di P8 |
 | UI-78 | 29 nov 2026 | **Patrimonio tra 10 anni** (round 3, decisioni E-F-G-H): `planning.net_worth_path()` (P10) porta il patrimonio di oggi (lo stesso della card) mese per mese per 120 mesi **in euro di oggi**: il ritmo di risparmio unico (P9, `analytics.saving_pace`: gli ultimi 12 mesi completi, in media sui mesi che l'archivio copre — lo usano anche la proposta di Pensione e la salute finanziaria) meno le rendite dei titoli (il rendimento è totale), investito nella quota dei 12 mesi passati; rendimento e inflazione **di Pensione e FIRE** (senza piano salvato quelli proposti, e la card lo dice); liquidità allo 0 % nominale; debiti giù con i loro piani (`wealth.payoff_paths`, P5) e la rata di un debito finito che **torna risparmio**; i veicoli perdono valore; con un piano salvato, dalla pensione si spende la differenza tra spese e pensione. Banda grigia (0,12) del rendimento **2 punti più basso o più alto**; il passato **pieno verde** dalle fini d'anno dello Stato patrimoniale corretto (al massimo 5 anni, solo quelli con dati) fino a «Oggi», il futuro **tratteggiato verde**, un punto l'anno; tooltip per anno senza ripetere «Oggi». Sottotitolo «Nel 2036 circa … (da … a …)», sotto «risparmio … al mese · rendimento 5 %, inflazione 2 %, in euro di oggi», l'anno della pensione e quello senza debiti quando cadono nei 10 anni. Pulsante **«Cambia le ipotesi →»** verso Pensione. Con meno di 3 mesi completi lo schizzo grigio (il dato manca davvero), senza patrimonio né risparmio uno stato vuoto. Blocco della sezione Previsioni (P2). Non segue il periodo |
 | UI-79 | 3 dic 2026 | **Niente arancio sui KPI** (chiude la parte di T42 sui KPI): la card «Patrimonio netto» di «Come sto» passa dall'arancio al neutro (icona e linea grigio-ardesia); gli altri 20 KPI che portavano `kpi-primary` (Stato patrimoniale, Flusso di cassa, Conto economico, Saldo del conto, Portafoglio, Rendite, Fisco, Previsioni, Eventi, Polizze, Ricorrenti, Confronta fotografie…) diventano `kpi-neutral`, e la classe è tolta dal CSS: l'arancio resta alle azioni. Una card senza classe ricade sul neutro, non più sull'arancio |
+| UI-80 | 3 dic 2026 | **Niente arancio sui badge** (chiude T42 con UI-79): le categorie (registro, conto, Entrate/Uscite, Previsioni, Ricorrenti, Duplicati, Regole), il tipo di documento, la classe dello strumento e il bollo in Fisco passano a `badge-neutral`; «Preset applicato» e «Aggiunta a mano» neutri, il cambio «Manuale» `badge-muted` accanto a «BCE» neutro, il modello AI «In uso» `badge-positive`; l'acquisto di titoli in `badge-blue` (nuova, il blu degli investimenti). La classe `badge-primary` è tolta dal CSS |
+| UI-81 | 3 dic 2026 | **«Confronta» dove agisce** (precisa UI-64): l'interruttore lascia la riga del periodo ed entra nell'intestazione della card «Entrate e uscite», l'unica che cambia; si chiama col periodo che porta («Confronta con 2025», «Confronta con Ott 2026», «… con 2021–2023»), e il suo link torna alla card (`#period-totals`), così le righe aggiunte sono in vista. Sotto Entrate, Uscite e Tasso di risparmio la riga dice il periodo come la barra («2025: € …», non «01/2025 – 12/2025»). Le card del riquadro vanno a righe (2 per riga sotto 1200 px, 1 sotto 768): prima due restavano schiacciate e le altre finivano in colonne in più |
+| UI-82 | 4 dic 2026 | **«Ultimi 12 mesi» = i 12 mesi chiusi** (scelta dell'utente): il periodo condiviso va dal 1° del mese di un anno fa alla fine del mese scorso (il 4 dic 2026: dic 2025 – nov 2026), così non coincide mai con l'anno solare; niente «in corso» e niente «Torna a…» (sono sempre gli ultimi). Stessa regola per «Ultimi 3/6/12 mesi» del Report. Le frecce spente dicono «Gli ultimi 12 mesi finiscono sempre con il mese scorso» |
+| UI-83 | 4 dic 2026 | **Il tempo della dashboard** (scelte dell'utente del 4 dic): il periodo in alto riparte dall'anno in corso, letto dalla data di oggi, a ogni accesso (`shared_period.fresh_start`, un segno nella sessione tolto al login); dentro la sessione la scelta resta. Net worth e Trend leggono un mese, un trimestre o un semestre come **il suo anno fino alla sua fine** (`time_window`, `window_label`: «Gen–Nov 2026»), così un grafico nel tempo non si riduce a un punto; «Andamento del patrimonio» parte dalla fine del mese prima della finestra. **«Questo mese» è sempre il mese di oggi** e non segue la pillola (Sankey, bridge, mappa a riquadri, ritmo); la riga del periodo sparisce dalla sua scheda. Le card in alto sono di oggi; «Portafoglio e debiti» e «Debiti» restano alla fine del periodo; «Calo dal massimo» sempre gli ultimi 36 mesi. |
+| UI-84 | 4 dic 2026 | **Dashboard dal quadro al dettaglio** (rifà UI-69, proposta in `docs/piano/DASHBOARD_DISPOSIZIONE.md`): fasce e schede con lo stesso ordine e nome — Panoramica · Net worth · Portfolio · Trend · Questo mese · Outlook (inglese per scelta dell'utente; «Questo mese · dicembre 2026» in italiano). Via il titolo «Come sto» (card ed «Entrate e uscite» restano in testa), via «Totale del periodo» (ripeteva «Entrate e uscite»). Ogni fascia in righe 2/3 + 1/3: quadro, spiegazione, dettaglio (nascosto di base). Una disposizione salvata torna una volta alla nuova predefinita, con «Ripristina la disposizione di prima» (copia in `dashboard.layout.before_ui84`); le schede ripartono dalla nuova predefinita (le vecchie restano sotto la chiave di prima). |
+| UI-90 | 4 dic 2026 | **Previsione onesta** (il blocco «Saldo dei prossimi 12 mesi» arrivava a circa un milione per una «Riconciliazione» di +15.108,63 € ripetuta ogni mese): `forecast.load/build` legge i movimenti **delle analisi** (`totals.analysed`: niente categorie escluse come «Riconciliazione», storni, commissioni dei titoli) e **parte dalla liquidità di oggi**, la stessa di «Prossimi 30 giorni». Le **una tantum** (`services.one_offs`: per tipo e categoria, un mese oltre mediana + 3·MAD, almeno 1.000 € e 3 volte la mediana, se succede al massimo un mese su quattro; si toglie l'eccesso sulla mediana dai movimenti da almeno 500 €) non si proiettano e si elencano corte sotto il grafico, nel blocco e in Previsioni: «Una tantum non proiettate: …»; lo stesso vale per il ritmo di risparmio (`analytics.saving_pace`, quindi «Patrimonio tra 10 anni» e la proposta di Pensione). **Banda empirica** al posto di quella tra i metodi: σ = 1,4826·MAD del netto mensile degli ultimi 12 mesi completi, P10–P90 = saldo ± 1,28·σ·√mesi, al massimo 6 mesi di spese medie per parte; il tooltip dice «dove il saldo resta 8 mesi su 10»; trend e stagionale non entrano nella banda, il trend resta nell'intervallo della sua finestra allargato una volta, il fattore stagionale tra 0,5 e 2; gli scenari Prudente e Ottimista sono i bordi della banda. **Stati al posto dei numeri**: «pochi» (meno di 6 mesi completi: lo schizzo grigio «Servono almeno 6 mesi completi di movimenti…»), «fermi» (ultimo movimento oltre 45 giorni fa: «I movimenti si fermano al gg/mm/aaaa: importa gli estratti per vedere la previsione», con «Importa»), «irregolari» (σ oltre 2 volte il netto medio in valore assoluto: solo la parte programmata, senza banda, e lo dice); la previsione sotto le card «Entrate e uscite» e quella di Entrate/Uscite si nascondono se lo stato non è «ok»; in Previsioni un avviso giallo sopra i pannelli. **Uscite grosse**: ogni impegno conta una volta (una ricorrente collegata allo stesso debito, o nello stesso mese con importo entro il 3 % e una parola in comune, ripete la rata o la polizza e cade), e le serie che tornano ogni mese (rate, abbonamenti) non sono grosse, salvo una data oltre 1,5 volte il loro importo solito |
 
 ## 16. Fotografia di partenza (18 nov 2026)
 Da dove si parte, per misurare i progressi della pulizia:

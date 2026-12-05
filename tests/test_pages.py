@@ -171,12 +171,18 @@ def test_entrate_and_uscite_show_the_forecast_after_the_cards(client, db, monkey
     assert "Previsione delle uscite" in client.get("/reports/spending").get_data(as_text=True)
 
 
-def test_the_outlook_needs_three_months_of_history(app, db):
+def test_the_outlook_needs_six_recent_months_of_history(app, db):
+    """UI-90: the outlook shows only an «ok» forecast — six complete months, movements that do not stop."""
     from app.routes.reports import _outlook
+    from app.services.periods import add_months, first_of_month
     from tests.conftest import make_tx
     assert _outlook("expenses") is None
-    for month in range(1, 7):
-        db.session.add(make_tx(amount=100, date=date(2026, month, 5)))
+    first = first_of_month(date.today())
+    for k in range(1, 6):
+        db.session.add(make_tx(amount=100, date=add_months(first, -k).replace(day=28)))
+    db.session.commit()
+    assert _outlook("expenses") is None  # five complete months: too few
+    db.session.add(make_tx(amount=100, date=add_months(first, -6).replace(day=28)))
     db.session.commit()
     outlook = _outlook("expenses")
     assert outlook and len(outlook["rows"]) == 4 and outlook["method"]

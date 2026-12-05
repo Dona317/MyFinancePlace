@@ -1,7 +1,8 @@
 """
 The shared period (decided 15 Nov 2026, F101): one period for the analysis pages — Dashboard, Entrate, Uscite,
 Transazioni, Report and Budget. Chosen on any of them it holds on all the others, and it is kept for the signed-in
-user (the archive's settings, one key per user), so the app reopens on the last one used. A link that carries a
+user (the archive's settings, one key per user) while the session lasts: a new session — a sign-in, the app opened
+again — starts on the year under way (UI-83, the user's decision of 4 Dec 2026). A link that carries a
 period opens it and makes it the shared one: links stay exact and the period never changes behind the user's back.
 
 A period is a year, or several years whole, or a part of a single year (a half, a quarter, a month), or the last
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urlencode, urlsplit
 
-from flask import flash, has_request_context, request
+from flask import flash, has_request_context, request, session
 from flask_babel import format_date
 from flask_babel import gettext as _
 
@@ -40,9 +41,9 @@ class Period:
     def bounds(self, today: date | None = None) -> tuple[date, date]:
         """[first day, the day after the last)."""
         today = today or date.today()
-        if self.part == LAST_12:
-            start = date(*shift_month(today.year, today.month, -11), 1)
-            return start, date(*shift_month(today.year, today.month, 1), 1)
+        if self.part == LAST_12:  # the twelve months closed before this one (4 Dec 2026: Dec 2025 – Nov 2026), so
+            # it is never the calendar year (the user's decision of 4 Dec 2026)
+            return date(*shift_month(today.year, today.month, -12), 1), today.replace(day=1)
         if self.year != self.year_to or self.part == "year":
             return date(self.year, 1, 1), date(self.year_to + 1, 1, 1)
         if self.part in MONTHS:
@@ -82,7 +83,8 @@ class Period:
 
     def shift(self, steps: int) -> Period | None:
         """The period `steps` units later (earlier when negative): December › January of the next year, Q4 › Q1, a
-        range of years whole (2024–2026 › 2025–2027). None for the last twelve months, which always end today."""
+        range of years whole (2024–2026 › 2025–2027). None for the last twelve months, which always end with the
+        month before this one."""
         unit = self.unit
         if unit == "last12":
             return None
@@ -201,9 +203,24 @@ def save(period: Period) -> Period:
     return period
 
 
+FRESH_KEY = "mfp.period_started"  # in the session: the shared period was already set for this session
+
+
+def fresh_start(today: date | None = None) -> None:
+    """UI-83: the first page of a session (a sign-in, the app opened again) puts the shared period back on the year
+    under way, read from today's date; inside the session the period chosen holds from page to page."""
+    if not has_request_context() or session.get(FRESH_KEY):
+        return
+    session[FRESH_KEY] = True
+    today = today or date.today()
+    if saved(today) != default(today):
+        save(default(today))
+
+
 def current(today: date | None = None, args=None) -> Period:
     """The shared period: the one the address carries (it becomes the shared one), else the saved one."""
     today = today or date.today()
+    fresh_start(today)
     args = request.args if args is None else args
     found = None
     if args.get("part") == LAST_12 or args.get("year"):
@@ -284,6 +301,30 @@ def month_of(period: Period, today: date | None = None) -> date:
     return date(year, month, 1)
 
 
+def time_window(period: Period, today: date | None = None) -> tuple[date, date]:
+    """UI-83: the dates of the blocks that look at the year (Trend, Net worth): a month, a quarter or a half are read
+    as their year from 1 January up to their end (November 2026 → January–November 2026), so a chart over time never
+    shrinks to a single point; a year, the last twelve months and a range of years are their own dates. [start, end)."""
+    today = today or date.today()
+    start, end = period.bounds(today)
+    if period.unit in ("month", "quarter", "half"):
+        return date(start.year, 1, 1), end
+    return start, end
+
+
+def window_label(period: Period, today: date | None = None) -> str:
+    """The name of time_window(): «Gen–Nov 2026» for the year up to a part of it, else the period's own name."""
+    today = today or date.today()
+    if period.unit not in ("month", "quarter", "half"):
+        return period.label()
+    start, end = time_window(period, today)
+    names = month_labels()
+    last = shift_month(end.year, end.month, -1)[1]
+    if last == 12:
+        return str(start.year)
+    return f"{names[0]}–{names[last - 1]} {start.year}" if last > 1 else f"{names[0]} {start.year}"
+
+
 def years(with_data: list[int], today: date | None = None) -> list[int]:
     """The years offered: from the next one down to three before the first with data (as on the dashboard)."""
     year = (today or date.today()).year
@@ -316,9 +357,9 @@ def neighbors(period: Period, offered: list[int]) -> tuple[Period | None, Period
 def home(period: Period, today: date | None = None) -> Period | None:
     """The period of the same unit that holds today («Torna a novembre»); None when the period already holds it."""
     today = today or date.today()
-    if period.contains(today):
-        return None
     unit = period.unit
+    if period.contains(today) or unit == "last12":  # the twelve closed months are always the latest ones
+        return None
     if unit == "years":
         return Period(today.year - (period.year_to - period.year), today.year)
     if unit == "year":

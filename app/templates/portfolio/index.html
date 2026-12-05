@@ -174,7 +174,7 @@
             {% if h.ticker %}<div class="text-xs text-muted">{{ h.ticker }}</div>{% endif %}
             {% if h.split %}<div class="text-xs text-muted">{{ ngettext('in %(num)d posizione', 'in %(num)d posizioni', h.parts|length) }}</div>{% endif %}
           </td>
-          <td><span class="badge badge-primary">{{ h.asset_class|tr }}</span>
+          <td><span class="badge badge-neutral">{{ h.asset_class|tr }}</span>
             <div class="text-xs text-muted">{{ asset_class_of(h)|tr }}</div></td>
           <td class="amount text-right">{{ h.quantity|number(8) }}</td>
           <td class="amount text-right">{{ h.avg_price|money }}</td>

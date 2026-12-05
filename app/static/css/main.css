@@ -566,12 +566,12 @@ html.sidebar-mini .nav-item.nav-sub { margin-left: 12px; }  /* the mini sidebar:
   line-height: 1.6;
 }
 
-.badge-primary { background: var(--clr-primary-light); color: var(--clr-primary); }
 .badge-positive { background: var(--clr-positive-bg); color: var(--clr-positive-text); }
 .badge-negative { background: var(--clr-negative-bg); color: var(--clr-negative-text); }
 .badge-neutral  { background: var(--clr-neutral-bg);  color: var(--clr-neutral); }
 .badge-warning  { background: var(--clr-warning-bg);  color: var(--clr-warning); }
 .badge-muted    { background: var(--clr-bg-input);    color: var(--clr-text-muted); }
+.badge-blue     { background: color-mix(in srgb, var(--chart-3) 14%, transparent); color: var(--chart-3); }  /* the investments (UI-80) */
 
 /* ── Forms ───────────────────────────────────────────────────────────────────── */
 .form-group { margin-bottom: 18px; }
@@ -1628,7 +1628,6 @@ a.sankey-legend-row:hover .sankey-legend-name { text-decoration: underline; }
 }
 .span-label { font-size: 11px; font-weight: 600; }
 /* UI-18: the dashboard in bands — «Come sto» on top, then «Questo mese», «Nel tempo», «Futuro» (these two open on a click) */
-.dash-band-title { font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-text-secondary); margin: 0 0 8px; }
 .dash-band { margin-top: 24px; }
 .dash-band-head { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; margin-bottom: 12px;
   font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-text-secondary); }
@@ -1680,8 +1679,11 @@ a.sankey-legend-row:hover .sankey-legend-name { text-decoration: underline; }
 .kpi-fix a { color: inherit; }
 .kpi-fix a:hover { color: var(--clr-primary); }
 /* the old cards of the period, now a block of the view «Questo mese» */
-.fc-widget[data-widget="month_totals"] .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.fc-widget[data-widget="period_totals"] .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* UI-81: a row flow, so the columns below set the cards a row (with the strip's column flow a narrower window kept
+   two cards squeezed and put the others in extra columns beside them) */
+.fc-widget[data-widget="month_totals"] .kpi-strip { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fc-widget[data-widget="period_totals"] .kpi-strip { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#period-totals { scroll-margin-top: calc(var(--topbar-height) + 16px); }
 @media (max-width: 1200px) { .fc-widget[data-widget="period_totals"] .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 768px) { .fc-widget[data-widget="period_totals"] .kpi-strip, .fc-widget[data-widget="month_totals"] .kpi-strip { grid-template-columns: minmax(0, 1fr); } }
 /* «Dove va il denaro» as a map: one tile per category, as big as its spending, reds from strong to light */
@@ -3244,3 +3246,4 @@ a.period-step:hover { background: var(--clr-bg-input); color: var(--clr-text-pri
 }
 @keyframes period-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes period-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+

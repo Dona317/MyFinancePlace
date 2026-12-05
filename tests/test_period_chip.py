@@ -25,9 +25,11 @@ def test_a_period_knows_its_unit_and_steps_by_it():
     assert Period(2026, 2026, "H2").shift(1) == Period(2027, 2027, "H1")
     assert Period(2026, 2026).shift(-1) == Period(2025, 2025)
     assert Period(2024, 2026).shift(1) == Period(2025, 2027)  # a range of years shifts whole
-    assert Period(2026, 2026, LAST_12).shift(1) is None  # always up to today
+    assert Period(2026, 2026, LAST_12).shift(1) is None  # always the twelve months before this one
     assert Period(2026, 2026, "M11").contains(TODAY) and not Period(2026, 2026, "M10").contains(TODAY)
-    assert Period(2026, 2026, LAST_12).contains(TODAY)
+    # the twelve closed months (Nov 2025 – Oct 2026 on 28 Nov): never the calendar year, today outside
+    assert Period(2026, 2026, LAST_12).bounds(TODAY) == (date(2025, 11, 1), date(2026, 11, 1))
+    assert not Period(2026, 2026, LAST_12).contains(TODAY)
 
 
 def test_the_chip_names_are_the_short_ones(app):
@@ -88,10 +90,10 @@ def test_the_chip_on_a_shared_page(client, db):
     assert 'class="period-tag"' not in row and "<select" not in row
     assert re.search(r'class="pill-switch" href="[^"]*part=last12">Ultimi 12 mesi</a>', row)
     rolling = _row(client.get(f"/transactions/?year={year}&part=last12").get_data(as_text=True))
-    assert rolling.count('class="period-step is-off"') == 2 and "Gli ultimi 12 mesi arrivano sempre a oggi" in rolling
+    assert rolling.count('class="period-step is-off"') == 2 and "Gli ultimi 12 mesi finiscono sempre con il mese scorso" in rolling
     # a switched-off arrow keeps a name for a screen reader, with why
-    assert 'role="link" aria-label="Periodo precedente: Gli ultimi 12 mesi arrivano sempre a oggi"' in rolling
-    assert 'class="period-tag">in corso</span>' in rolling and 'class="period-today"' not in rolling
+    assert 'role="link" aria-label="Periodo precedente: Gli ultimi 12 mesi finiscono sempre con il mese scorso"' in rolling
+    assert 'class="period-tag">in corso</span>' not in rolling and 'class="period-today"' not in rolling  # closed months
 
 
 def test_the_single_choice_pages(client, db):

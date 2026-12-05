@@ -5,14 +5,15 @@ The figures of the dashboard's new blocks (UI-18, 18 Nov 2026), one function per
   liquid money (today's cash plus the deadlines of the Scadenzario) and the budgets closest to their limit;
 - «Come sto»: what needs fixing (deadlines of the week, AI suggestions to confirm, transactions without a category,
   accounts to reconcile), each with the page where it is fixed;
-- «Futuro»: the balance of the next 12 months (the forecast, with the range of its methods), the big expenses
-  of the next 12 months, month by month, and the retirement plan's fan (round 1 of GRAFICI_IN_ARRIVO); when the
+- «Futuro»: the balance of the next 12 months (the forecast, with the band where it stays 8 months out of 10:
+  UI-90), the big expenses of the next 12 months, month by month, and the retirement plan's fan (round 1 of GRAFICI_IN_ARRIVO); when the
   debts end, when each goal gets there and the income of the next 12 months (round 2); the net worth in 10 years
   (round 3): each from the service its page uses too, so that page and block give the same figure;
 - «Nel tempo»: why the net worth changed over the period, as a bridge (round 3, the function of Crescita).
 """
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, timedelta
 
 from flask import url_for
@@ -35,6 +36,7 @@ from app.services import (
     wealth,
 )
 from app.services.ai_classification import AI_TAG
+from app.services.duplicates import meaningful_words
 from app.services.periods import add_months, first_of_month, month_bounds, month_index, month_label
 from app.services.totals import analysed, value_total
 
@@ -167,32 +169,142 @@ def to_fix(today: date) -> list[dict]:
     return [item for item in items if item["count"]]
 
 
-def future_balance(today: date) -> dict | None:
-    """The liquid money at the end of each of the next 12 months, as the forecast sees it, with the range of its
-    methods around it. None without enough history."""
+ONE_OFFS_SHOWN = 3
+
+
+def future_balance(today: date) -> dict:
+    """The liquid money at the end of each of the next 12 months, as the forecast sees it (UI-90: from today's liquid
+    money, the movements of the analyses, the one-offs not projected), inside the band where it stays 8 months out
+    of 10. `state` (forecast.STATES): «few» and «stale» carry only their `message`; «irregular» draws the scheduled
+    part alone, without a band, and says so."""
     prefs = forecast.preferences()
     fc = forecast.load(prefs["method"], prefs["window"], 12, prefs["recurring"], today=today)
-    if fc.history_months < 3 or not fc.months:
-        return None
-    low, high, gap_low, gap_high = [], [], 0.0, 0.0
-    for row in fc.months:
-        gap_low += row["net"] - row.get("low", row["net"])
-        gap_high += row.get("high", row["net"]) - row["net"]
-        low.append(round(row["balance"] - gap_low, 2))
-        high.append(round(row["balance"] + gap_high, 2))
-    return {"labels": [row["label"] for row in fc.months], "balance": [row["balance"] for row in fc.months],
-            "low": low, "high": high, "end": fc.months[-1]["balance"]}
+    biggest = sorted(fc.one_offs, key=lambda o: -o.value)
+    out = {"state": fc.state, "message": forecast.state_message(fc),
+           "one_offs": [o.as_dict() for o in biggest[:ONE_OFFS_SHOWN]],
+           "one_offs_more": max(len(biggest) - ONE_OFFS_SHOWN, 0)}
+    if fc.state in ("few", "stale") or not fc.months:
+        return out
+    rows = fc.months
+    out.update({"labels": [row["label"] for row in rows], "balance": [row["balance"] for row in rows],
+                "low": [row["balance_low"] for row in rows], "high": [row["balance_high"] for row in rows],
+                "start": fc.balance_now, "end": rows[-1]["balance"], "end_low": rows[-1]["balance_low"],
+                "end_high": rows[-1]["balance_high"], "band": fc.ok})
+    return out
+
+
+SAME_AMOUNT = 0.03   # a recurring movement within 3% of a deadline known otherwise (installment, policy) repeats it
+SHARED_WORDS = 2     # … when, without the debt link, it also shares at least two words of its name (or all of them)
+MONTHLY_GAP = 35     # a series whose dates are never more than 35 days apart comes back every month: ordinary spending…
+BIG_OF_SERIES = 1.5  # … and one of its dates is big only at 1.5 times the series' usual amount (a final balloon)
+ORDINARY_RULES = ("FREQ=WEEKLY", "FREQ=MONTHLY")  # the calendar rules of a series due every week or every month
+# the words the Scadenzario puts in its own titles, in Italian and in English: not a sign of the same thing
+TITLE_WORDS = {"rata", "polizza", "installment", "policy"}
+
+
+def _series(d: deadlines.Deadline) -> str:
+    """What a deadline repeats: its series, its debt's plan, or itself."""
+    if d.series:
+        return d.series
+    if d.kind == "installment":
+        return d.key.rsplit("-", 1)[0]
+    return d.key or f"{d.kind}:{d.title}"
+
+
+def _source(d: deadlines.Deadline) -> str:
+    """The record a deadline the app knows otherwise comes from: «debt<id>» for an installment, «policy<id>»."""
+    if d.kind == "installment" and d.debt_id:
+        return f"debt{d.debt_id}"
+    return d.key if d.kind == "policy" else ""
+
+
+def _names(due: list[deadlines.Deadline]) -> dict[str, tuple[set[str], set[str]]]:
+    """{_source: (the words of its name, the words of its company)} of the debts and the policies among `due`, as
+    saved: the Scadenzario's titles are translated («Installment», «Car policy») and say less than the record."""
+    from app.models.wealth import Debt, InsurancePolicy
+
+    debt_ids = {d.debt_id for d in due if d.kind == "installment" and d.debt_id}
+    policy_ids = {int(d.key[len("policy"):]) for d in due
+                  if d.kind == "policy" and d.key.startswith("policy") and d.key[len("policy"):].isdigit()}
+    out: dict[str, tuple[set[str], set[str]]] = {}
+    if debt_ids:
+        for debt in Debt.query.filter(Debt.id.in_(debt_ids)):
+            out[f"debt{debt.id}"] = (meaningful_words(debt.name), set())
+    if policy_ids:
+        for policy in InsurancePolicy.query.filter(InsurancePolicy.id.in_(policy_ids)):
+            company = meaningful_words(policy.company)
+            out[f"policy{policy.id}"] = (meaningful_words(policy.type) | company, company)
+    return out
+
+
+def _repeats(recurring: deadlines.Deadline, known: deadlines.Deadline, names: dict | None = None) -> bool:
+    """A recurring movement that is the same commitment as a deadline the app knows otherwise (a debt installment,
+    a policy, a PAC) in the same month: linked to the same debt, or — without the link — an amount within 3% and a
+    name in common: at least two of its words, or all of them, or the policy's company. The name is the record's
+    own (`names`, from _names), else the deadline's title without the Scadenzario's own words. One word alone is not
+    enough: «Tagliando auto» is not «Polizza Auto · Allianz»."""
+    if first_of_month(recurring.day) != first_of_month(known.day):
+        return False
+    if recurring.debt_id and known.debt_id:
+        return recurring.debt_id == known.debt_id
+    a, b = float(recurring.amount), float(known.amount)
+    if abs(a - b) > SAME_AMOUNT * max(a, b):
+        return False
+    words, company = (names or {}).get(_source(known)) or (meaningful_words(known.title) - TITLE_WORDS, set())
+    mine = meaningful_words(recurring.title)
+    shared = words & mine
+    return bool(words) and (len(shared) >= SHARED_WORDS or shared == words or bool(company and company <= mine))
+
+
+def _comes_back_monthly(items: list[deadlines.Deadline]) -> bool:
+    """A series due at least every month (rate, abbonamenti): a debt's installments (its plan is monthly by
+    construction, wealth.schedule), a calendar rule that says so, or two dates or more never more than MONTHLY_GAP
+    days apart — however many of them fall in the 12 months (a loan with its last installment, a series that starts
+    in eight months)."""
+    if any(d.kind == "installment" for d in items):
+        return True
+    if any(d.rrule.startswith(ORDINARY_RULES) and "INTERVAL=" not in d.rrule for d in items):
+        return True
+    days = sorted({d.day for d in items})
+    return len(days) >= 2 and all((b - a).days <= MONTHLY_GAP for a, b in zip(days, days[1:]))
+
+
+def _usual(items: list[deadlines.Deadline]) -> float:
+    """The usual amount of a series: the most frequent one, the largest on a tie — a smaller last remainder of a
+    loan ([450, 50]) is not the usual, and a final balloon after several regular dates is not either."""
+    counts = Counter(float(d.amount) for d in items)
+    return max(counts, key=lambda amount: (counts[amount], amount))
+
+
+def _big_ones(due: list[deadlines.Deadline], names: dict | None = None) -> list[deadlines.Deadline]:
+    """The big expenses among the outgoing deadlines with an amount: each commitment once (a recurring movement that
+    repeats an installment or a policy is dropped: the plan or the policy is the more precise), none of those that
+    come back every month (rate, abbonamenti: ordinary spending) unless one date is far above the usual, and at
+    least BIG_EXPENSE. `names`: the records' own names (_names)."""
+    known = [d for d in due if d.kind != "recurring"]
+    once = [d for d in due if d.kind != "recurring" or not any(_repeats(d, k, names) for k in known)]
+    by_series: dict[str, list] = {}
+    for d in once:
+        by_series.setdefault(_series(d), []).append(d)
+    kept = []
+    for items in by_series.values():
+        if _comes_back_monthly(items):
+            usual = _usual(items)
+            items = [d for d in items if float(d.amount) >= BIG_OF_SERIES * usual]
+        kept += [d for d in items if float(d.amount) >= BIG_EXPENSE]
+    return kept
 
 
 def big_expenses(today: date) -> dict:
-    """The deadlines of the next 12 months of at least BIG_EXPENSE, added up month by month."""
+    """The big expenses of the Scadenzario in the next 12 months (_big_ones: no commitment counted twice, no ordinary
+    monthly installment), added up month by month."""
     first = first_of_month(today)
     months = [add_months(first, n) for n in range(12)]
     totals = {m: 0.0 for m in months}
     biggest: list[tuple[float, str, date]] = []
-    for d in deadlines.between(today, add_months(first, 12) - timedelta(days=1)):
-        if d.amount is None or not d.outgoing or float(d.amount) < BIG_EXPENSE:
-            continue
+    due = [d for d in deadlines.between(today, add_months(first, 12) - timedelta(days=1))
+           if d.amount is not None and d.outgoing]
+    for d in _big_ones(due, _names(due)):
         totals[first_of_month(d.day)] = totals.get(first_of_month(d.day), 0.0) + float(d.amount)
         biggest.append((float(d.amount), d.title, d.day))
     biggest.sort(reverse=True)

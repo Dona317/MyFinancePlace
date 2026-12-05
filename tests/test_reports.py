@@ -11,7 +11,7 @@ def test_period_ranges():
     today = date(2026, 9, 30)
     assert reports.period_range("this_month", today=today) == (date(2026, 9, 1), date(2026, 10, 1))
     assert reports.period_range("last_month", today=today) == (date(2026, 8, 1), date(2026, 9, 1))
-    assert reports.period_range("last_3", today=today) == (date(2026, 7, 1), date(2026, 10, 1))
+    assert reports.period_range("last_3", today=today) == (date(2026, 6, 1), date(2026, 9, 1))  # closed months
     assert reports.period_range("last_year", today=today) == (date(2025, 1, 1), date(2026, 1, 1))
     # custom: both ends included, in any order
     assert reports.period_range("custom", date(2026, 3, 31), date(2026, 1, 1), today=today) == (date(2026, 1, 1), date(2026, 4, 1))

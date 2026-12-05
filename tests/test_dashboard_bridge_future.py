@@ -39,18 +39,18 @@ def months(db):
 
 
 def test_the_bridge_of_the_period(client, db, months):
-    page = client.get("/dashboard?view=time").get_data(as_text=True)
+    page = client.get("/dashboard?view=wealth").get_data(as_text=True)  # UI-84: in Net worth
     block = _block(page, "net_worth_bridge")
     assert 'id="netWorthBridgeChart"' in block and "ghost-card" not in block and "In arrivo" not in block
     assert "Variazione del patrimonio —" in block and "/accounting/growth" in block and "Da " in block
     assert 'makeBarChart("netWorthBridgeChart"' in page and "horizontal: true" in page
     # a period still to come says so, with no sketch
-    block = _block(client.get(f"/dashboard?view=time&year={date.today().year + 1}").get_data(as_text=True), "net_worth_bridge")
+    block = _block(client.get(f"/dashboard?view=wealth&year={date.today().year + 1}").get_data(as_text=True), "net_worth_bridge")
     assert "deve ancora arrivare" in block and "ghost-card" not in block and 'id="netWorthBridgeChart"' not in block
 
 
 def test_the_bridge_of_an_empty_archive_says_why(client, db):
-    block = _block(client.get("/dashboard?view=time").get_data(as_text=True), "net_worth_bridge")
+    block = _block(client.get("/dashboard?view=wealth").get_data(as_text=True), "net_worth_bridge")
     assert "Nessun patrimonio e nessun movimento" in block and "ghost-card" not in block
 
 

@@ -74,11 +74,11 @@ def test_dashboard_shows_the_new_charts_and_they_can_be_hidden(client, db):
     db.session.commit()
     html = client.get("/dashboard?year=2026&view=month").get_data(as_text=True)
     assert 'class="sankey-box"' in html and "Dove va il denaro" in html and "Risparmio" in html
-    # the year's totals stay; «Netto mese per mese» was dropped (the cash-flow chart shows the monthly savings)
-    assert 'id="yearChart"' in html and 'id="netChart"' not in html
+    # «Netto mese per mese» and «Totale del periodo» (UI-84) were dropped: they repeated figures of the page
+    assert 'id="yearChart"' not in html and 'id="netChart"' not in html
     client.post("/settings/save", data={})  # every checkbox unticked
     html = client.get("/dashboard?year=2026&view=month").get_data(as_text=True)
-    assert 'class="sankey-box"' not in html and 'id="yearChart"' not in html
+    assert 'class="sankey-box"' not in html
 
 
 def test_savings_rate_of_every_year(app, db):
@@ -106,7 +106,7 @@ def test_savings_rate_card_lets_you_choose_the_years(client, db):
     assert "56%" in html and "mfp-savings-years" in html
     client.post("/settings/save", data={"dashboard_net": "on"})
     html = client.get("/dashboard?year=2026").get_data(as_text=True)
-    assert 'id="savingsChart"' not in html and 'id="yearChart"' in html
+    assert 'id="savingsChart"' not in html
 
 
 def test_sankey_shows_the_money_put_into_securities(app, db):
@@ -144,12 +144,14 @@ def test_sankey_compares_with_the_month_before(app, db):
 
 
 def test_the_sankey_card_has_the_totals_row_and_an_empty_month_is_a_sketch(client, db):
-    db.session.add_all([make_tx(date=date(2024, 3, 1), category="Stipendio", type="income", amount=1000),
-                        make_tx(date=date(2024, 3, 10), category="Casa", amount=400)])
+    # an empty month (always today's, UI-83) is a sketch
+    empty = client.get("/dashboard?view=month").get_data(as_text=True)
+    assert 'class="sankey-box"' not in empty and "Il flusso si disegna appena il mese ha entrate o uscite." in empty
+    first = date.today().replace(day=1)
+    db.session.add_all([make_tx(date=first, category="Stipendio", type="income", amount=1000),
+                        make_tx(date=first, category="Casa", amount=400)])
     db.session.commit()
-    html = client.get("/dashboard?view=month&year=2024&part=M03").get_data(as_text=True)
+    html = client.get("/dashboard?view=month&year=2024&part=M03").get_data(as_text=True)  # the period does not count
     summary = html.split('class="card-header-sub sankey-summary">', 1)[1].split("</div>", 1)[0]
     assert "Entrate" in summary and "Uscite" in summary and "Risparmio" in summary and "60 %" in summary
     assert "data-texts=" in html and 'class="sankey-legend sr-only"' in html
-    empty = client.get("/dashboard?view=month&year=2024&part=M05").get_data(as_text=True)
-    assert 'class="sankey-box"' not in empty and "Il flusso si disegna appena il mese ha entrate o uscite." in empty

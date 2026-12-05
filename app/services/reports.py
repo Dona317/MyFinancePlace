@@ -35,9 +35,9 @@ def period_range(period: str, start: date | None = None, end: date | None = None
         return first, last + timedelta(days=1)
     if period == "last_month":
         return month_start(this_month - 1), month_start(this_month)
-    if period in ("last_3", "last_6", "last_12"):
+    if period in ("last_3", "last_6", "last_12"):  # the months closed before this one, as the shared period
         months = int(period.split("_")[1])
-        return month_start(this_month - months + 1), month_start(this_month + 1)
+        return month_start(this_month - months), month_start(this_month)
     if period == "this_year":
         return year_bounds(today.year)
     if period == "last_year":

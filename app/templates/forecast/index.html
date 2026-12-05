@@ -47,6 +47,9 @@
   {'label': _('Entrate e uscite ricorrenti al mese'), 'value': fc.recurring_monthly|money, 'href': url_for('forecast.index', tab='recurring'),
    'sub': _('%(count)s programmate', count=fc.scheduled|length) ~ ((' · ' ~ _('%(count)s da confermare', count=fc.candidates|length)) if fc.candidates else '')},
 ], _('Previsioni in breve')) }}
+{# UI-90: why the figures below are to be taken with care (too little history, movements that stop, months too
+   irregular: then only the scheduled part is projected) #}
+{% if state_message %}<div class="alert alert-warning mb-16"><i class="bi bi-exclamation-triangle"></i> {{ state_message }}</div>{% endif %}
 {% endif %}
 
 <!-- Impostazioni della previsione ──────────────────────────────────────── -->
@@ -107,7 +110,7 @@
       <div class="card-header">
         <div>
           <div class="card-header-title">{{ _('Netto mensile: storico e previsione') }}</div>
-          <div class="card-header-sub">{{ _("%(method)s, finestra di %(n)s mesi · l'area mostra l'intervallo tra tutti i metodi", method=fc.method_label, n=fc.window) }}</div>
+          <div class="card-header-sub">{{ _("%(method)s, finestra di %(n)s mesi · l'area: dove cade il netto 8 mesi su 10", method=fc.method_label, n=fc.window) }}</div>
         </div>
       </div>
       <div class="card-body">
@@ -181,12 +184,15 @@
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-header-title">{{ _('Saldo di cassa previsto') }}</div>
-          <div class="card-header-sub">{{ _('Saldo di oggi più il netto previsto di ogni mese') }}</div>
+          <div class="card-header-title">{{ _('Saldo di cassa previsto') }} {{ info(_('La banda è dove il saldo resta 8 mesi su 10, da quanto è variato il netto mensile negli ultimi 12 mesi; al massimo 6 mesi di spese per parte.')) }}</div>
+          <div class="card-header-sub">{{ _('Liquidità di oggi più il netto previsto di ogni mese') }}</div>
         </div>
       </div>
       <div class="card-body">
         <div class="chart-container h-280"><canvas id="balanceChart"></canvas></div>
+        {% if fc.one_offs %}<p class="text-xs text-muted mt-6">{{ _('Una tantum non proiettate:') }}
+          {% for o in (fc.one_offs|sort(attribute='value', reverse=true))[:5] %}{{ o.description }} ({{ o.date|it_date }}, {{ o.signed|money }}){{ ', ' if not loop.last }}{% endfor %}
+          {%- if fc.one_offs|length > 5 %} {{ _('e altre %(n)s', n=fc.one_offs|length - 5) }}{% endif %}</p>{% endif %}
       </div>
     </div>
   {% elif w.id == 'months' %}
@@ -229,7 +235,7 @@
             {% for c in fc.categories %}
             {% set sign = -1 if c.type == 'expense' else 1 %}
             <tr>
-              <td><span class="badge {{ 'badge-positive' if c.type == 'income' else 'badge-primary' }}">{{ c.category }}</span></td>
+              <td><span class="badge {{ 'badge-positive' if c.type == 'income' else 'badge-neutral' }}">{{ c.category }}</span></td>
               <td class="text-right nowrap text-muted">{{ (sign * c.average)|money }}</td>
               <td class="col-optional text-right nowrap">{{ (sign * c.scheduled)|money if c.scheduled else '—' }}</td>
               <td class="col-optional text-right nowrap">{{ (sign * c.variable)|money if c.variable else '—' }}</td>
@@ -294,7 +300,7 @@
             <tr>
               <td><div class="font-semibold">{{ tx.description }}</div>
                   <div class="text-xs text-muted">{{ _('%(count)s volte, ultima il %(last)s · prossima il %(next)s', count=c.count, last=tx.date|it_date, next=c.next_date|it_date) }}</div></td>
-              <td class="col-optional">{% if tx.category %}<span class="badge badge-primary">{{ tx.category }}</span>{% else %}—{% endif %}</td>
+              <td class="col-optional">{% if tx.category %}<span class="badge badge-neutral">{{ tx.category }}</span>{% else %}—{% endif %}</td>
               <td class="amount {{ tx.type|tone }} text-right nowrap">
                 {{ (-c.typical_amount if tx.type == 'expense' else c.typical_amount)|money }}</td>
               <td>
@@ -353,6 +359,7 @@
           <li><strong>{{ _('Variabili') }}</strong>{{ _(': tutto il resto, categoria per categoria, stimato dagli ultimi') }} <strong>{{ fc.window }}</strong> {{ _('mesi completi (la finestra mobile) con il metodo scelto.') }}</li>
         </ul>
         <p>{{ _('Tutto vale allo stesso modo per le') }} <strong>{{ _('entrate') }}</strong> {{ _('(stipendio, compensi, rimborsi) e per le') }} <strong>{{ _('uscite') }}</strong>{{ _('. I giroconti non contano: spostano soldi tra i tuoi conti senza cambiarne il totale. Il mese in corso somma ciò che è già registrato e ciò che manca.') }}</p>
+        <p>{{ _('Il saldo parte dalla liquidità di oggi. Le categorie escluse dalle analisi (come «Riconciliazione») e gli storni non contano; le una tantum (un premio, un acquisto eccezionale) sono elencate ma non ripetute. La banda è dove il saldo resta 8 mesi su 10.') }}</p>
         <details>
           <summary>{{ _('I metodi') }}</summary>
           <dl>
@@ -385,20 +392,26 @@ const joinAt  = h ? [hist.net[h - 1]] : [];
 makeLineChart('netChart', labels, [
   { label: {{ _('Storico')|tojson }}, data: hist.net.concat(gap(months.length)), color: 'primary', fill: false },
   { label: {{ _('Previsione')|tojson }}, data: gap(Math.max(h - 1, 0)).concat(joinAt, months.map(m => m.net)), color: 'warning', fill: false, dash: [6, 4] },
-  { label: {{ _('Minimo tra i metodi')|tojson }}, data: gap(h).concat(months.map(m => m.low)), color: 'neutral', fill: false, pointRadius: 0, borderWidth: 0, noLegend: true },
-  { label: {{ _('Intervallo tra i metodi')|tojson }}, data: gap(h).concat(months.map(m => m.high)), color: 'neutral', fill: '-1', fillAlpha: 0.15, pointRadius: 0, borderWidth: 0 },
+  { label: {{ _('Bordo basso')|tojson }}, data: gap(h).concat(months.map(m => m.low)), color: 'neutral', fill: false, pointRadius: 0, borderWidth: 0, noLegend: true },
+  { label: {{ _('8 mesi su 10')|tojson }}, data: gap(h).concat(months.map(m => m.high)), color: 'neutral', fill: '-1', fillAlpha: 0.15, pointRadius: 0, borderWidth: 0 },
 ]);
-// Incoming and outgoing flows, each with its own band across the methods
+// Incoming and outgoing flows, each with its own band: where the month falls 8 times out of 10 (UI-90)
 [['income', {{ _('Entrate storiche')|tojson }}, {{ _('Entrate previste')|tojson }}, 'positive'], ['expenses', {{ _('Uscite storiche')|tojson }}, {{ _('Uscite previste')|tojson }}, 'negative']].forEach(([flow, pastLabel, nextLabel, color]) => {
   makeLineChart(flow + 'Chart', labels, [
     { label: pastLabel, data: hist[flow].concat(gap(months.length)), color, fill: false },
     { label: nextLabel, data: gap(Math.max(h - 1, 0)).concat(h ? [hist[flow][h - 1]] : [], months.map(m => m[flow])), color, fill: false, dash: [6, 4] },
     { label: 'min', data: gap(h).concat(months.map(m => m[flow + '_low'])), color: 'neutral', fill: false, pointRadius: 0, borderWidth: 0, noLegend: true },
-    { label: {{ _('Intervallo tra i metodi')|tojson }}, data: gap(h).concat(months.map(m => m[flow + '_high'])), color: 'neutral', fill: '-1', fillAlpha: 0.15, pointRadius: 0, borderWidth: 0 },
+    { label: {{ _('8 mesi su 10')|tojson }}, data: gap(h).concat(months.map(m => m[flow + '_high'])), color: 'neutral', fill: '-1', fillAlpha: 0.15, pointRadius: 0, borderWidth: 0 },
   ]);
 });
+// UI-90: the balance inside the band where it stays 8 months out of 10 (none when only the scheduled part is drawn)
+const banded = months.some(m => m.balance_high > m.balance_low);
 makeLineChart('balanceChart', months.map(m => m.current ? fmt({{ _('%(month)s (in corso)', month='%(month)s')|tojson }}, {month: m.label}) : m.label), [
-  { label: {{ _('Saldo previsto')|tojson }}, data: months.map(m => m.balance), color: 'primary', fill: true },
+  ...(banded ? [
+    { label: {{ _('Bordo basso')|tojson }}, data: months.map(m => m.balance_low), color: 'neutral', fill: false, pointRadius: 0, borderWidth: 0, noLegend: true },
+    { label: {{ _('8 mesi su 10')|tojson }}, data: months.map(m => m.balance_high), color: 'neutral', fill: '-1', fillAlpha: 0.15, pointRadius: 0, borderWidth: 0 },
+  ] : []),
+  { label: {{ _('Saldo previsto')|tojson }}, data: months.map(m => m.balance), color: 'primary', fill: !banded },
 ]);
 // Controls: every change is applied and remembered
 const form = document.getElementById('forecast-form');

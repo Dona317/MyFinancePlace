@@ -67,7 +67,7 @@
           <td class="nowrap">{{ r.on|it_date }}</td>
           <td>{{ r.currency }}</td>
           <td class="amount text-right">€ {{ r.rate|number(6) }}</td>
-          <td><span class="badge {{ 'badge-neutral' if r.source == 'ecb' else 'badge-primary' }}">{{ 'BCE' if r.source == 'ecb' else _('Manuale') }}</span></td>
+          <td><span class="badge {{ 'badge-neutral' if r.source == 'ecb' else 'badge-muted' }}">{{ 'BCE' if r.source == 'ecb' else _('Manuale') }}</span></td>
           <td><div class="cell-actions">
             {{ delete_button(url_for('settings.currency_rate_delete', rate_id=r.id), _('Eliminare il cambio %(currency)s del %(date)s?', currency=r.currency, date=r.on|it_date), _('Elimina cambio')) }}
           </div></td>

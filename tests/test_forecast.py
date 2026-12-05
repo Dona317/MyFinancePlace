@@ -160,15 +160,17 @@ def test_recurring_amounts_use_the_rolling_window_or_the_latest_amount():
 
 
 def test_methods_are_measured_on_each_flow():
-    """Income with a one-off month: the median wins; expenses rising steadily: the trend wins."""
-    income = [1000, 1000, 5000, 1000, 1000, 1000, 1000, 1000]
+    """Income with a high month (not high enough to be a one-off): the median wins; expenses rising steadily: the
+    trend wins."""
+    income = [1000, 1000, 2500, 1000, 1000, 1000, 1000, 1000]
     rows = [tx(date(2026, m, 27), "Compensi", a, type="income", category="Freelance") for m, a in zip(range(1, 9), income)]
     rows += [tx(date(2026, m, 10), "Spesa", 100 * m, category="Alimentari") for m in range(1, 9)]
     fc = forecast.build(rows, "media", 4, 3, TODAY)
+    assert fc.one_offs == []  # 2500 is under the limit: 3 × the usual 1000
     by_key = {m["key"]: m for m in fc.methods}
     assert [m["key"] for m in fc.methods if m["best_income"]] == ["mediana"]
-    # the one-off month itself can't be foreseen (4000 off); after it the median is exact, the mean is not
-    assert by_key["mediana"]["error_income"] == pytest.approx(4000 / 6, abs=0.01)
+    # the high month itself can't be foreseen (1500 off); after it the median is exact, the mean is not
+    assert by_key["mediana"]["error_income"] == pytest.approx(1500 / 6, abs=0.01)
     assert by_key["media"]["error_income"] > by_key["mediana"]["error_income"]
     assert [m["key"] for m in fc.methods if m["best_expenses"]] == ["trend"]
     assert by_key["trend"]["error_expenses"] == 0

@@ -58,9 +58,9 @@ def test_drawdown_on_the_dashboard(client, db, etf):
     block = _block(page, "drawdown")
     assert 'id="drawdownChart"' in block and "ghost-card" not in block and "ultimi 36 mesi" in block
     assert "Calo peggiore" in block and "/portfolio/performance" in block
-    # in a view with the period: the period's months (at least six up to its end)
-    page = client.get("/dashboard?view=time").get_data(as_text=True)
-    assert "Calo dal massimo —" in _block(page, "drawdown")
+    # UI-83: the last 36 months whatever the period (Portfolio looks at today), in «Panoramica» too
+    page = client.get(f"/dashboard?year={date.today().year}&part=M01").get_data(as_text=True)
+    assert "Calo dal massimo — ultimi 36 mesi" in _block(page, "drawdown")
 
 
 def test_drawdown_without_investments_says_why(client, db):

@@ -72,10 +72,11 @@ OUTLOOK_MONTHS = 3  # the months the forecast of Entrate and Uscite looks ahead,
 
 def _outlook(kind: str) -> dict | None:
     """The forecast of the income or the expenses: the current month and the next ones, with the method of the
-    Previsioni page; None without enough history (3 complete months)."""
+    Previsioni page; None when the forecast is not «ok» (less than 6 complete months, movements that stop, months
+    too irregular: UI-90)."""
     prefs = forecast.preferences()
     fc = forecast.load(prefs["method"], prefs["window"], OUTLOOK_MONTHS, prefs["recurring"])
-    if fc.history_months < 3 or not fc.months:
+    if not fc.ok or not fc.months:
         return None
     rows = [{"label": r["label"], "value": r[kind]} for r in fc.months[:OUTLOOK_MONTHS + 1]]
     return {"rows": rows, "total": round(sum(r["value"] for r in rows[1:]), 2), "method": str(forecast.METHODS[prefs["method"]][0])}

@@ -46,7 +46,7 @@ def index():
     return render_template(
         "forecast/index.html", scenario=scenario, scenarios=forecast_prefs.SCENARIOS,
         tab=tab, tab_blocks=FORECAST_TABS[tab],
-        fc=result, prefs=prefs, methods=forecast.METHODS, frequencies=forecast.FREQUENCIES,
+        fc=result, state_message=forecast.state_message(result), prefs=prefs, methods=forecast.METHODS, frequencies=forecast.FREQUENCIES,
         recurring_amounts=forecast.RECURRING_AMOUNTS, layout=forecast.layout(), widgets=forecast.WIDGETS,
         window_range=forecast.WINDOW_RANGE, horizon_range=forecast.HORIZON_RANGE, stability=stability,
     )

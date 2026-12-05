@@ -32,7 +32,7 @@
       {% for d in data.duties %}
         <tr>
           <td>{% if d.account %}<a href="{{ url_for('accounts.detail', account_id=d.account.id) }}">{{ d.name }}</a>{% else %}{{ d.name }}{% endif %}</td>
-          <td><span class="badge {{ 'badge-primary' if d.tax == 'Imposta di bollo' else 'badge-warning' }}">{{ _(d.tax) }}</span></td>
+          <td><span class="badge {{ 'badge-neutral' if d.tax == 'Imposta di bollo' else 'badge-warning' }}">{{ _(d.tax) }}</span></td>
           <td class="amount text-right col-optional">{{ d.base|money }} <div class="text-xs text-muted">{{ _(d.basis) }}</div></td>
           <td class="amount text-right">{{ d.amount|money }}</td>
         </tr>

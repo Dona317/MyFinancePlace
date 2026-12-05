@@ -364,9 +364,9 @@
             {%- endif %}
             </div>
           </td>
-          <td class="category-cell">{% if tx.splits %}<span class="badge badge-primary badge-clip" title="{% for s in tx.splits %}{{ s.category }} {{ s.amount|number }}{{ '; ' if not loop.last }}{% endfor %}">{{ tx.splits|map(attribute='category')|join(' + ') }}</span>
+          <td class="category-cell">{% if tx.splits %}<span class="badge badge-neutral badge-clip" title="{% for s in tx.splits %}{{ s.category }} {{ s.amount|number }}{{ '; ' if not loop.last }}{% endfor %}">{{ tx.splits|map(attribute='category')|join(' + ') }}</span>
               <span class="badge badge-neutral">{{ _('suddivisa') }}</span>
-            {%- elif tx.category %}{% set main = tx.category|category_top %}<span class="badge badge-primary badge-clip" title="{{ (main ~ ' › ' if main != tx.category) ~ tx.category }}">{% if main != tx.category %}<span class="category-main">{{ main }} ›</span> {% endif %}{{ tx.category }}</span>{% else %}—{% endif %}
+            {%- elif tx.category %}{% set main = tx.category|category_top %}<span class="badge badge-neutral badge-clip" title="{{ (main ~ ' › ' if main != tx.category) ~ tx.category }}">{% if main != tx.category %}<span class="category-main">{{ main }} ›</span> {% endif %}{{ tx.category }}</span>{% else %}—{% endif %}
             {% if tx.cluster in cluster_choices %}<span class="text-xs text-muted cluster-tag" title="{{ _('Gruppo di spesa') }}: {{ cluster_choices[tx.cluster] }}">{{ cluster_choices[tx.cluster] }}</span>{% endif %}</td>
           <td class="tag-cell">
             <div class="cell-clip">

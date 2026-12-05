@@ -59,7 +59,7 @@
         {% for row in register.rows %}{% set tx = row.tx %}
         <tr>
           <td class="nowrap">{{ tx.date|it_date }}</td>
-          <td><span class="badge {{ 'badge-positive' if row.kind in ('dividend', 'coupon', 'sell') else ('badge-primary' if row.kind == 'buy' else '') }}">{{ kinds[row.kind] }}</span>
+          <td><span class="badge {{ 'badge-positive' if row.kind in ('dividend', 'coupon', 'sell') else ('badge-blue' if row.kind == 'buy' else '') }}">{{ kinds[row.kind] }}</span>
             {% if tx.notes %} {{ info(tx.notes, _('Note')) }}{% endif %}</td>
           <td>{% if row.holding %}<a href="{{ url_for('portfolio.detail', holding_id=row.holding.id) }}">{{ row.holding.name }}</a>{% endif %}</td>
           <td class="text-sm">{{ names.dossiers.get(tx.securities_account_id, '—') }} · {{ names.portfolios.get(tx.portfolio_id, '—') }}</td>

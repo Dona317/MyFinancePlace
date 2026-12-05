@@ -13,19 +13,33 @@ Transfers between own accounts are left out: they don't change the balance.
 The methods are also tried on the past (rolling-origin backtest: predict each of the last months from
 the months before it) so the user can see which one fits their data best. Series that look recurring
 but aren't flagged are suggested, so they can be flagged with one click.
+
+«Previsione onesta» (4 Dec 2026, UI-90):
+- the movements are those of the analyses (totals.analysed: no excluded category such as «Riconciliazione», no
+  reversal, no trade commission), and the balance starts from today's liquid money (the same figure as «Prossimi
+  30 giorni»), not from the lifetime net of income and expenses;
+- one-offs (services.one_offs: a bonus, a car paid cash) are listed, not projected;
+- the band is empirical: from the spread (1.4826·MAD) of the monthly net of the last 12 complete months, P10-P90
+  widening with the square root of the months ahead, at most 6 months of average expenses wide on each side; the
+  trend is kept inside the range of its window and the seasonal factor between 0.5 and 2;
+- guards: «few» (less than 6 complete months), «stale» (no movement for 45 days), «irregular» (the spread is more
+  than twice the average monthly net: only the scheduled part is projected).
 """
 from __future__ import annotations
 
 import calendar
+import math
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from statistics import mean, median
 
+from flask_babel import gettext as _
 from sqlalchemy.orm import selectinload
 
 from app.models.transaction import Transaction
-from app.services.analytics import UNCATEGORIZED
+from app.services import categories, one_offs, wealth
+from app.services.analytics import UNCATEGORIZED, analysed_rows
 from app.services.duplicates import meaningful_words
 from app.services.forecast_prefs import (  # noqa: F401 - the page's choices, re-exported for older imports
     DEFAULT_RECURRING,
@@ -50,6 +64,16 @@ from app.services.periods import add_months, month_index, month_label, month_sta
 
 BACKTEST_MONTHS = 6
 AMOUNT_TOLERANCE = 0.15   # a recurring series keeps its amount within ±15% (fuel or groceries don't)
+
+# «Previsione onesta» (UI-90)
+MIN_HISTORY = 6           # complete months before a forecast is worth showing (also on the dashboard: fc.ok)
+STALE_DAYS = 45           # no movement for longer than this: the statements are missing, not the spending
+STATS_MONTHS = 12         # the complete months the spread and the one-offs are measured on (or the window, if longer)
+MAD_TO_SIGMA = 1.4826     # the MAD of a normal distribution times this is its standard deviation
+Z_80 = 1.28               # P10-P90: 8 months out of 10 inside the band
+BAND_CAP_MONTHS = 6       # the band is at most this many months of average expenses wide on each side
+IRREGULAR_TIMES = 2.0     # spread above this many times the average |monthly net|: too irregular to estimate
+SEASONAL_FACTOR = (0.5, 2.0)  # the seasonal method's level ratio is kept inside these bounds
 
 FREQUENCIES = {  # label, average length in days, tolerance in days, occurrences per month
     "weekly":    (_l("Settimanale"), 7.0, 2, 52 / 12),
@@ -84,11 +108,16 @@ def predict(method: str, history: list[float], steps: int, window: int) -> list[
     elif method == "trend" and n >= 2:
         x_mean, y_mean = (n - 1) / 2, mean(recent)
         slope = sum((i - x_mean) * (y - y_mean) for i, y in enumerate(recent)) / sum((i - x_mean) ** 2 for i in range(n))
-        values = [y_mean + slope * (n - 1 + h - x_mean) for h in range(1, steps + 1)]
+        # the line may leave the range of its window by that range once more, no further: a straight line carried
+        # for a year from a few months explodes (UI-90)
+        low, high = min(recent), max(recent)
+        values = [min(max(y_mean + slope * (n - 1 + h - x_mean), low - (high - low)), high + (high - low))
+                  for h in range(1, steps + 1)]
     elif method == "stagionale" and len(history) >= 12:
-        # Level of the last N months compared with the same N months a year earlier
+        # Level of the last N months compared with the same N months a year earlier, within SEASONAL_FACTOR
         earlier = history[-12 - n:-12] if len(history) >= 12 + n else []
         factor = mean(recent) / mean(earlier) if earlier and mean(earlier) > 0 else 1.0
+        factor = min(max(factor, SEASONAL_FACTOR[0]), SEASONAL_FACTOR[1])
         values = [history[len(history) - 12 + (h - 1) % 12] * factor for h in range(1, steps + 1)]
     else:  # "media", and the fallback when a method lacks the history it needs
         values = [mean(recent)] * steps
@@ -143,20 +172,21 @@ def monthly_equivalent(tx, amount: float | None = None) -> float:
     return (tx.magnitude if amount is None else amount) * FREQUENCIES[frequency][3]
 
 
-def recurring_amounts(transactions, templates, window_months: range, mode: str) -> dict:
+def recurring_amounts(transactions, templates, window_months: range, mode: str, excluded=()) -> dict:
     """
     {series key: amount of each future occurrence}. With "media", the rolling window applies to the
     recurring series too (incoming salary included): the mean of the series' amounts in the last N complete
-    months, or the latest amount if the series has no movement in the window (a yearly premium).
+    months, or the latest amount if the series has no movement in the window (a yearly premium). A split
+    movement counts only its parts outside the `excluded` categories (one_offs.analysed_value).
     """
-    amounts = {series_key(t): t.magnitude for t in templates}
+    amounts = {series_key(t): one_offs.analysed_value(t, excluded) for t in templates}
     if mode != "media":
         return amounts
     in_window = defaultdict(list)
     for tx in transactions:
         key = series_key(tx)
         if key in amounts and month_index(tx.date) in window_months:
-            in_window[key].append(tx.magnitude)
+            in_window[key].append(one_offs.analysed_value(tx, excluded))
     for key, values in in_window.items():
         amounts[key] = round(mean(values), 2)
     return amounts
@@ -233,6 +263,17 @@ class Forecast:
     upcoming: list = field(default_factory=list)      # next scheduled occurrences
     candidates: list = field(default_factory=list)
     recurring_monthly: float = 0.0
+    state: str = "ok"                        # ok | few | stale | irregular (see _state)
+    last_movement: date | None = None        # the day of the latest movement up to today
+    one_offs: list = field(default_factory=list)      # one_offs.OneOff: listed, not projected
+    sigma: float = 0.0                       # spread of the monthly net (€), the band's unit
+    sigma_income: float = 0.0
+    sigma_expenses: float = 0.0
+    band_cap: float = 0.0                    # the band's largest half-width (€)
+
+    @property
+    def ok(self) -> bool:
+        return self.state == "ok"
 
     @property
     def method_label(self) -> str:
@@ -251,26 +292,45 @@ class Forecast:
         return self.months[-1]["balance"] if self.months else self.balance_now
 
 
-def _variable_series(transactions, first: int, last: int, excluded_keys: set) -> dict:
-    """{(type, category): [monthly totals from month `first` to `last`]} of non-scheduled movements."""
+def _variable_series(transactions, first: int, last: int, excluded_keys: set, excluded=()) -> dict:
+    """{(type, category): [monthly totals from month `first` to `last`]} of non-scheduled movements, without their
+    parts in the `excluded` categories."""
     series = defaultdict(lambda: [0.0] * (last - first + 1))
     for tx in transactions:
         if tx.type not in ("income", "expense") or tx.is_recurring or series_key(tx) in excluded_keys:
             continue
         i = month_index(tx.date)
         if first <= i <= last:
-            for category, amount in tx.parts():  # a split transaction counts in each of its categories
+            for category, amount in one_offs.analysed_parts(tx, excluded):  # a split one: each of its categories
                 series[(tx.type, category or UNCATEGORIZED)][i - first] += amount
     return series
 
 
-def _scheduled_by_month(templates, amounts: dict, start: date, end: date, after: date | None = None) -> dict:
-    """{month index: {(type, category): amount}} of the scheduled occurrences in [start, end)."""
+def _shares(tpl, excluded=()) -> dict:
+    """{(type, category): share of the amount} a scheduled movement is booked under: its parts outside the
+    `excluded` categories (one_offs.analysed_parts), each with its share of their value — a split template whose own
+    category (its largest part's) is excluded is booked under the categories it really pays."""
+    shares = defaultdict(float)
+    parts = one_offs.analysed_parts(tpl, excluded)
+    total = sum(amount for _category, amount in parts)
+    if total <= 0:
+        return {(tpl.type, tpl.category or UNCATEGORIZED): 1.0}
+    for category, amount in parts:
+        shares[(tpl.type, category or UNCATEGORIZED)] += amount / total
+    return shares
+
+
+def _scheduled_by_month(templates, amounts: dict, start: date, end: date, after: date | None = None,
+                        excluded=()) -> dict:
+    """{month index: {(type, category): amount}} of the scheduled occurrences in [start, end), each booked under
+    the categories of its analysed parts (_shares)."""
     out = defaultdict(lambda: defaultdict(float))
     for tpl in templates:
+        shares = _shares(tpl, excluded)
         for d in occurrences(tpl, start, end):
             if after is None or d > after:
-                out[month_index(d)][(tpl.type, tpl.category or UNCATEGORIZED)] += amounts[series_key(tpl)]
+                for key, share in shares.items():
+                    out[month_index(d)][key] += amounts[series_key(tpl)] * share
     return out
 
 
@@ -292,7 +352,7 @@ def backtest(series: dict, method: str, window: int, months: int = BACKTEST_MONT
     errors = []  # (income error, expenses error) per tested month
     for i in tests:
         income_err = expenses_err = 0.0
-        for (tx_type, _), values in series.items():
+        for (tx_type, _category), values in series.items():
             predicted = predict(method, values[:i], 1, window)[0]
             if tx_type == "income":
                 income_err += predicted - values[i]
@@ -317,10 +377,11 @@ class _Plan:
     scheduled_rest: dict              # the same, for the current month after the cutoff only
 
 
-def _actual_totals(real) -> dict:
+def _actual_totals(real, excluded=()) -> dict:
+    """month index → [income, expenses] recorded (the parts outside the `excluded` categories)."""
     actual = defaultdict(lambda: [0.0, 0.0])
     for tx in real:
-        actual[month_index(tx.date)][0 if tx.type == "income" else 1] += tx.magnitude
+        actual[month_index(tx.date)][0 if tx.type == "income" else 1] += one_offs.analysed_value(tx, excluded)
     return actual
 
 
@@ -376,13 +437,41 @@ def _month_rows(plan: _Plan, method_key: str) -> list[dict]:
     return rows
 
 
-def _add_bands(months: list[dict], all_rows: dict) -> None:
-    """The range of every method's forecast, for the net and for each flow."""
-    for row_i, row in enumerate(months):
-        for field_name, low, high in (("net", "low", "high"), ("income", "income_low", "income_high"),
-                                      ("expenses", "expenses_low", "expenses_high")):
-            values = [all_rows[key][row_i][field_name] for key in METHODS]
-            row[low], row[high] = min(values), max(values)
+@dataclass
+class _Spread:
+    """How much the months moved: the spread (1.4826·MAD) of the monthly net, income and expenses of the last
+    STATS_MONTHS complete months (the one-offs taken out), the average |net| and the average expenses."""
+    sigma: float = 0.0
+    sigma_income: float = 0.0
+    sigma_expenses: float = 0.0
+    mean_abs_net: float = 0.0
+    avg_expenses: float = 0.0
+
+
+def _spread(actual: dict, first: int, last_complete: int, trimmed: dict) -> _Spread:
+    shown = range(max(first, last_complete - STATS_MONTHS + 1), last_complete + 1)
+    if not shown:
+        return _Spread()
+    income = [actual[i][0] - trimmed.get((i, "income"), 0.0) for i in shown]
+    expenses = [actual[i][1] - trimmed.get((i, "expense"), 0.0) for i in shown]
+    net = [a - b for a, b in zip(income, expenses)]
+    return _Spread(sigma=MAD_TO_SIGMA * one_offs.mad(net), sigma_income=MAD_TO_SIGMA * one_offs.mad(income),
+                   sigma_expenses=MAD_TO_SIGMA * one_offs.mad(expenses), mean_abs_net=mean(abs(v) for v in net),
+                   avg_expenses=mean(expenses))
+
+
+def _add_bands(months: list[dict], spread: _Spread, remaining: float, cap: float) -> None:
+    """P10-P90 around the forecast: for each month (the net, the income, the expenses: one month's spread, the
+    current month only for the share still to come) and for the balance (the spread grows with the square root of
+    the months ahead, at most `cap` on each side). Neither the trend nor the seasonal method enters it."""
+    for k, row in enumerate(months):
+        one = Z_80 * math.sqrt(remaining if k == 0 else 1.0)
+        row["low"], row["high"] = round(row["net"] - one * spread.sigma, 2), round(row["net"] + one * spread.sigma, 2)
+        for flow, sigma in (("income", spread.sigma_income), ("expenses", spread.sigma_expenses)):
+            row[f"{flow}_low"] = round(max(row[flow] - one * sigma, 0.0), 2)
+            row[f"{flow}_high"] = round(row[flow] + one * sigma, 2)
+        half = min(Z_80 * spread.sigma * math.sqrt(remaining + k), cap)
+        row["balance_low"], row["balance_high"] = round(row["balance"] - half, 2), round(row["balance"] + half, 2)
 
 
 def _compare_methods(fc: Forecast, variable: dict, all_rows: dict, steps: int) -> list[dict]:
@@ -410,13 +499,14 @@ def _compare_methods(fc: Forecast, variable: dict, all_rows: dict, steps: int) -
     return methods
 
 
-def _next_month_categories(real, plan: _Plan, method: str, window_months: range) -> list[dict]:
-    """Next full month by category: the average of the window, what is scheduled and the variable forecast."""
+def _next_month_categories(real, plan: _Plan, method: str, window_months: range, excluded=()) -> list[dict]:
+    """Next full month by category: the average of the window, what is scheduled and the variable forecast (none
+    when `plan` has no variable part: the «irregular» state)."""
     nxt = plan.current + 1
     averages = defaultdict(float)
     for tx in real:
         if month_index(tx.date) in window_months:
-            for category, amount in tx.parts():
+            for category, amount in one_offs.analysed_parts(tx, excluded):
                 averages[(tx.type, category or UNCATEGORIZED)] += amount
     n_months = max(len(window_months), 1)
     var_next = {key: predict(method, values, 2, plan.window)[1] for key, values in plan.variable.items()}
@@ -440,10 +530,42 @@ def _upcoming(templates, amounts: dict, cutoff: date, current: int) -> list[dict
             for d, tpl in sorted(upcoming, key=lambda x: (x[0], x[1].description))]
 
 
-def build(transactions, method: str, window: int, horizon: int, today: date, recurring: str = DEFAULT_RECURRING) -> Forecast:
+def _state(fc: Forecast, spread: _Spread) -> str:
+    """The guards: what keeps the forecast from being drawn as numbers."""
+    if fc.history_months < MIN_HISTORY:
+        return "few"
+    if fc.last_movement is None or (fc.today - fc.last_movement).days > STALE_DAYS:
+        return "stale"
+    if spread.sigma > IRREGULAR_TIMES * spread.mean_abs_net:
+        return "irregular"
+    return "ok"
+
+
+def state_message(fc: Forecast) -> str | None:
+    """What is said instead of (or next to) the numbers when the state is not «ok»."""
+    if fc.state == "few":
+        return _("Servono almeno 6 mesi completi di movimenti: poi la previsione si disegna da sola.")
+    if fc.state == "stale":
+        return _("I movimenti si fermano al %(day)s: importa gli estratti per vedere la previsione.",
+                 day=fc.last_movement.strftime("%d/%m/%Y") if fc.last_movement else "—")
+    if fc.state == "irregular":
+        return _("Entrate e uscite cambiano troppo da un mese all'altro per stimarle: la previsione conta solo le "
+                 "ricorrenti programmate.")
+    return None
+
+
+def build(transactions, method: str, window: int, horizon: int, today: date, recurring: str = DEFAULT_RECURRING,
+          balance_now: float | None = None, excluded=()) -> Forecast:
+    """The forecast from `transactions` (the caller picks them: load() keeps those of the analyses). `balance_now`:
+    today's liquid money, where the balance starts; without it, the net of all the income and expenses. `excluded`:
+    the categories left out of the analyses — the parts of a split movement in one of them are counted neither in
+    the totals nor in the series nor in the one-offs."""
+    excluded = set(excluded)
     fc = Forecast(method=method, window=window, horizon=horizon, today=today, recurring_mode=recurring)
     real = [t for t in transactions if t.type in ("income", "expense")]
-    fc.balance_now = round(sum(t.signed_amount for t in real if t.date <= today), 2)
+    fc.balance_now = round(balance_now if balance_now is not None
+                           else sum(t.signed_amount for t in real if t.date <= today), 2)
+    fc.last_movement = max((t.date for t in real if t.date <= today), default=None)
 
     templates = scheduled_templates(real)
     fc.scheduled = templates
@@ -456,53 +578,87 @@ def build(transactions, method: str, window: int, horizon: int, today: date, rec
     fc.history_months = last_complete - first + 1 if first < current else 0
     window_months = range(max(first, last_complete - window + 1), last_complete + 1) if fc.history_months else range(0)
 
-    amounts = fc.recurring_amounts = recurring_amounts(real, templates, window_months, recurring)
+    amounts = fc.recurring_amounts = recurring_amounts(real, templates, window_months, recurring, excluded)
     fc.recurring_monthly = round(sum(
         monthly_equivalent(t, amounts[series_key(t)]) * (1 if t.type == "income" else -1) for t in templates), 2)
 
-    actual = _actual_totals(real)
+    actual = _actual_totals(real, excluded)
     fc.history = _history(actual, first, last_complete)
     fc.cutoff, remaining = _cutoff(real, today)
     steps = horizon + 1  # the current month, then `horizon` months
     this_month = month_start(current)
+    scheduled_keys = {series_key(t) for t in templates}
+    variable = {}
+    if fc.history_months:
+        # the one-offs of the last months (at least a year, or the window if longer) are listed, not projected
+        span = range(max(first, last_complete - max(window, STATS_MONTHS) + 1), last_complete + 1)
+        fc.one_offs = one_offs.find([t for t in real if series_key(t) not in scheduled_keys], span, excluded)
+        variable = _variable_series(real, first, last_complete, scheduled_keys, excluded)
+        for item in fc.one_offs:
+            values = variable[(item.type, item.category)]
+            i = month_index(item.date) - first
+            values[i] = max(values[i] - item.amount, 0.0)
+    spread = _spread(actual, first, last_complete, one_offs.by_month(fc.one_offs)) if fc.history_months else _Spread()
+    fc.sigma, fc.sigma_income, fc.sigma_expenses = (round(spread.sigma, 2), round(spread.sigma_income, 2),
+                                                    round(spread.sigma_expenses, 2))
+    fc.band_cap = round(BAND_CAP_MONTHS * spread.avg_expenses, 2)
+    fc.state = _state(fc, spread)
     plan = _Plan(
         current=current, steps=steps, window=window, remaining=remaining, balance_now=fc.balance_now, actual=actual,
-        variable=_variable_series(real, first, last_complete, {series_key(t) for t in templates})
-        if fc.history_months else {},
-        scheduled=_scheduled_by_month(templates, amounts, this_month, month_start(current + steps)),
-        scheduled_rest=_scheduled_by_month(templates, amounts, this_month, month_start(current + 1), after=fc.cutoff),
+        variable=variable,
+        scheduled=_scheduled_by_month(templates, amounts, this_month, month_start(current + steps), excluded=excluded),
+        scheduled_rest=_scheduled_by_month(templates, amounts, this_month, month_start(current + 1), after=fc.cutoff,
+                                           excluded=excluded),
     )
 
     all_rows = {key: _month_rows(plan, key) for key in METHODS}
-    fc.months = all_rows[method]
-    _add_bands(fc.months, all_rows)
-    fc.methods = _compare_methods(fc, plan.variable, all_rows, steps)
+    shown = plan  # what the months and next month's categories project
+    if fc.state == "irregular":  # only what is certain: the recorded and the scheduled movements, no band
+        shown = replace(plan, variable={})
+        fc.months = _month_rows(shown, method)
+        _add_bands(fc.months, _Spread(), remaining, 0.0)
+    else:
+        fc.months = all_rows[method]
+        _add_bands(fc.months, spread, remaining, fc.band_cap)
+    fc.methods = _compare_methods(fc, plan.variable, all_rows, steps)  # the comparison of the methods stays
     if steps > 1:
-        fc.categories = _next_month_categories(real, plan, method, window_months)
+        fc.categories = _next_month_categories(real, shown, method, window_months, excluded)
     fc.upcoming = _upcoming(templates, amounts, fc.cutoff, current)
     return fc
 
 
 def apply_scenario(fc: Forecast, scenario: str) -> Forecast:
-    """F101: a prudent or optimistic reading of the forecast — each month's income and expenses taken at the edge of
-    what the six methods foresee (the band), the net and the running balance computed again; «base» leaves it."""
+    """F101: a prudent or optimistic reading of the forecast — the balance on the low or the high edge of the band
+    (P10 or P90: worse, or better, only 1 month in 10), each month's change split between income and expenses in
+    proportion to how much each of them moves; «base» leaves it."""
     if scenario not in ("prudent", "optimistic"):
         return fc
-    low_income, high_expenses = scenario == "prudent", scenario == "prudent"
-    shift = 0.0
+    prudent = scenario == "prudent"
+    moving = fc.sigma_income + fc.sigma_expenses
+    income_share = fc.sigma_income / moving if moving else 0.5
+    before = 0.0
     for row in fc.months:
-        if "income_low" not in row:
+        if "balance_low" not in row:
             continue
-        income = row["income_low"] if low_income else row["income_high"]
-        expenses = row["expenses_high"] if high_expenses else row["expenses_low"]
-        net = round(income - expenses, 2)
-        shift += net - row["net"]
-        row.update(income=round(income, 2), expenses=round(expenses, 2), net=net, balance=round(row["balance"] + shift, 2))
+        target = row["balance_low"] if prudent else row["balance_high"]
+        step, before = (target - row["balance"]) - before, target - row["balance"]
+        income = row["income"] + step * income_share
+        expenses = row["expenses"] - step * (1 - income_share)
+        if income < 0:  # what the income cannot lose goes on the expenses, and the other way round
+            expenses, income = expenses - income, 0.0
+        if expenses < 0:
+            income, expenses = income - expenses, 0.0
+        row.update(income=round(income, 2), expenses=round(expenses, 2), net=round(income - expenses, 2),
+                   balance=round(target, 2))
     return fc
 
 
 def load(method: str, window: int, horizon: int, recurring: str = DEFAULT_RECURRING, today: date | None = None) -> Forecast:
+    """The forecast of the archive: the movements of the analyses (totals.analysed — no excluded category such as
+    «Riconciliazione», no reversal, no trade commission), from today's liquid money (wealth.cash_balance, where
+    «Prossimi 30 giorni» starts too)."""
     today = today or date.today()
-    transactions = (Transaction.query.filter(Transaction.type.in_(["income", "expense"]))
+    transactions = (Transaction.query.filter(Transaction.type.in_(["income", "expense"]), analysed_rows())
                     .options(selectinload(Transaction.splits)).all())
-    return build(transactions, method, window, horizon, today, recurring)
+    return build(transactions, method, window, horizon, today, recurring,
+                 balance_now=round(float(wealth.cash_balance(today)), 2), excluded=categories.excluded_names())

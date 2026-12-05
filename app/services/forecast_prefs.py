@@ -59,12 +59,12 @@ def save_preferences(method=None, window=None, horizon=None, recurring=None) -> 
     return prefs
 
 
-# ── Scenarios (F101): the presets of the page — the method chosen, or the edges of what all the methods foresee ──
+# ── Scenarios (F101): the presets of the page — the method chosen, or the edges of the band (P10-P90, UI-90) ──
 
 SCENARIOS = {
-    "prudent":    (_l("Prudente"), _l("Entrate al minimo e uscite al massimo tra quelli previsti dai sei metodi.")),
+    "prudent":    (_l("Prudente"), _l("Il saldo sul bordo basso della banda: va peggio solo 1 mese su 10.")),
     "base":       (_l("Base"), _l("Il metodo scelto, così com'è.")),
-    "optimistic": (_l("Ottimista"), _l("Entrate al massimo e uscite al minimo tra quelli previsti dai sei metodi.")),
+    "optimistic": (_l("Ottimista"), _l("Il saldo sul bordo alto della banda: va meglio solo 1 mese su 10.")),
 }
 DEFAULT_SCENARIO = "base"
 
