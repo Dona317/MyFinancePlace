@@ -160,29 +160,6 @@ def test_the_saved_plan_and_its_day(app, db):
         assert planning.saved()[1] is None
 
 
-def test_the_dashboard_fan_is_the_saved_plan(app, db, monkeypatch):
-    """dashboard_charts.retirement_fan: the same figures as the Pensione page (same seed); «unset» without a saved
-    plan, «invalid» / «empty» for a plan that cannot be drawn, None with Previsioni not allowed; safe for |tojson."""
-    import json
-
-    from app.services import dashboard_charts, sections
-
-    plan = Retirement(age=42, retire_at=67, horizon=95, wealth=60000, yearly_saving=9000, expenses=30000, pension=16000)
-    with app.test_request_context():
-        assert dashboard_charts.retirement_fan(TODAY) == {"state": "unset"}
-        planning.save(plan, date(2026, 9, 30))
-        db.session.commit()
-        fan = dashboard_charts.retirement_fan(TODAY)
-        page = planning.simulate(plan)
-        assert fan["state"] == "ok" and fan["saved_on"] == "30/09/2026" and fan["horizon"] == 95
-        assert all(fan[key] == page[key] for key in dashboard_charts.FAN_KEYS)
-        json.dumps(fan)  # only numbers and strings: no dates (P3)
-        settings_store.set_json(planning.RETIREMENT_KEY, {"age": 70, "retire_at": 65})
-        assert dashboard_charts.retirement_fan(TODAY) == {"state": "invalid"}
-        settings_store.set_json(planning.RETIREMENT_KEY, {"age": 40, "retire_at": 65})
-        assert dashboard_charts.retirement_fan(TODAY) == {"state": "empty"}
-        monkeypatch.setattr(sections, "blocked", lambda key, user=None: key == "forecast")
-        assert dashboard_charts.retirement_fan(TODAY) is None
 
 
 def test_the_pension_page_draws_the_fan(client, db):

@@ -5,7 +5,6 @@ from flask import current_app, flash, jsonify, redirect, render_template, reques
 from flask_babel import format_date
 from flask_babel import gettext as _
 
-from app.models.wealth import Debt
 from app.services import (
     analytics,
     budgets,
@@ -73,13 +72,12 @@ def _forecast_figures(today: date) -> dict | None:
     return {"label": label, "income": income, "expenses": expenses, "savings_rate": analytics.savings_rate(income, expenses)}
 
 
-def _rates() -> dict:
-    """The debt block's rate: the average interest rate of the debts weighted by what is still owed. (The portfolio's
-    returns computed here before were shown nowhere: a whole performance report at every opening, for nothing.)"""
-    debts = [d for d in Debt.query.all() if (getattr(d, "active", True) is not False)]
-    owed = [(float(d.balance or d.principal or 0), float(d.annual_rate or 0)) for d in debts]
-    weight = sum(amount for amount, _rate in owed)
-    return {"debt_rate": round(sum(amount * rate for amount, rate in owed) / weight, 2) if weight else None}
+def _year_savings(today: date) -> dict:
+    """UI-87: the card «Risparmio dell'anno» — income less expenses of the current year up to today, and its share of
+    the income (the analyses' rule, as «Entrate e uscite»)."""
+    totals = analytics.totals(date(today.year, 1, 1), today + timedelta(days=1))
+    return {"saved": round(totals["income"] - totals["expenses"], 2), "rate": totals["savings_rate"] if totals["income"] else None,
+            "income": totals["income"], "expenses": totals["expenses"]}
 
 
 def _savings_flow(cash_flow: dict) -> dict:
@@ -210,18 +208,11 @@ def dashboard():
     view = view if view in dashboard_prefs.VIEWS else "overview"
     arranged = dashboard_prefs.layout() if view == "overview" else dashboard_prefs.view_layout(view)
     layout = [w for w in arranged if settings.get(dashboard_prefs.WIDGETS[w["id"]][2], True)]
-    # «Debito totale» in Settings switched the old card of the debts: now it switches the block that took its place
-    layout = [w for w in layout if w["id"] != "debt_summary" or settings.get("dashboard_debt", True)]
-    # and «Investimenti» the block of the investments in short
+    # «Investimenti» in Settings switches the block of the investments in short
     layout = [w for w in layout if w["id"] != "investments" or settings.get("dashboard_investments", True)]
     # P2: a block of a section the user may not use (switched off, or blocked) is not on the page nor computed
     layout = [w for w in layout if dashboard_prefs.block_allowed(w["id"])]
-    # UI-18: the blocks band by band (the order inside a band is the user's)
-    band_order = list(dashboard_prefs.BANDS)
-    if view == "overview":
-        layout.sort(key=lambda w: band_order.index(dashboard_prefs.BAND_OF[w["id"]]))
-    # a view is one grid, without bands
-    band_of = dashboard_prefs.BAND_OF if view == "overview" else {w["id"]: "now" for w in layout}
+    # UI-87: every page is one grid in rows of 2/3 + 1/3, without bands
     shown = {w["id"] for w in layout if w["visible"]}
     kpis = analytics.dashboard_kpis(today)
     last_12 = analytics.last_12_months(today)  # the savings card: the last 12 months, whatever the period
@@ -242,16 +233,21 @@ def dashboard():
     def trend_of(kind: str) -> dict:
         return _translated(analytics.category_trend(win_start, trend_end, TREND_LINES, kind, other=True))
 
-    period_totals = analytics.totals(pie_start, pie_end)
+    # UI-87: «Entrate e uscite» of a period under way stops at today (the year to date); a past one is whole
+    totals_end = min(pie_end, today + timedelta(days=1))
+    to_date = totals_end < pie_end
+    period_totals = analytics.totals(pie_start, totals_end)
     # F101: «Confronta con il periodo prima» — the period of the same length just before, under the cards (kept)
     if request.args.get("compare") in ("0", "1"):
         settings_store.set(COMPARE_SETTING, request.args["compare"])
     compare = settings_store.get(COMPARE_SETTING, "0") == "1"
     before_start, before_end = reports.previous_range(pie_start, pie_end)
-    before_totals = analytics.totals(before_start, before_end) if compare else None
+    # the same stretch of the period before: up to the same day, when this one stops at today
+    before_stop = before_start + (totals_end - pie_start) if to_date else before_end
+    before_totals = analytics.totals(before_start, min(before_stop, before_end)) if compare else None
     before_label = _before_label(period, before_start, before_end)
-    # UI-83: the cards on top are today's; «Portafoglio e debiti» (in «Entrate e uscite») and «Debiti» (in Net worth)
-    # are at the end of the period, today for the period under way
+    # UI-83: the cards on top are today's; «Portafoglio e debiti» (in «Entrate e uscite») is at the end of the
+    # period, today for the period under way
     as_of = min(pie_end - timedelta(days=1), today)
     sheet = wealth.balance_sheet(as_of) if as_of != today else None
     period_end = {"as_of": as_of, "total_debt": sheet["total_liabilities"] if sheet else kpis["total_debt"],
@@ -261,22 +257,18 @@ def dashboard():
     cards = {card: {"start": pie_start, "end": pie_end, "totals": period_totals} for card in dashboard_prefs.WINDOW_CARDS}
     # UI-18: the new blocks, each computed only when it is on the page
     new_blocks = {
+        # «Questo mese»: today's month, whatever the period (UI-83)
         "pace": dashboard_charts.spending_pace,
-        # UI-83: the bridge is the band «Questo mese»: today's month, whatever the period
         "bridge": dashboard_charts.month_bridge,
-        "next_days": dashboard_charts.next_days, "budget_top": dashboard_charts.budgets_near_limit,
-        "month_totals": dashboard_charts.month_totals,
+        "month_savings": lambda day: dashboard_charts.month_saving(day, last_12),
+        "month_vs_average": dashboard_charts.month_vs_average,  # UI-87
+        "budget_top": dashboard_charts.budgets_near_limit,
+        # Outlook: from today (the same services as Previsioni, Obiettivi and Pensione e FIRE)
         "future_balance": dashboard_charts.future_balance,
-        "big_expenses": dashboard_charts.big_expenses,
-        "fire": dashboard_charts.retirement_fan,
-        # round 2: from today, whatever the period (the same services as Debiti, Obiettivi and Rendite)
-        "debt_payoff": dashboard_charts.debt_payoff,
         "goals_eta": dashboard_charts.goals_eta,
-        "future_income": dashboard_charts.future_income,
-        # round 3: why the net worth changed over the time window (Crescita's function), and where it goes in 10
-        # years from today (the assumptions of Pensione e FIRE)
-        "net_worth_bridge": lambda day: dashboard_charts.net_worth_bridge(win_start, win_end - timedelta(days=1), day),
         "future_net_worth": dashboard_charts.future_net_worth,
+        # Net worth: what it is made of today (UI-87)
+        "net_worth_mix": dashboard_charts.net_worth_mix,
         # the peak always from the start of the history; shown: the last 36 month-ends (Portfolio looks at today)
         "drawdown": lambda day: performance.underwater(portfolio_models.investments(), day, months=DRAWDOWN_MONTHS),
     }
@@ -284,23 +276,24 @@ def dashboard():
     # most of them start hidden in «Panoramica»)
     on_page = {w["id"] for w in layout}
     extra = {key: compute(today) if key in on_page else None for key, compute in new_blocks.items()}
-    # «Come sto»: the cards on top (and the «Da sistemare» block, when shown)
+    # the cards on top, in «Panoramica» only: today's
     kpi_shown = {k["id"] for k in dashboard_prefs.kpi_layout() if k["visible"]} if view == "overview" else set()
-    extra["to_fix"] = dashboard_charts.to_fix(today) if {"to_fix"} & (shown | kpi_shown) else []
+    extra["to_fix"] = dashboard_charts.to_fix(today) if "to_fix" in kpi_shown else []
     extra["spark"] = dashboard_charts.net_worth_spark(today) if "net_worth" in kpi_shown else None
-    extra["month_saving"] = dashboard_charts.month_saving(today, last_12) if "month_savings" in kpi_shown else None
+    extra["year_savings"] = _year_savings(today) if "year_savings" in kpi_shown else None
+    savings_flow = _savings_flow(cash_flow)
     return render_template(
         "dashboard/index.html",
         kpis=kpis, period_end=period_end, today=today,
         cards=cards,
         forecast_figures=_forecast_figures(today),
-        rates=_rates() if "debt_summary" in shown else {},
         cash_flow=cash_flow,
-        savings_flow=_savings_flow(cash_flow),
+        savings_flow=savings_flow,
         year=year, year_to=year_to, years=years, part=part, pie_parts=PIE_PARTS, pie_start=pie_start, pie_last=pie_end - timedelta(days=1),
         period=period,
         win_start=win_start, win_last=win_end - timedelta(days=1), window_label=shared_period.window_label(period, today),
-        compare=compare, before_totals=before_totals, before_label=before_label,
+        compare=compare, before_totals=before_totals, before_label=before_label, to_date=to_date,
+        totals_last=totals_end - timedelta(days=1),
         expense_breakdown=analytics.category_breakdown(win_start, win_end, "expense"),
         income_breakdown=analytics.category_breakdown(win_start, win_end, "income"),
         # UI-83: «Dove va il denaro» is the band «Questo mese»: the expenses of today's month
@@ -316,13 +309,19 @@ def dashboard():
         sankey_start=month_first, sankey_last=today,
         sankey_month=month_label(month_index(month_first)),
         sankey_previous_month=month_label(month_index(month_first) - 1),
+        # UI-87: the flow of the year of the period (to today for the one under way), in «Panoramica»
+        sankey_year=sankey.flow(win_start, min(win_end, today + timedelta(days=1))) if "sankey_year" in shown else None,
+        sankey_year_last=min(win_end - timedelta(days=1), today),
         month_first=month_first, month_last=month_end - timedelta(days=1),
         month_title=format_date(today, "LLLL y"),  # «dicembre 2026», in the title of the band «Questo mese»
         net_worth_trend=_net_worth_trend(chart_months, today) if "net_worth" in shown and chart_months else None,
         extra=extra,
-        bands=dashboard_prefs.BANDS, band_of=band_of, view=view, band_views=dashboard_prefs.BAND_VIEW,
-        view_tabs=[(key, url_for("dashboard.dashboard", view=None if key == "overview" else key), title, icon)
+        view=view, overview_tab=dashboard_prefs.OVERVIEW_TAB,
+        # the tab «Questo mese» says which month: «Questo mese · dicembre 2026»
+        view_tabs=[(key, url_for("dashboard.dashboard", view=None if key == "overview" else key),
+                    _("Questo mese · %(month)s", month=format_date(today, "LLLL y")) if key == "month" else title, icon)
                    for key, (title, icon, _blocks) in dashboard_prefs.VIEWS.items()],
+        view_titles={key: title for key, (title, _icon, _blocks) in dashboard_prefs.VIEWS.items()},
         health=_health(kpis, today),
         investments=portfolio_overview.dashboard_blocks(today) if shown & {"investments", "investments_trend"} else None,
         budget_alerts=budgets.alerts(today),

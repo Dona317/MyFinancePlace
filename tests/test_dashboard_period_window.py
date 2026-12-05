@@ -68,8 +68,11 @@ def test_net_worth_and_trend_show_the_year_up_to_the_month_chosen(client, db):
     ])
     db.session.commit()
     page = client.get(f"/dashboard?year={year}&year_to={year}&part=M02").get_data(as_text=True)
-    assert f"Flusso di cassa e risparmio — Gen–Feb {year}" in page
-    assert f"Andamento del patrimonio — Gen–Feb {year}" in page
-    assert "Calo dal massimo — ultimi 36 mesi" in page
+    assert f"Andamento del patrimonio — Gen–Feb {year}" in page and f"Flusso cumulato — Gen–Feb {year}" in page
+    assert f"Flusso del denaro — Gen–Feb {year}" in page  # UI-87: the year's flow in «Panoramica»
     # «Entrate e uscite» keeps the period itself
     assert f"Entrate e uscite — Feb {year}" in page
+    time = client.get(f"/dashboard?view=time&year={year}&year_to={year}&part=M02").get_data(as_text=True)
+    assert f"Flusso di cassa e risparmio — Gen–Feb {year}" in time
+    investments = client.get(f"/dashboard?view=investments&year={year}&part=M02").get_data(as_text=True)
+    assert "Calo dal massimo — ultimi 36 mesi" in investments

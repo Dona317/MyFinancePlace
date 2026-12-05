@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MyFinancePlace VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 00:03+0100\n"
+"POT-Creation-Date: 2026-12-05 12:08+0100\n"
 "PO-Revision-Date: 2026-09-30 10:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -119,6 +119,10 @@ msgstr "%(amount)s not explained by transactions"
 #, python-format
 msgid "%(amount)s pagati quest'anno"
 msgstr "%(amount)s paid this year"
+
+#, python-format
+msgid "%(amount)s risparmiati finora"
+msgstr "%(amount)s saved so far"
 
 #, python-format
 msgid "%(amount)s sul valore di oggi"
@@ -832,10 +836,6 @@ msgid "%(pct)s all'anno · per confrontarlo con gli indici"
 msgstr "%(pct)s a year · to compare it with the indices"
 
 #, python-format
-msgid "%(pct)s%% di successo"
-msgstr "%(pct)s%% success"
-
-#, python-format
 msgid "%(pct)s%% rispetto al periodo precedente (%(amount)s)"
 msgstr "%(pct)s%% compared with the previous period (%(amount)s)"
 
@@ -862,6 +862,10 @@ msgstr "%(person)s pays you back"
 #, python-format
 msgid "%(points)s punti %%"
 msgstr "%(points)s %% points"
+
+#, python-format
+msgid "%(rate)s%% delle entrate"
+msgstr "%(rate)s%% of income"
 
 #, python-format
 msgid ""
@@ -934,6 +938,10 @@ msgstr "%(units)s units × %(price)s"
 #, python-format
 msgid "%(updated)s transazioni aggiornate."
 msgstr "%(updated)s transactions updated."
+
+#, python-format
+msgid "%(year)s fino a oggi"
+msgstr "%(year)s to date"
 
 msgid "&nbsp;Istantanee"
 msgstr "&nbsp;Snapshots"
@@ -1022,14 +1030,6 @@ msgstr "(version %(version)s)"
 
 msgid "(viaggio, matrimonio…)"
 msgstr "(trip, wedding…)"
-
-#, python-format
-msgid ""
-"+ %(amount)s di altri debiti senza piano (Debiti vari, prestiti tra "
-"persone)"
-msgstr ""
-"+ %(amount)s of other debts without a plan (other debts, loans between "
-"people)"
 
 msgid "+ importo"
 msgstr "+ amount"
@@ -1241,10 +1241,6 @@ msgstr "To"
 #, python-format
 msgid "A %(age)s anni"
 msgstr "At %(age)s"
-
-#, python-format
-msgid "A %(age)s anni mediana %(amount)s"
-msgstr "At %(age)s median %(amount)s"
 
 msgid ""
 "A chi sono intestati i conti e cosa vuoi seguire. Accendi solo le aree "
@@ -1507,9 +1503,6 @@ msgstr "Add an exchange rate"
 msgid "Aggiungi un conto"
 msgstr "Add an account"
 
-msgid "Aggiungi un debito"
-msgstr "Add a debt"
-
 msgid "Aggiungi un titolo, un fondo, un bene o un conto deposito."
 msgstr "Add a security, a fund, an asset or a deposit account."
 
@@ -1713,10 +1706,6 @@ msgid ""
 msgstr ""
 "The key of the encrypted data was in the backup too: it is in use (code "
 "%(code)s), card numbers can be read."
-
-#, python-format
-msgid "Ancora %(amount)s · interessi da pagare %(interest)s"
-msgstr "Still %(amount)s · interest to pay %(interest)s"
 
 msgid "Ancora disponibile"
 msgstr "Still available"
@@ -2874,8 +2863,8 @@ msgstr "Categories month by month — %(year)s"
 msgid "Categorie nel tempo"
 msgstr "Categories over time"
 
-msgid "Categorie proposte dall'AI da confermare"
-msgstr "Categories suggested by the AI to confirm"
+msgid "Categorie proposte da confermare"
+msgstr "Suggested categories to confirm"
 
 #, python-format
 msgid ""
@@ -3152,6 +3141,9 @@ msgstr "Click: open the investments"
 
 msgid "Clic: apri il report del mese"
 msgstr "Click: open the month's report"
+
+msgid "Clic: apri il report del periodo"
+msgstr "Click: open the period's report"
 
 msgid "Clic: apri le transazioni"
 msgstr "Click: open the transactions"
@@ -3508,6 +3500,9 @@ msgid ""
 msgstr ""
 "Composition cleared: the holding counts again with the region and sector "
 "of its page."
+
+msgid "Composizione del patrimonio"
+msgstr "Net worth breakdown"
 
 #, python-format
 msgid "Composizione letta da %(source)s: %(rows)s righe, dati al %(day)s."
@@ -4241,9 +4236,6 @@ msgstr ""
 msgid "Crediti verso persone"
 msgstr "Owed to me by people"
 
-msgid "Crescita"
-msgstr "Growth"
-
 msgid "Crescita del patrimonio"
 msgstr "Net worth growth"
 
@@ -4469,17 +4461,6 @@ msgstr ""
 "with the plan's installment and fixed rate. The grey dashed line is the "
 "contract, when it differs."
 
-msgid ""
-"Dal debito di oggi a zero, mese per mese, con la rata e il tasso fisso "
-"dei piani; il tratteggio grigio è il contratto, quando è diverso. I "
-"debiti senza rata non hanno una fine e restano fuori dalla curva. Parte "
-"da oggi: non segue il periodo in alto."
-msgstr ""
-"From today's debt down to zero, month by month, with the plans' "
-"installments and fixed rates; the grey dashed line is the contract, when "
-"it differs. Debts without an installment have no end and are left out of "
-"the curve. It starts from today: it does not follow the period above."
-
 msgid "Dal giorno"
 msgstr "From the day"
 
@@ -4522,6 +4503,15 @@ msgstr ""
 "From the fund's factsheet or KID: the country's name in Italian or "
 "English and its weight in percent. It replaces the countries and sectors "
 "before; the rest counts as «No data»."
+
+msgid ""
+"Dalle categorie di entrata alle categorie di uscita dell’anno scelto in "
+"alto, fino a oggi per quello in corso; la differenza è il risparmio. Clic"
+" su una categoria per le sue transazioni."
+msgstr ""
+"From the income categories to the expense categories of the year chosen "
+"above, up to today for the current one; the difference is the saving. "
+"Click a category for its transactions."
 
 msgid ""
 "Dalle categorie di entrata alle categorie di uscita; la differenza è il "
@@ -4670,9 +4660,6 @@ msgstr "Owed by me to people"
 msgid "Debiti: %(amount)s"
 msgstr "Debts: %(amount)s"
 
-msgid "Debiti: quando finisco"
-msgstr "Debts: when I finish"
-
 msgid "Debito"
 msgstr "Debt"
 
@@ -4685,9 +4672,6 @@ msgstr "Remaining debt from %(amount)s down to zero in %(month)s"
 
 msgid "Debito residuo fino all’ultima rata"
 msgstr "Remaining debt up to the last installment"
-
-msgid "Debito totale"
-msgstr "Total debt"
 
 #, python-format
 msgid "Debito «%(name)s» aggiornato."
@@ -4764,6 +4748,13 @@ msgstr ""
 
 msgid "Di chi"
 msgstr "Whose"
+
+msgid ""
+"Di cosa è fatto il patrimonio oggi: le voci dell’attivo dello stato "
+"patrimoniale e i debiti che lo riducono. Non segue il periodo in alto."
+msgstr ""
+"What your net worth is made of today: the asset lines of the balance "
+"sheet and the debts that reduce it. It does not follow the period above."
 
 msgid ""
 "Di quanto i titoli (TWR, senza contare versamenti e vendite) sono sotto "
@@ -4859,9 +4850,6 @@ msgstr "Dividends (year)"
 
 msgid "Dividendi e cedole"
 msgstr "Dividends and coupons"
-
-msgid "Dividendi stimati"
-msgstr "Estimated dividends"
 
 msgid "Dividendi, cedole e interessi."
 msgstr "Dividends, coupons and interest."
@@ -5347,9 +5335,6 @@ msgstr ""
 msgid "Entrate e uscite cumulate nel flusso di cassa"
 msgstr "Cumulative income and expenses in the cash flow"
 
-msgid "Entrate e uscite del mese"
-msgstr "Income and expenses of the month"
-
 msgid "Entrate e uscite del periodo"
 msgstr "Income and expenses of the period"
 
@@ -5374,12 +5359,15 @@ msgid "Entrate e uscite ricorrenti programmate + variabili stimate"
 msgstr "Scheduled recurring income and expenses + estimated variable"
 
 #, python-format
-msgid "Entrate e uscite — %(month)s"
-msgstr "Income and expenses — %(month)s"
-
-#, python-format
 msgid "Entrate e uscite — %(period)s"
 msgstr "Income and expenses — %(period)s"
+
+msgid ""
+"Entrate meno uscite dal 1° gennaio a oggi. Riconciliazioni e storni non "
+"contano."
+msgstr ""
+"Income minus expenses from 1 January to today. Reconciliations and "
+"reversals do not count."
 
 msgid ""
 "Entrate meno uscite, senza le rendite e i costi dei titoli; la rata "
@@ -5430,6 +5418,13 @@ msgid ""
 msgstr ""
 "Forecast income, expenses and savings, when there are at least 3 months "
 "of history. A click opens the Forecast."
+
+msgid ""
+"Entrate, uscite e risparmio sommati mese dopo mese dall’inizio dell’anno "
+"scelto in alto, fino a oggi per quello in corso."
+msgstr ""
+"Income, expenses and saving added up month after month from the start of "
+"the year chosen above, up to today for the current one."
 
 msgid "Entrate, uscite, conti, budget e obiettivi ci sono sempre."
 msgstr "Income, expenses, accounts, budgets and goals are always there."
@@ -5836,9 +5831,6 @@ msgstr "Recurrence end: cannot be before the date."
 msgid "Finestra mobile"
 msgstr "Rolling window"
 
-msgid "Finisci a"
-msgstr "You finish in"
-
 #, python-format
 msgid "Finisci a %(month)s"
 msgstr "You finish in %(month)s"
@@ -5926,6 +5918,13 @@ msgstr "Operating, investing and financing flows"
 msgid "Flussi tra i conti"
 msgstr "Flows between the accounts"
 
+msgid "Flusso cumulato"
+msgstr "Cumulative flow"
+
+#, python-format
+msgid "Flusso cumulato — %(period)s"
+msgstr "Cumulative flow — %(period)s"
+
 msgid "Flusso degli investimenti"
 msgstr "Investing CF"
 
@@ -5935,9 +5934,16 @@ msgstr "Money flow"
 msgid "Flusso del denaro (Sankey)"
 msgstr "Money flow (Sankey)"
 
+msgid "Flusso del denaro dell’anno"
+msgstr "The year's money flow"
+
 #, python-format
 msgid "Flusso del denaro — %(month)s"
 msgstr "Money flow — %(month)s"
+
+#, python-format
+msgid "Flusso del denaro — %(period)s"
+msgstr "Money flow — %(period)s"
 
 msgid "Flusso di cassa"
 msgstr "Cash flow"
@@ -6095,10 +6101,6 @@ msgstr "Outside the budget"
 
 msgid "Fuori dal modello"
 msgstr "Outside the model"
-
-#, python-format
-msgid "Fuori dalla stima: %(names)s"
-msgstr "Left out of the estimate: %(names)s"
 
 #, python-format
 msgid ""
@@ -6601,13 +6603,6 @@ msgstr ""
 msgid "I tuoi conti"
 msgstr "Your accounts"
 
-msgid ""
-"I tuoi fondi sono ad accumulazione: reinvestono cedole e dividendi, non "
-"pagano rendite."
-msgstr ""
-"Your funds are accumulating: they reinvest coupons and dividends and pay "
-"no income."
-
 msgid "I tuoi modelli"
 msgstr "Your models"
 
@@ -6942,6 +6937,9 @@ msgstr "The cash flow the forecast starts from"
 msgid "Il flusso si disegna appena il mese ha entrate o uscite."
 msgstr "The flow is drawn as soon as the month has income or expenses."
 
+msgid "Il flusso si disegna appena il periodo ha entrate o uscite."
+msgstr "The flow is drawn as soon as the period has income or expenses."
+
 msgid "Il foglio è vuoto."
 msgstr "The sheet is empty."
 
@@ -6993,19 +6991,18 @@ msgstr ""
 "The link is for ISIN %(link)s, but %(symbol)s has ISIN %(own)s: check you"
 " opened the right page."
 
+msgid "Il mese contro la media"
+msgstr "This month against the average"
+
+#, python-format
+msgid "Il mese contro la media — %(month)s"
+msgstr "This month against the average — %(month)s"
+
 msgid "Il mese in breve"
 msgstr "The month at a glance"
 
 msgid "Il mese in corso"
 msgstr "The current month"
-
-msgid ""
-"Il mese in corso, fino a oggi; sotto ogni cifra il mese scorso e la media"
-" mensile dei 12 mesi prima. Riconciliazioni e storni non contano."
-msgstr ""
-"The month under way, up to today; under each figure last month and the "
-"monthly average of the 12 months before. Reconciliations and reversals do"
-" not count."
 
 msgid "Il metodo scelto, così com'è."
 msgstr "The chosen method, as it is."
@@ -7158,13 +7155,13 @@ msgid "Il percorso completo, sul computer dove gira l’app."
 msgstr "The full path, on the computer where the app runs."
 
 msgid ""
-"Il periodo della barra in alto; sotto ogni cifra la previsione e, con "
-"«Confronta», la stessa cifra nel periodo della stessa durata appena "
-"prima."
+"Il periodo della barra in alto, fino a oggi se è in corso; sotto ogni "
+"cifra la previsione e, con «Confronta», la stessa cifra nel periodo della"
+" stessa durata appena prima, fino allo stesso giorno."
 msgstr ""
-"The period of the bar at the top; under each figure the forecast and, "
-"with «Compare», the same figure in the period of the same length just "
-"before."
+"The period of the bar above, up to today if it is under way; under each "
+"figure the forecast and, with “Compare”, the same figure in the period of"
+" the same length just before, up to the same day."
 
 msgid "Il periodo finisce prima di cominciare."
 msgstr "The period ends before it starts."
@@ -7178,18 +7175,6 @@ msgid ""
 "Il piano ha bisogno di un portafoglio modello: creane uno o rendine uno "
 "attivo."
 msgstr "The plan needs a model portfolio: create one or make one active."
-
-msgid "Il piano salvato in Pensione non è valido: correggi le età o gli importi."
-msgstr ""
-"The plan saved in Retirement is not valid: correct the ages or the "
-"amounts."
-
-msgid ""
-"Il piano salvato non ha patrimonio, risparmio né spese: non c’è niente da"
-" simulare."
-msgstr ""
-"The saved plan has no wealth, saving or expenses: there is nothing to "
-"simulate."
 
 msgid "Il più piccolo: solo testi semplici"
 msgstr "The smallest: simple texts only"
@@ -7413,13 +7398,6 @@ msgstr ""
 "option, as it is what buying it back would cost. A sold option's gain is "
 "the premium cashed in less that cost."
 
-msgid ""
-"Il ventaglio si disegna dal tuo piano: imposta in Pensione età, spese e "
-"pensione, e salva."
-msgstr ""
-"The fan is drawn from your plan: set ages, expenses and pension in "
-"Retirement, and save."
-
 msgid "Il vision più leggero: buon compromesso"
 msgstr "The lightest vision model: a good compromise"
 
@@ -7607,9 +7585,6 @@ msgstr "Set"
 msgid "Imposta di bollo"
 msgstr "Stamp duty"
 
-msgid "Imposta il piano"
-msgstr "Set the plan"
-
 msgid ""
 "Imposta prima la password del backup automatico cifrato (qui sotto): "
 "serve a cifrare il file."
@@ -7722,13 +7697,6 @@ msgstr "Late"
 
 msgid "In scadenza"
 msgstr "Expiring"
-
-msgid "In tutto"
-msgstr "In all"
-
-#, python-format
-msgid "In tutto %(amount)s"
-msgstr "In all %(amount)s"
 
 #, python-format
 msgid "In una nuova scheda: alla fine ti mostra «%(name)s» con i movimenti"
@@ -7904,9 +7872,6 @@ msgstr "Interest on the main-home mortgage"
 
 msgid "Interessi nell’anno"
 msgstr "Interest this year"
-
-msgid "Interessi stimati"
-msgstr "Estimated interest"
 
 #, python-format
 msgid "Interessi: %(name)s"
@@ -8200,11 +8165,13 @@ msgstr ""
 "with «Update now» do not count."
 
 msgid ""
-"La Panoramica ora va dal quadro al dettaglio: fasce e schede nuove, con "
-"gli stessi nomi."
+"La Panoramica è nuova: le card di oggi, «Entrate e uscite» e tre righe di"
+" grafici, ognuno con il link alla sua scheda. Gli altri grafici sono "
+"nelle schede in alto."
 msgstr ""
-"The Overview now goes from the big picture to the details: new bands and "
-"tabs, with the same names."
+"The Overview is new: today's cards, “Income and expenses” and three rows "
+"of charts, each linking to its tab. The other charts are in the tabs "
+"above."
 
 #, python-format
 msgid ""
@@ -8417,13 +8384,6 @@ msgid "La liquidità copre già i %(n)s mesi che hai scelto."
 msgstr "The liquid money already covers the %(n)s months you chose."
 
 msgid ""
-"La liquidità di oggi con le scadenze dello Scadenzario: ricorrenti, rate,"
-" polizze, promemoria con importo."
-msgstr ""
-"Today's liquid money with the deadlines of the Schedule: recurring "
-"payments, instalments, policies, reminders with an amount."
-
-msgid ""
 "La pagina pubblica a cui la banca rimanda dopo il consenso, che ti "
 "riporta subito nell'app sul tuo computer. Vuoto: l'indirizzo dell'app, "
 "che va bene solo per la Sandbox."
@@ -8431,6 +8391,13 @@ msgstr ""
 "The public page the bank sends you back to after the consent, which takes"
 " you straight back to the app on your computer. Empty: the app's own "
 "address, fine only for the Sandbox."
+
+msgid ""
+"La parte delle entrate del mese che resta, fino a oggi, contro la stessa "
+"parte negli ultimi 12 mesi. Riconciliazioni e storni non contano."
+msgstr ""
+"The share of this month's income left so far, against the same share over"
+" the last 12 months. Reconciliations and reversals do not count."
 
 msgid ""
 "La parte delle entrate di ogni mese che resta, confrontata con l'anno "
@@ -8578,16 +8545,6 @@ msgstr ""
 "The 300 most recent transactions: change the tax year and save to see "
 "others."
 
-#, python-format
-msgid ""
-"Le bande vanno dal 10%% peggiore al 10%% migliore e dal 25%% al 75%%; il "
-"tratteggio grigio è quanto serve. Parte da oggi: non segue il periodo in "
-"alto."
-msgstr ""
-"The bands go from the worst 10%% to the best 10%% and from 25%% to 75%%; "
-"the grey dashes are what is needed. It starts from today: it does not "
-"follow the period above."
-
 msgid ""
 "Le barre spiegano la variazione del patrimonio netto nel periodo: "
 "risparmio, rendite, mercati, costi, debiti e beni. Acquisti, vendite e "
@@ -8598,19 +8555,6 @@ msgstr ""
 " markets, costs, debts and assets. Purchases, sales and transfers do not "
 "change it. The net worth is the Balance Sheet's, with the units the "
 "holdings had on each date."
-
-msgid ""
-"Le barre spiegano la variazione del patrimonio netto nel periodo: "
-"risparmio, rendite, mercati, costi, debiti e beni. Acquisti, vendite e "
-"giroconti non la cambiano. Verde se aggiunge, rosso se toglie; un clic "
-"apre la pagina della voce. Il patrimonio è quello della card, con le "
-"quote che i titoli avevano a ogni data."
-msgstr ""
-"The bars explain the change in net worth over the period: saving, income,"
-" markets, costs, debts and assets. Purchases, sales and transfers do not "
-"change it. Green when it adds, red when it takes away; a click opens the "
-"item's page. The net worth is the card's, with the units the holdings had"
-" on each date."
 
 msgid ""
 "Le bollette con il periodo e il consumo: quanto paghi al mese e per "
@@ -8660,17 +8604,6 @@ msgid ""
 msgstr ""
 "The coupons from the bonds' calendar, the dividends estimated on today's "
 "units."
-
-msgid ""
-"Le cedole delle obbligazioni dal loro calendario, nette (il lordo nel "
-"dettaglio); i dividendi stimati ripetendo quelli degli ultimi 12 mesi "
-"sulle quote di oggi, e gli interessi dei conti. I rimborsi a scadenza non"
-" sono rendite. Parte da oggi: non segue il periodo in alto."
-msgstr ""
-"The bonds' coupons from their calendar, net (the gross in the detail); "
-"the dividends estimated by repeating those of the last 12 months on "
-"today's units, and the accounts' interest. Redemptions at maturity are "
-"not income. It starts from today: it does not follow the period above."
 
 msgid ""
 "Le chiusure dal 2000 di circa 200 strumenti (ETF di Borsa Italiana, FTSE "
@@ -8853,17 +8786,6 @@ msgstr ""
 "Next month's PAC instalments and the rules' alerts (drift, cash to "
 "invest, market moves…)."
 
-msgid ""
-"Le scadenze da almeno 300 € dello Scadenzario che non tornano ogni mese: "
-"bollo, polizze, tasse, rate annuali. Le rate e le spese mensili sono "
-"spese normali, non grosse; una ricorrente che ripete una rata o una "
-"polizza già nota conta una volta sola."
-msgstr ""
-"The deadlines of at least €300 that do not come back every month: car "
-"tax, policies, taxes, yearly installments. Monthly installments and "
-"expenses are ordinary spending, not big; a recurring movement that "
-"repeats an installment or a policy already known counts once."
-
 msgid "Le scadenze in breve"
 msgstr "Deadlines at a glance"
 
@@ -8962,6 +8884,17 @@ msgstr ""
 "The month's expenses added up day by day, against the same day of last "
 "month (dashed) and, when there are budgets, the line that reaches them at"
 " the end of the month."
+
+msgid ""
+"Le uscite di ogni categoria nel mese in corso, fino a oggi (rosso), "
+"contro la sua media mensile dei 12 mesi prima (grigio). Il mese non è "
+"finito: a metà mese è normale essere sotto. Clic su una categoria per le "
+"sue transazioni del mese."
+msgstr ""
+"Each category's expenses in the current month so far (red), against its "
+"monthly average over the previous 12 months (grey). The month is not "
+"over: halfway through it is normal to be below. Click a category for its "
+"transactions of the month."
 
 msgid "Le uscite per gruppo di spesa e, dentro, per categoria."
 msgstr "Expenses by spending group and, inside, by category."
@@ -9147,9 +9080,6 @@ msgstr "Today's liquid money plus each month's forecast net"
 msgid "Liquidità ora su «%(account)s»"
 msgstr "Cash now on «%(account)s»"
 
-msgid "Liquidità prevista"
-msgstr "Expected liquid money"
-
 msgid "Liquidità su"
 msgstr "Cash on"
 
@@ -9299,13 +9229,12 @@ msgstr "Max"
 msgid "Media"
 msgstr "Average"
 
+msgid "Media 12 mesi"
+msgstr "12-month average"
+
 #, python-format
 msgid "Media 12 mesi %(rate)s%%"
 msgstr "12-month average %(rate)s%%"
-
-#, python-format
-msgid "Media 12 mesi: %(value)s"
-msgstr "12-month average: %(value)s"
 
 msgid ""
 "Media a pesi lineari: x̂ = Σ i·xᵢ / Σ i, con peso 1 al mese più vecchio e"
@@ -9432,21 +9361,6 @@ msgstr "Best"
 
 msgid "Migliori e peggiori"
 msgstr "Best and worst"
-
-#, python-format
-msgid ""
-"Mille simulazioni del piano salvato il %(date)s in Previsioni → Pensione,"
-" in euro di oggi."
-msgstr ""
-"A thousand simulations of the plan saved on %(date)s in Forecasts → "
-"Retirement, in today's euros."
-
-msgid ""
-"Mille simulazioni del piano salvato in Previsioni → Pensione, in euro di "
-"oggi."
-msgstr ""
-"A thousand simulations of the plan saved in Forecasts → Retirement, in "
-"today's euros."
 
 msgid "Minimo (€)"
 msgstr "Minimum (€)"
@@ -9944,6 +9858,11 @@ msgstr ""
 msgid "Nessun backup ancora."
 msgstr "No backup yet."
 
+msgid ""
+"Nessun bene registrato: aggiungi i conti, gli investimenti o gli altri "
+"beni."
+msgstr "No assets recorded: add your accounts, investments or other assets."
+
 msgid "Nessun buco"
 msgstr "No holes"
 
@@ -10000,14 +9919,8 @@ msgid ""
 "quando finisce."
 msgstr "No debt with a plan: add the installment or the term to see when it ends."
 
-msgid "Nessun debito in corso"
-msgstr "No debt in progress"
-
 msgid "Nessun debito in corso."
 msgstr "No active debts."
-
-msgid "Nessun debito in corso: una buona notizia."
-msgstr "No debt under way: good news."
 
 msgid "Nessun debito registrato"
 msgstr "No debts recorded"
@@ -10099,6 +10012,9 @@ msgstr "No transactions waiting on this account."
 msgid "Nessun movimento in questo mese."
 msgstr "No movements this month."
 
+msgid "Nessun movimento in questo periodo."
+msgstr "No transactions in this period."
+
 msgid "Nessun movimento in questo periodo: cambia il periodo in alto."
 msgstr "No movements in this period: change the period on top."
 
@@ -10157,13 +10073,6 @@ msgstr ""
 
 msgid "Nessun passaggio tra gli archivi del gruppo negli ultimi 12 mesi."
 msgstr "No moves between the group's archives in the last 12 months."
-
-msgid ""
-"Nessun patrimonio e nessun movimento nel periodo: la cascata si disegna "
-"dal primo movimento."
-msgstr ""
-"No net worth and no movements in the period: the waterfall is drawn from "
-"the first movement."
 
 msgid "Nessun patrimonio e nessun risparmio da proiettare."
 msgstr "No net worth and no saving to project."
@@ -10260,15 +10169,6 @@ msgstr "No category forecast."
 
 msgid "Nessuna categoria è cambiata di più di 10 €."
 msgstr "No category changed by more than €10."
-
-msgid ""
-"Nessuna cedola o dividendo atteso nei prossimi 12 mesi: le cedole vengono"
-" dalle obbligazioni con la scadenza, i dividendi da quelli arrivati negli"
-" ultimi 12 mesi."
-msgstr ""
-"No coupon or dividend expected in the next 12 months: coupons come from "
-"the bonds with a maturity, dividends from those received in the last 12 "
-"months."
 
 msgid "Nessuna classificazione tua: creane una qui sotto."
 msgstr "No classifications of your own: create one below."
@@ -10403,9 +10303,6 @@ msgstr "No readable row with these columns."
 msgid "Nessuna scadenza"
 msgstr "No expiry"
 
-msgid "Nessuna scadenza grossa nei prossimi 12 mesi."
-msgstr "No big deadline in the next 12 months."
-
 msgid "Nessuna scadenza in questo mese."
 msgstr "No deadlines this month."
 
@@ -10459,6 +10356,9 @@ msgstr ""
 
 msgid "Nessuna spesa non mensile negli ultimi 12 mesi: niente da accantonare."
 msgstr "No non-monthly expenses in the last 12 months: nothing to set aside."
+
+msgid "Nessuna spesa questo mese né nei 12 mesi prima."
+msgstr "No expenses this month or in the previous 12 months."
 
 msgid "Nessuna spesa questo mese."
 msgstr "No expenses this month."
@@ -11044,10 +10944,6 @@ msgstr "Today"
 msgid "Oggi %(amount)s"
 msgstr "Today %(amount)s"
 
-#, python-format
-msgid "Oggi %(start)s → fra 30 giorni %(end)s · punto più basso %(low)s"
-msgstr "Today %(start)s → in 30 days %(end)s · lowest point %(low)s"
-
 msgid "Oggi (dati attuali)"
 msgstr "Today (current data)"
 
@@ -11452,16 +11348,15 @@ msgid "Parte"
 msgstr "Part"
 
 msgid ""
-"Parte dalla liquidità di oggi (come «Prossimi 30 giorni») e aggiunge le "
-"ricorrenti programmate e le entrate e uscite variabili stimate, senza le "
-"una tantum. La banda è dove il saldo resta 8 mesi su 10, da quanto è "
-"variato il netto mensile negli ultimi 12 mesi."
+"Parte dalla liquidità di oggi e aggiunge le ricorrenti programmate e le "
+"entrate e uscite variabili stimate, senza le una tantum. La banda è dove "
+"il saldo resta 8 mesi su 10, da quanto è variato il netto mensile negli "
+"ultimi 12 mesi."
 msgstr ""
-"It starts from today's liquid money (as «Next 30 days») and adds the "
-"scheduled recurring movements and the estimated variable income and "
-"expenses, without the one-offs. The band is where the balance stays 8 "
-"months out of 10, from how much the monthly net varied over the last 12 "
-"months."
+"It starts from today's cash and adds the scheduled recurring items and "
+"the estimated variable income and expenses, without one-offs. The band is"
+" where the balance stays 8 months out of 10, from how much the monthly "
+"net varied over the last 12 months."
 
 msgid "Parte delle entrate risparmiata nel periodo della scheda"
 msgstr "Share of income saved in the period of the card"
@@ -11571,6 +11466,10 @@ msgstr "Median wealth at %(age)s: %(amount)s; probability of success %(pct)s%%"
 msgid "Patrimonio netto"
 msgstr "Net worth"
 
+#, python-format
+msgid "Patrimonio netto %(amount)s"
+msgstr "Net worth %(amount)s"
+
 msgid "Patrimonio netto al 31/12"
 msgstr "Net worth at 31/12"
 
@@ -11599,9 +11498,6 @@ msgstr "Net worth: start and end"
 
 msgid "Peggiori"
 msgstr "Worst"
-
-msgid "Pensione"
-msgstr "Retirement"
 
 msgid "Pensione all'anno (€)"
 msgstr "Pension a year (€)"
@@ -13364,13 +13260,6 @@ msgstr "Passive income, 12 months"
 msgid "Rendite attese nei prossimi 12 mesi"
 msgstr "Income expected in the next 12 months"
 
-msgid "Rendite dei prossimi 12 mesi"
-msgstr "Income of the next 12 months"
-
-#, python-format
-msgid "Rendite dei prossimi 12 mesi: %(amount)s, di cui certe %(certain)s"
-msgstr "Income of the next 12 months: %(amount)s, of which certain %(certain)s"
-
 msgid "Renminbi"
 msgstr "Renminbi"
 
@@ -13617,10 +13506,6 @@ msgstr "Repaid"
 msgid "Rimborsi"
 msgstr "Refunds"
 
-#, python-format
-msgid "Rimborsi a scadenza, fuori dalle barre: %(amount)s"
-msgstr "Redemptions at maturity, not in the bars: %(amount)s"
-
 msgid "Rimborso"
 msgstr "Redemption"
 
@@ -13729,9 +13614,6 @@ msgstr "Restore the backup"
 msgid "Ripristina l'archivio"
 msgstr "Restore the archive"
 
-msgid "Ripristina la disposizione di prima"
-msgstr "Restore the previous arrangement"
-
 msgid "Ripristina predefinito"
 msgstr "Restore default"
 
@@ -13775,6 +13657,9 @@ msgstr "Cumulative savings"
 
 msgid "Risparmio del mese"
 msgstr "Savings of the month"
+
+msgid "Risparmio dell’anno"
+msgstr "This year's saving"
 
 msgid "Risparmio e investimenti"
 msgstr "Savings and investments"
@@ -14113,9 +13998,6 @@ msgstr "Expired worthless"
 #, python-format
 msgid "Scadenza «%(title)s» salvata."
 msgstr "Deadline «%(title)s» saved."
-
-msgid "Scadenzario"
-msgstr "Schedule"
 
 msgid "Scadenze fiscali"
 msgstr "Tax deadlines"
@@ -15064,9 +14946,6 @@ msgstr "Text only"
 msgid "Solo transazioni, reimportabile"
 msgstr "Transactions only, can be re-imported"
 
-msgid "Somma di tutti i debiti in corso, con il TAN medio"
-msgstr "Sum of all the debts in progress, with the average rate"
-
 msgid ""
 "Somma in sola lettura degli archivi del gruppo, ognuno con i suoi conti, "
 "titoli e debiti. Per correggere un dato apri l’archivio della persona."
@@ -15187,6 +15066,10 @@ msgstr "Spent / planned"
 
 msgid "Speso finora"
 msgstr "Spent so far"
+
+#, python-format
+msgid "Speso finora %(now)s contro una media mensile di %(average)s"
+msgstr "Spent so far %(now)s against a monthly average of %(average)s"
 
 msgid "Speso nel mese"
 msgstr "Spent this month"
@@ -15552,10 +15435,6 @@ msgstr "Yes (monthly, unless set)"
 msgid "Sì, leggi con l'AI"
 msgstr "Yes, read with AI"
 
-#, python-format
-msgid "TAN medio %(rate)s%%"
-msgstr "Average rate %(rate)s%%"
-
 msgid "TAN. Zero per un prestito senza interessi."
 msgstr "Nominal rate. Zero for an interest-free loan."
 
@@ -15632,9 +15511,6 @@ msgstr "Annual rate"
 #, python-format
 msgid "Tasso annuo (%%)"
 msgstr "Annual rate (%%)"
-
-msgid "Tasso annuo nominale (TAN) medio, pesato sul debito residuo"
-msgstr "Average nominal annual rate, weighted by the remaining debt"
 
 msgid "Tasso annuo: al massimo 100%."
 msgstr "Annual rate: at most 100%."
@@ -16727,12 +16603,6 @@ msgstr "Expenses of the period before"
 msgid "Uscite e risparmio"
 msgstr "Expenses and saving"
 
-msgid "Uscite grosse"
-msgstr "Big expenses"
-
-msgid "Uscite grosse dei prossimi 12 mesi"
-msgstr "Big expenses of the next 12 months"
-
 msgid "Uscite o entrate ricorrenti"
 msgstr "Recurring expenses or income"
 
@@ -16926,10 +16796,6 @@ msgstr "Change %"
 
 msgid "Variazione del patrimonio"
 msgstr "Change in net worth"
-
-#, python-format
-msgid "Variazione del patrimonio — %(period)s"
-msgstr "Change in net worth — %(period)s"
 
 #, python-format
 msgid "Variazione del patrimonio: %(amount)s"
@@ -17227,6 +17093,9 @@ msgstr "open the reminder"
 msgid "apri il report del mese"
 msgstr "open the month's report"
 
+msgid "apri il report del periodo"
+msgstr "open the period's report"
+
 msgid "apri le transazioni"
 msgstr "open the transactions"
 
@@ -17290,9 +17159,6 @@ msgstr "categories"
 
 msgid "categorie senza budget"
 msgstr "categories without a budget"
-
-msgid "cedole lorde"
-msgstr "gross coupons"
 
 #, python-format
 msgid "certe %(amount)s"
@@ -17425,10 +17291,6 @@ msgid "dal %(day)s"
 msgstr "since %(day)s"
 
 #, python-format
-msgid "dal %(first)s al %(last)s"
-msgstr "from %(first)s to %(last)s"
-
-#, python-format
 msgid "dal %(month)s"
 msgstr "since %(month)s"
 
@@ -17525,12 +17387,6 @@ msgstr "and %(count)s more"
 #, python-format
 msgid "e costo per %(unit)s"
 msgstr "and cost per %(unit)s"
-
-#, python-format
-msgid "e un altro debito"
-msgid_plural "e altri %(num)d debiti"
-msgstr[0] "and one more debt"
-msgstr[1] "and %(num)d more debts"
 
 #, python-format
 msgid "e un altro obiettivo"
@@ -17761,12 +17617,11 @@ msgid "file delle posizioni"
 msgstr "positions file"
 
 #, python-format
-msgid "fine %(month)s"
-msgstr "ends %(month)s"
-
-#, python-format
 msgid "fino a %(month)s · peggiori %(pct)s %% (fino a %(worst)s)"
 msgstr "to %(month)s · worst %(pct)s %% (to %(worst)s)"
+
+msgid "fino a oggi"
+msgstr "to date"
 
 #, python-format
 msgid "fino al %(day)s"
@@ -17871,9 +17726,6 @@ msgstr "in progress"
 msgid "in corso da %(months)s"
 msgstr "ongoing for %(months)s"
 
-msgid "in corso fino a oggi"
-msgstr "under way, up to today"
-
 msgid "in entrata"
 msgstr "in"
 
@@ -17905,14 +17757,6 @@ msgstr "collected on %(day)s"
 
 msgid "income, expense o transfer; se manca decide il segno."
 msgstr "income, expense or transfer; if missing, the sign decides."
-
-#, python-format
-msgid "indipendenza a %(age)s anni"
-msgstr "independence at %(age)s"
-
-#, python-format
-msgid "indipendenza non raggiunta entro i %(age)s anni"
-msgstr "independence not reached by %(age)s"
 
 #, python-format
 msgid "indirizzo «%(host)s» non trovato"
@@ -17947,9 +17791,6 @@ msgstr "the source “%(name)s” no longer exists"
 
 msgid "la pagina è cambiata"
 msgstr "the page changed"
-
-msgid "la pensione copre le spese"
-msgstr "the pension covers the expenses"
 
 msgid "la risposta è cambiata"
 msgstr "the answer changed"
@@ -18022,6 +17863,10 @@ msgstr "at most %(amount)s"
 #, python-format
 msgid "media %(amount)s"
 msgstr "average %(amount)s"
+
+#, python-format
+msgid "media mensile %(amount)s"
+msgstr "monthly average %(amount)s"
 
 msgid "mediana, in euro di oggi"
 msgstr "median, in today's euro"
@@ -18130,9 +17975,6 @@ msgstr "none"
 #, python-format
 msgid "netta %(amount)s"
 msgstr "net %(amount)s"
-
-msgid "netti"
-msgstr "net"
 
 msgid "netti incassati"
 msgstr "net, received"
@@ -18476,9 +18318,6 @@ msgstr "without account"
 #, python-format
 msgid "senza debiti dal %(year)s"
 msgstr "debt-free from %(year)s"
-
-msgid "senza piano"
-msgstr "no plan"
 
 msgid "senza scadenza"
 msgstr "no deadline"

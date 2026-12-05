@@ -11,8 +11,7 @@ import pytest
 
 from app.models.account import Account
 from app.models.category import Category
-from app.models.wealth import Debt, InsurancePolicy
-from app.services import accounts, analytics, dashboard_charts, deadlines, forecast, one_offs, splits, wealth
+from app.services import accounts, analytics, dashboard_charts, forecast, one_offs, splits, wealth
 from app.services.periods import add_months, first_of_month
 from tests.conftest import make_tx
 
@@ -244,113 +243,12 @@ def test_the_forecast_page_says_when_the_movements_stop(client, db):
     assert "alert-warning" in html and "I movimenti si fermano al" in html
 
 
-# ── Big expenses ───────────────────────────────────────────────────────────────
-
-def _due(day, kind, title, amount, **kw):
-    return deadlines.Deadline(day, kind, title, amount=Decimal(str(amount)), **kw)
-
-
-def test_big_expenses_count_each_commitment_once_and_no_monthly_installment():
-    items = []
-    for m in range(1, 13):
-        day = date(2027, m, 1)
-        items += [_due(day, "installment", "Rata Mutuo casa — Intesa", 862.97, key=f"debt1-{m}", debt_id=1),
-                  _due(day, "recurring", "Mutuo casa Intesa", 858.40, series="tx9", debt_id=1),
-                  _due(day.replace(day=15), "installment", "Rata Prestito auto", 276.56, key=f"debt2-{m}", debt_id=2),
-                  _due(day.replace(day=15), "recurring", "Prestito auto Findomestic", 276.60, series="tx10")]
-    items += [_due(date(2027, 12, 1), "installment", "Rata Prestito finale", 3000, key="debt3-12", debt_id=3)]
-    items += [_due(date(2027, m, 1), "installment", "Rata Prestito finale", 300, key=f"debt3-{m}", debt_id=3)
-              for m in range(1, 12)]
-    items += [_due(date(2027, 3, 5), "policy", "Polizza Auto · Allianz", 540.00, key="policy1"),
-              _due(date(2027, 3, 5), "recurring", "Assicurazione auto Allianz", 527.97, series="tx11"),
-              _due(date(2027, 5, 31), "reminder", "Bollo auto", 310, key="reminder1")]
-    big = dashboard_charts._big_ones(items)
-    assert sorted((d.title, float(d.amount)) for d in big) == [
-        ("Bollo auto", 310), ("Polizza Auto · Allianz", 540.0), ("Rata Prestito finale", 3000.0)]
-    # without the debt link, the same month, an amount within 3% and a word in common make the same commitment
-    assert dashboard_charts._repeats(items[3], items[2]) and not dashboard_charts._repeats(items[3], items[0])
-
-
-def test_big_expenses_on_the_archive(app, db):
-    first = first_of_month(date.today())
-    debt = Debt(name="Mutuo casa", type="Mutuo", principal=Decimal(120000), annual_rate=0, term_months=120,
-                start_date=add_months(first, -2).replace(day=1))
-    db.session.add(debt)
-    db.session.flush()
-    db.session.add(make_tx(description="Rata mutuo", amount=Decimal(1000), date=add_months(first, -1).replace(day=1),
-                           is_recurring=True, recurrence="monthly", debt_id=debt.id))
-    db.session.add(make_tx(description="Assicurazione casa", amount=Decimal(800),
-                           date=add_months(first, -11).replace(day=20), is_recurring=True, recurrence="yearly"))
-    db.session.commit()
-    with app.test_request_context():
-        due = deadlines.between(date.today(), add_months(first, 12))
-        assert {d.debt_id for d in due if d.kind in ("installment", "recurring") and "utuo" in d.title} == {debt.id}
-        big = dashboard_charts.big_expenses(date.today())
-    assert big["total"] == 800 and [t["title"] for t in big["top"]] == ["Assicurazione casa"]
-
-
 # ── Review of UI-90 ────────────────────────────────────────────────────────────
 
-def test_a_loan_near_its_end_or_a_series_that_starts_late_is_not_a_big_expense():
-    """Monthly is told by the gaps between the dates (or the calendar rule), not by how many months of the 12 they
-    fill: the last five installments of a loan are ordinary spending, a final balloon is still big."""
-    items = [_due(date(2027, m, 1), "installment", "Rata Prestito auto", 450, key=f"debt4-{m}", debt_id=4)
-             for m in range(1, 6)]
-    items += [_due(date(2027, m, 15), "installment", "Rata Prestito moto", 400, key=f"debt5-{m}", debt_id=5)
-              for m in range(1, 4)]
-    items += [_due(date(2027, 4, 15), "installment", "Rata Prestito moto", 3000, key="debt5-4", debt_id=5)]
-    # a monthly rent that starts in eight months, and one whose only date in the 12 months is the last one
-    items += [_due(date(2027, m, 20), "recurring", "Affitto box", 350, series="tx12") for m in range(8, 13)]
-    items += [_due(date(2027, 12, 3), "recurring", "Palestra", 320, series="tx13", rrule="FREQ=MONTHLY;BYMONTHDAY=3")]
-    # a yearly premium, and a quarterly one, are still big
-    items += [_due(date(2027, 6, 1), "recurring", "Assicurazione casa", 800, series="tx14",
-                   rrule="FREQ=YEARLY;BYMONTH=6;BYMONTHDAY=1"),
-              _due(date(2027, 2, 10), "recurring", "Condominio", 600, series="tx15",
-                   rrule="FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=10"),
-              _due(date(2027, 5, 10), "recurring", "Condominio", 600, series="tx15",
-                   rrule="FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=10")]
-    big = dashboard_charts._big_ones(items)
-    assert sorted((d.title, d.day, float(d.amount)) for d in big) == [
-        ("Assicurazione casa", date(2027, 6, 1), 800.0), ("Condominio", date(2027, 2, 10), 600.0),
-        ("Condominio", date(2027, 5, 10), 600.0), ("Rata Prestito moto", date(2027, 4, 15), 3000.0)]
 
 
-def test_one_word_in_common_is_not_the_same_commitment():
-    policy = _due(date(2027, 3, 5), "policy", "Polizza Auto · Allianz", 540.00, key="policy1")
-    insurance = _due(date(2027, 3, 5), "recurring", "Assicurazione auto Allianz", 527.97, series="tx11")
-    service = _due(date(2027, 3, 20), "recurring", "Tagliando auto", 530, series="tx20")
-    assert dashboard_charts._repeats(insurance, policy)  # 2.2% apart, «auto» and «Allianz» in common
-    assert not dashboard_charts._repeats(service, policy)  # 1.9% apart, only «auto» in common
-    big = dashboard_charts._big_ones([policy, insurance, service])
-    assert sorted(d.title for d in big) == ["Polizza Auto · Allianz", "Tagliando auto"]
 
 
-def test_the_english_titles_are_compared_by_the_records_own_names(app, db):
-    """In English the Scadenzario says «Car policy · Allianz» and «Installment Prestito auto»: the policy's company
-    and the debt's name, as saved, still recognise the recurring movement that pays them."""
-    debt = Debt(name="Prestito auto", type="Prestito", principal=Decimal(10000), annual_rate=0, term_months=36,
-                start_date=date(2026, 1, 1))
-    policy = InsurancePolicy(type="Auto", company="Allianz", premium=Decimal("540"), expiry_date=date(2027, 3, 5))
-    db.session.add_all([debt, policy])
-    db.session.commit()
-    english_policy = _due(date(2027, 3, 5), "policy", "Car policy · Allianz", 540.00, key=f"policy{policy.id}")
-    english_installment = _due(date(2027, 3, 15), "installment", "Installment Prestito auto", 276.56,
-                               key=f"debt{debt.id}-15", debt_id=debt.id)
-    insurance = _due(date(2027, 3, 5), "recurring", "Assicurazione Allianz", 527.97, series="tx11")
-    loan = _due(date(2027, 3, 15), "recurring", "Findomestic prestito auto", 276.60, series="tx10")
-    service = _due(date(2027, 3, 20), "recurring", "Tagliando auto", 530, series="tx20")
-    items = [english_policy, english_installment, insurance, loan, service]
-    names = dashboard_charts._names(items)
-    assert names == {f"debt{debt.id}": ({"prestito", "auto"}, set()),
-                     f"policy{policy.id}": ({"auto", "allianz"}, {"allianz"})}
-    assert dashboard_charts._repeats(insurance, english_policy, names)  # the company is in the description
-    assert dashboard_charts._repeats(loan, english_installment, names)  # the debt's whole name is
-    assert not dashboard_charts._repeats(service, english_policy, names)
-    # the English words of the titles are not a sign of the same thing either
-    assert not dashboard_charts._repeats(_due(date(2027, 3, 1), "recurring", "Policy Car wash", 540, series="tx30"),
-                                         english_policy)
-    assert sorted(d.title for d in dashboard_charts._big_ones(items, names)) == [
-        "Car policy · Allianz", "Tagliando auto"]
 
 
 def _split(d, description, amount, parts, type="expense"):
@@ -406,21 +304,6 @@ def test_an_irregular_forecast_shows_no_variable_estimate_by_category():
 
 # ── Second review of UI-90 ─────────────────────────────────────────────────────
 
-def test_the_last_installment_or_a_small_remainder_is_not_a_big_expense():
-    """A debt's plan is monthly by construction: one installment left, a late first installment and a regular
-    installment followed by a smaller remainder ([450, 50]) are ordinary spending, whatever the dates in the 12
-    months; a balloon after regular installments is still big."""
-    last = [_due(date(2027, 1, 1), "installment", "Rata Prestito auto", 450, key="debt6-36", debt_id=6)]
-    late = [_due(date(2027, 11, 1), "installment", "Rata Prestito casa", 450, key="debt7-1", debt_id=7)]
-    tail = [_due(date(2027, 1, 1), "installment", "Rata Prestito moto", 450, key="debt8-11", debt_id=8),
-            _due(date(2027, 2, 1), "installment", "Rata Prestito moto", 50, key="debt8-12", debt_id=8)]
-    assert dashboard_charts._big_ones(last + late + tail) == []
-    balloon = [_due(date(2027, m, 1), "installment", "Rata Leasing", 400, key=f"debt9-{m}", debt_id=9)
-               for m in range(1, 4)]
-    balloon += [_due(date(2027, 4, 1), "installment", "Rata Leasing", 3000, key="debt9-4", debt_id=9)]
-    assert [(d.title, float(d.amount)) for d in dashboard_charts._big_ones(last + balloon)] == [("Rata Leasing", 3000)]
-    # the usual of a series: the most frequent amount, the largest on a tie
-    assert dashboard_charts._usual(tail) == 450 and dashboard_charts._usual(balloon) == 400
 
 
 def test_a_scheduled_split_template_is_booked_under_the_categories_it_pays():

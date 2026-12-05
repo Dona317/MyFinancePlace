@@ -1627,23 +1627,27 @@ a.sankey-legend-row:hover .sankey-legend-name { text-decoration: underline; }
   .dash-grid > .fc-widget[data-span] { grid-column: 1 / -1; }
 }
 .span-label { font-size: 11px; font-weight: 600; }
-/* UI-18: the dashboard in bands — «Come sto» on top, then «Questo mese», «Nel tempo», «Futuro» (these two open on a click) */
-.dash-band { margin-top: 24px; }
-.dash-band-head { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; margin-bottom: 12px;
-  font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-text-secondary); }
-.dash-band-head::-webkit-details-marker { display: none; }
-.dash-band-head:hover { color: var(--clr-text-primary); }
-/* UI-49: «Tutti i grafici» — the band's tab, at the right of its title */
-.dash-band-more { margin-left: auto; font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-primary); text-decoration: none; }
-.dash-band-more:hover { text-decoration: underline; }
+/* UI-87: «Apri la scheda →» under a block of «Panoramica», on its right */
+.dash-block-more { align-self: flex-end; margin-top: 6px; font-size: var(--font-size-sm); font-weight: 600; color: var(--clr-primary);
+  text-decoration: none; }
+.dash-block-more:hover { text-decoration: underline; }
+/* UI-87: the «NEW» tag of the charts added on 5 Dec 2026, in their title */
+.badge-new { margin-left: 4px; padding: 0 6px; font-size: 10px; letter-spacing: .04em; vertical-align: middle; }
+/* UI-87: «Composizione del patrimonio» — the dots in the colours of the finance, the net worth last */
+.nw-mix-list .category-legend-dot { display: inline-block; margin-right: 4px; vertical-align: middle; }
+.nw-mix-cash { background: var(--clr-positive); }
+.nw-mix-investments { background: var(--chart-3); }
+.nw-mix-other-0 { background: var(--clr-neutral); }
+.nw-mix-other-1 { background: var(--clr-text-muted); }
+.nw-mix-other-2 { background: var(--clr-border); }
+.nw-mix-debt { background: var(--chart-5); }
+.nw-mix-total { border-top: 1px solid var(--clr-border); padding-top: 4px; font-weight: 600; }
 /* UI-69: the one-time message after the new default of «Panoramica», with the way back */
 .alert.layout-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .layout-notice-text { flex: 1 1 220px; min-width: 0; }
 .layout-notice-form { margin: 0; }
 .layout-notice-close { border: 0; background: none; color: inherit; cursor: pointer; padding: 2px; opacity: .8; }
 .layout-notice-close:hover, .layout-notice-close:focus-visible { opacity: 1; }
-.dash-band-chevron { font-size: 12px; transition: transform var(--transition); }
-.dash-band[open] .dash-band-chevron { transform: rotate(90deg); }
 #fc-grid-now { margin-bottom: 8px; }
 #fc-grid-now:not(:has(> .fc-widget:not([hidden]))) { display: none; }  /* nothing shown in it: no empty row */
 .chart-h-sm { height: 160px; }
@@ -1675,17 +1679,17 @@ a.sankey-legend-row:hover .sankey-legend-name { text-decoration: underline; }
 .kpi-spark polyline { fill: none; stroke: var(--kpi-accent, var(--clr-text-secondary)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .kpi-meter { height: 6px; border-radius: 999px; background: var(--clr-bg-input); margin: 6px 0 4px; overflow: hidden; }
 .kpi-meter > span { display: block; height: 100%; border-radius: 999px; background: var(--clr-positive); }
-.kpi-fix { display: flex; flex-direction: column; gap: 2px; }
-.kpi-fix a { color: inherit; }
-.kpi-fix a:hover { color: var(--clr-primary); }
-/* the old cards of the period, now a block of the view «Questo mese» */
+/* UI-87: «Da sistemare» on top — the lines of the old block, tighter */
+.kpi-fix-list { margin-top: 4px; }
+.kpi-fix-list a { padding: 3px 0; font-size: var(--font-size-xs); }
+/* UI-87: «Liquidità» — the money under the months */
+.kpi-sub-amount { font-weight: 600; color: var(--clr-text-primary); }
 /* UI-81: a row flow, so the columns below set the cards a row (with the strip's column flow a narrower window kept
    two cards squeezed and put the others in extra columns beside them) */
-.fc-widget[data-widget="month_totals"] .kpi-strip { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fc-widget[data-widget="period_totals"] .kpi-strip { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #period-totals { scroll-margin-top: calc(var(--topbar-height) + 16px); }
 @media (max-width: 1200px) { .fc-widget[data-widget="period_totals"] .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 768px) { .fc-widget[data-widget="period_totals"] .kpi-strip, .fc-widget[data-widget="month_totals"] .kpi-strip { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 768px) { .fc-widget[data-widget="period_totals"] .kpi-strip { grid-template-columns: minmax(0, 1fr); } }
 /* «Dove va il denaro» as a map: one tile per category, as big as its spending, reds from strong to light */
 .tmap { display: flex; flex-wrap: wrap; gap: 3px; min-height: 220px; align-content: stretch; }
 .tmap-cell { flex-basis: 28%; flex-shrink: 1; min-width: 84px; min-height: 64px; padding: 8px; border-radius: var(--border-radius-sm);

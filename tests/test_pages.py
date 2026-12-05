@@ -188,26 +188,18 @@ def test_the_outlook_needs_six_recent_months_of_history(app, db):
     assert outlook and len(outlook["rows"]) == 4 and outlook["method"]
 
 
-def test_the_dashboard_is_in_bands_with_the_new_blocks_and_no_last_transactions(client, db):
+def test_the_dashboard_is_one_grid_with_the_new_blocks_and_no_last_transactions(client, db):
     from tests.conftest import make_tx
     db.session.add(make_tx(description="Spesa grande", amount=500, category="Casa"))
     db.session.commit()
     html = client.get("/dashboard").get_data(as_text=True)
-    # UI-18: «Come sto» first, then «Questo mese»; UI-25: «Nel tempo» and «Futuro» open too
-    for band in ("now", "month", "time", "future"):
-        assert f'id="fc-grid-{band}"' in html, band
-    assert '<details class="dash-band" data-band="month" open>' in html
-    assert '<details class="dash-band" data-band="time" open>' in html and '<details class="dash-band" data-band="future" open>' in html
-    assert 'id="paceChart"' in html and 'data-widget="to_fix"' in html and 'id="nextDaysChart"' in html
-    assert 'id="recent-table"' not in html
-    # UI-19: a block without its data says what is missing (the Sankey of a month without movements); UI-71: «Calo
-    # dal massimo» is a real block now, with the reason it cannot be drawn yet (no investments); UI-77: «Variazione
-    # del patrimonio» too, drawn from the one expense
-    assert "In arrivo" in html
-    drawdown = html.split('data-widget="drawdown"', 1)[1].split("</section>", 1)[0]
+    # UI-87: one grid, no bands; the cards on top with «Da sistemare»
+    assert 'id="fc-grid-now"' in html and "dash-band" not in html
+    assert 'id="paceChart"' in html and 'data-widget="to_fix"' in html and 'id="recent-table"' not in html
+    # UI-71: «Calo dal massimo» says why it cannot be drawn yet (no investments)
+    drawdown = client.get("/dashboard?view=investments").get_data(as_text=True)
+    drawdown = drawdown.split('data-widget="drawdown"', 1)[1].split("</section>", 1)[0]
     assert "ghost-card" not in drawdown and "Nessun investimento" in drawdown
-    bridge = html.split('data-widget="net_worth_bridge"', 1)[1].split("</section>", 1)[0]
-    assert "ghost-card" not in bridge and 'id="netWorthBridgeChart"' in bridge
 
 
 def test_uscite_keeps_the_unrecorded_cash_apart(client, db):

@@ -101,11 +101,11 @@ def test_savings_rate_card_lets_you_choose_the_years(client, db):
     _year(db)
     db.session.add(make_tx(date=date(2025, 1, 10), category="Stipendio", type="income", amount=1000))
     db.session.commit()
-    html = client.get("/dashboard?year=2026").get_data(as_text=True)
+    html = client.get("/dashboard?view=time&year=2026").get_data(as_text=True)
     assert 'id="savingsChart"' in html and 'data-year="2026"' in html and 'data-year="2025"' in html
     assert "56%" in html and "mfp-savings-years" in html
     client.post("/settings/save", data={"dashboard_net": "on"})
-    html = client.get("/dashboard?year=2026").get_data(as_text=True)
+    html = client.get("/dashboard?view=time&year=2026").get_data(as_text=True)
     assert 'id="savingsChart"' not in html
 
 

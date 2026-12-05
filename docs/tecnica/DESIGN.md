@@ -210,32 +210,36 @@ e in verde, trasferimenti con ⇄ e colore neutro. Le valute diverse dall'euro m
 - **Proiezione** (UI-78): il passato pieno, il futuro tratteggiato `[6, 4]` dello stesso colore, l'incertezza una
   banda grigia (0,12) senza linee proprie; in euro di oggi, detto nel sottotitolo.
 
-### 9.1 Dashboard (UI-18, rifatta da UI-84)
-Dal quadro più ampio al più stretto, in fasce con lo stesso nome e lo stesso ordine delle schede in alto
-(Panoramica · Net worth · Portfolio · Trend · Questo mese · Outlook; i nomi in inglese sono una scelta dell'utente):
-0. **Testata, senza titolo** — la riga di 4 card di oggi (patrimonio netto con variazione del mese e linea minima,
-   risparmio del mese contro la media, mesi coperti dalla liquidità, «Da sistemare») e, sotto, «Entrate e uscite» del
-   periodo in alto con «Confronta».
-1. **Net worth** («Quanto valgo, perché è cambiato e quanto sono solido?») — andamento del patrimonio | variazione
-   (cascata, UI-77); salute finanziaria | debiti.
-2. **Portfolio** (da oggi) — valore contro versato | investimenti in breve; calo dal massimo (sempre gli ultimi 36
-   mesi) | rendite dei prossimi 12 mesi (UI-76).
-3. **Trend** («Com'è andato l'anno?») — flusso di cassa e risparmio | tasso di risparmio mese per mese; uscite per
-   categoria nel tempo | ciambella delle uscite; *dettaglio*: entrate per categoria nel tempo | ciambella delle entrate.
-4. **Questo mese · dicembre 2026** (sempre il mese di oggi) — ritmo di spesa | bridge del mese; flusso del denaro
-   (Sankey, UI-70) | dove va il denaro (mappa a riquadri); *dettaglio*: prossimi 30 giorni | budget più vicini al limite.
-5. **Outlook** (da oggi) — patrimonio tra 10 anni (UI-78) | pensione e FIRE (UI-72); saldo dei prossimi 12 mesi
-   (previsione onesta, UI-90) | uscite grosse; *dettaglio*: debiti fino all'ultima rata (UI-74) | obiettivi (UI-75).
+### 9.1 Dashboard (UI-18, rifatta da UI-84 e da UI-87)
+Le schede in alto, nell'ordine scelto dall'utente (i nomi in inglese sono una sua scelta): Panoramica · Questo mese ·
+Net worth · Portfolio · Trend · Outlook. Ognuna si legge in righe da 2/3 + 1/3, il grafico sull'asse del tempo a
+sinistra e il blocco che lo completa a destra; un blocco da solo prende la riga.
+0. **Panoramica** (UI-87), senza fasce né titolo — le 4 card di oggi (patrimonio netto con variazione del mese e
+   linea minima; liquidità: i mesi coperti grandi e gli euro sotto; risparmio dell'anno fino a oggi; «Da sistemare»
+   con icona, voce e numero a destra), «Entrate e uscite» del periodo in alto (l'anno in corso fino a oggi) con
+   «Confronta», poi tre righe: flusso del denaro dell'anno | ritmo di spesa; andamento del patrimonio | flusso
+   cumulato; investimenti in breve (2/3) | saldo dei prossimi 12 mesi. Sotto ogni blocco «Apri la scheda →».
+1. **Questo mese · dicembre 2026** (sempre il mese di oggi) — ritmo di spesa | risparmio del mese; flusso del denaro
+   (Sankey, UI-70) | dove va il denaro (mappa a riquadri); il mese contro la media | bridge del mese.
+2. **Net worth** — andamento del patrimonio | composizione del patrimonio; salute finanziaria.
+3. **Portfolio** (da oggi) — valore contro versato | investimenti in breve; calo dal massimo (sempre gli ultimi 36
+   mesi).
+4. **Trend** — flusso di cassa e risparmio; tasso di risparmio mese per mese | budget più vicini al limite; uscite per
+   categoria nel tempo | ciambella delle uscite; entrate per categoria nel tempo | ciambella delle entrate.
+5. **Outlook** (da oggi) — saldo dei prossimi 12 mesi (previsione onesta, UI-90) | obiettivi (UI-75); patrimonio tra
+   10 anni (UI-78).
 
-**Il tempo (UI-83)**: il periodo in alto parte dall'anno in corso a ogni accesso; Net worth e Trend leggono un mese, un
-trimestre o un semestre come il suo anno fino alla sua fine («Gen–Nov 2026»); «Questo mese» è sempre il mese di oggi;
-Portfolio e Outlook partono da oggi. La riga del periodo c'è solo in Panoramica, Net worth e Trend.
+I grafici nuovi di UI-87 (flusso dell'anno, flusso cumulato, composizione del patrimonio, il mese contro la media)
+hanno un tag «NEW» grigio nel titolo (`badge-neutral badge-new`).
 
-**Misure (UI-84)**: ogni fascia si legge in righe da 2/3 + 1/3 — quadro, spiegazione, dettaglio — con il grafico
-sull'asse dei mesi o dei giorni a sinistra e il blocco che lo completa a destra; ogni blocco ha una sola larghezza,
-uguale in Panoramica e nella sua scheda. A tutta riga solo le righe di numeri. Tra 769 e 1200 px un terzo rimasto solo
-riempie il buco (`grid-auto-flow: dense`). Nascoste di base le righe di dettaglio e due blocchi che ripetono numeri
-della pagina: «Entrate e uscite del mese» (nella testata del Sankey) e il blocco «Da sistemare» (c'è la card).
+**Il tempo (UI-83)**: il periodo in alto parte dall'anno in corso a ogni accesso; Panoramica, Net worth e Trend leggono
+un mese, un trimestre o un semestre come il suo anno fino alla sua fine («Gen–Nov 2026»), «Entrate e uscite» il
+periodo stesso; «Questo mese» è sempre il mese di oggi; Portfolio e Outlook partono da oggi. La riga del periodo c'è
+solo in Panoramica, Net worth e Trend.
+
+**Misure (UI-84)**: ogni blocco ha una sola larghezza, uguale in Panoramica e nella sua scheda (gli investimenti in
+breve, 1/3 in Portfolio, sono 2/3 in Panoramica per scelta dell'utente). A tutta riga solo le righe di numeri e i
+grafici larghi. Tra 769 e 1200 px un terzo rimasto solo riempie il buco (`grid-auto-flow: dense`).
 
 Il redesign delle altre schermate sullo stesso modello è in bozza in
 [REDESIGN_SCHERMATE.md](../piano/REDESIGN_SCHERMATE.md).
@@ -366,6 +370,7 @@ Nessuna (le A1–A5 del 18 nov sono diventate UI-12…UI-16). Una domanda nuova 
 | UI-82 | 4 dic 2026 | **«Ultimi 12 mesi» = i 12 mesi chiusi** (scelta dell'utente): il periodo condiviso va dal 1° del mese di un anno fa alla fine del mese scorso (il 4 dic 2026: dic 2025 – nov 2026), così non coincide mai con l'anno solare; niente «in corso» e niente «Torna a…» (sono sempre gli ultimi). Stessa regola per «Ultimi 3/6/12 mesi» del Report. Le frecce spente dicono «Gli ultimi 12 mesi finiscono sempre con il mese scorso» |
 | UI-83 | 4 dic 2026 | **Il tempo della dashboard** (scelte dell'utente del 4 dic): il periodo in alto riparte dall'anno in corso, letto dalla data di oggi, a ogni accesso (`shared_period.fresh_start`, un segno nella sessione tolto al login); dentro la sessione la scelta resta. Net worth e Trend leggono un mese, un trimestre o un semestre come **il suo anno fino alla sua fine** (`time_window`, `window_label`: «Gen–Nov 2026»), così un grafico nel tempo non si riduce a un punto; «Andamento del patrimonio» parte dalla fine del mese prima della finestra. **«Questo mese» è sempre il mese di oggi** e non segue la pillola (Sankey, bridge, mappa a riquadri, ritmo); la riga del periodo sparisce dalla sua scheda. Le card in alto sono di oggi; «Portafoglio e debiti» e «Debiti» restano alla fine del periodo; «Calo dal massimo» sempre gli ultimi 36 mesi. |
 | UI-84 | 4 dic 2026 | **Dashboard dal quadro al dettaglio** (rifà UI-69, proposta in `docs/piano/DASHBOARD_DISPOSIZIONE.md`): fasce e schede con lo stesso ordine e nome — Panoramica · Net worth · Portfolio · Trend · Questo mese · Outlook (inglese per scelta dell'utente; «Questo mese · dicembre 2026» in italiano). Via il titolo «Come sto» (card ed «Entrate e uscite» restano in testa), via «Totale del periodo» (ripeteva «Entrate e uscite»). Ogni fascia in righe 2/3 + 1/3: quadro, spiegazione, dettaglio (nascosto di base). Una disposizione salvata torna una volta alla nuova predefinita, con «Ripristina la disposizione di prima» (copia in `dashboard.layout.before_ui84`); le schede ripartono dalla nuova predefinita (le vecchie restano sotto la chiave di prima). |
+| UI-87 | 5 dic 2026 | **Panoramica a sé e schede rifatte** (scelte dell'utente blocco per blocco del 5 dic): schede nell'ordine Panoramica · Questo mese · Net worth · Portfolio · Trend · Outlook. La Panoramica non ripete più tutti i grafici in fasce: card di oggi, «Entrate e uscite» e tre righe accoppiate (flusso del denaro dell'anno | ritmo di spesa; andamento del patrimonio | flusso cumulato; investimenti in breve 2/3 | saldo dei prossimi 12 mesi), ognuna con «Apri la scheda →» sotto, a destra. Card: patrimonio netto, **liquidità con i mesi grandi e gli euro sotto**, **risparmio dell'anno** (nuova: entrate − uscite dal 1° gennaio a oggi), **«Da sistemare» come elenco** (icona, voce, numero a destra; «Categorie proposte da confermare»); il risparmio del mese diventa un blocco di «Questo mese». «Entrate e uscite» dell'anno in corso arriva a oggi e «Confronta» prende gli stessi giorni dell'anno prima. **Quattro grafici nuovi con il tag «NEW»** (badge neutro): flusso del denaro dell'anno (Sankey senza frecce ▲▼), flusso cumulato (entrate verdi, uscite rosse, risparmio cumulato), composizione del patrimonio (ciambella: liquidità verde, investimenti blu, altri beni grigi; sotto le voci, i debiti viola e il netto), il mese contro la media (barre orizzontali: questo mese rosso, media 12 mesi grigia). **Tolti**: il blocco «Da sistemare», variazione del patrimonio, debiti, rendite dei prossimi 12 mesi, prossimi 30 giorni, entrate e uscite del mese, pensione e FIRE, uscite grosse, debiti: quando finisco (le loro pagine restano: Crescita, Debiti, Rendite, Pensione); via anche l'interruttore «Debito totale» nelle Impostazioni. Una disposizione salvata torna una volta alla nuova predefinita (copia in `dashboard.layout.before_ui87`), con un messaggio senza «Ripristina»: i vecchi blocchi sono nelle schede. Le schede ripartono dalla nuova predefinita (`dashboard.view.ui87.*`) |
 | UI-90 | 4 dic 2026 | **Previsione onesta** (il blocco «Saldo dei prossimi 12 mesi» arrivava a circa un milione per una «Riconciliazione» di +15.108,63 € ripetuta ogni mese): `forecast.load/build` legge i movimenti **delle analisi** (`totals.analysed`: niente categorie escluse come «Riconciliazione», storni, commissioni dei titoli) e **parte dalla liquidità di oggi**, la stessa di «Prossimi 30 giorni». Le **una tantum** (`services.one_offs`: per tipo e categoria, un mese oltre mediana + 3·MAD, almeno 1.000 € e 3 volte la mediana, se succede al massimo un mese su quattro; si toglie l'eccesso sulla mediana dai movimenti da almeno 500 €) non si proiettano e si elencano corte sotto il grafico, nel blocco e in Previsioni: «Una tantum non proiettate: …»; lo stesso vale per il ritmo di risparmio (`analytics.saving_pace`, quindi «Patrimonio tra 10 anni» e la proposta di Pensione). **Banda empirica** al posto di quella tra i metodi: σ = 1,4826·MAD del netto mensile degli ultimi 12 mesi completi, P10–P90 = saldo ± 1,28·σ·√mesi, al massimo 6 mesi di spese medie per parte; il tooltip dice «dove il saldo resta 8 mesi su 10»; trend e stagionale non entrano nella banda, il trend resta nell'intervallo della sua finestra allargato una volta, il fattore stagionale tra 0,5 e 2; gli scenari Prudente e Ottimista sono i bordi della banda. **Stati al posto dei numeri**: «pochi» (meno di 6 mesi completi: lo schizzo grigio «Servono almeno 6 mesi completi di movimenti…»), «fermi» (ultimo movimento oltre 45 giorni fa: «I movimenti si fermano al gg/mm/aaaa: importa gli estratti per vedere la previsione», con «Importa»), «irregolari» (σ oltre 2 volte il netto medio in valore assoluto: solo la parte programmata, senza banda, e lo dice); la previsione sotto le card «Entrate e uscite» e quella di Entrate/Uscite si nascondono se lo stato non è «ok»; in Previsioni un avviso giallo sopra i pannelli. **Uscite grosse**: ogni impegno conta una volta (una ricorrente collegata allo stesso debito, o nello stesso mese con importo entro il 3 % e una parola in comune, ripete la rata o la polizza e cade), e le serie che tornano ogni mese (rate, abbonamenti) non sono grosse, salvo una data oltre 1,5 volte il loro importo solito |
 
 ## 16. Fotografia di partenza (18 nov 2026)

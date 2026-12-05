@@ -162,7 +162,7 @@ def test_next_12_accumulating_and_what_cannot_be_foreseen(app, db):
 
 
 def test_next_12_is_the_estimate_of_the_income_page(client, app, db):
-    """The same number on Portafoglio → Rendite, In evidenza and the dashboard (UI-76)."""
+    """The same number on Portafoglio → Rendite and In evidenza (the dashboard's block is gone: UI-87)."""
     from app.services import portfolio_highlights
 
     db.session.add(_btp())
@@ -173,7 +173,3 @@ def test_next_12_is_the_estimate_of_the_income_page(client, app, db):
     assert "€ 385,00 nette" in page  # the coupons table: the same window
     with app.test_request_context():
         assert portfolio_highlights.highlights()["income"]["next_12"] == 385.0
-    dashboard = client.get("/dashboard?view=investments").get_data(as_text=True)
-    block = dashboard.split('<section class="fc-widget" data-widget="future_income"', 1)[1].split("</section>", 1)[0]
-    assert 'id="futureIncomeChart"' in block and "€ 385,00" in block and "ghost-card" not in block
-    assert "makeBarChart('futureIncomeChart'" in dashboard

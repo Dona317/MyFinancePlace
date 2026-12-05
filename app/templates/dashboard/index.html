@@ -7,11 +7,8 @@
 {% from "partials/empty.html" import empty_state %}
 {% from "partials/kpi.html" import kpi %}
 {% from "partials/tabs.html" import tab_bar %}
-{% from "partials/retirement_fan.html" import fan_chart %}
-{% from "partials/debt_payoff.html" import payoff_chart %}
 {% import "partials/compact_list.html" as cl %}
 {% import "partials/goals_eta.html" as goals_eta %}
-{% import "partials/net_worth_bridge.html" as nwb with context %}
 
 {% block page_title %}{{ _('Dashboard') }}{% endblock %}
 {% block breadcrumb %}<li>{{ _('Dashboard') }}</li>{% endblock %}
@@ -85,14 +82,15 @@
     {% else %}<div class="kpi-sub">{{ _('Attività − passività, al %(date)s', date=today|it_date) }}</div>{% endif %}
   </div>
 {% endcall %}
-{% elif k.id == 'month_savings' and extra.month_saving %}
+{% elif k.id == 'year_savings' and extra.year_savings %}
 {% call kpi_slot(k) %}
-  {% set ms = extra.month_saving %}
-  <div class="kpi-card kpi-click {{ 'kpi-negative' if ms.rate is not none and ms.rate < 0 else 'kpi-positive' }}" data-href="{{ url_for('accounting.cash_flow', year=today.year) }}" title="{{ _('Apri il flusso di cassa') }}">
+  {# UI-87: income less expenses of the current year, up to today #}
+  {% set ys = extra.year_savings %}
+  <div class="kpi-card kpi-click {{ 'kpi-negative' if ys.saved < 0 else 'kpi-positive' }}" data-href="{{ url_for('accounting.cash_flow', year=today.year) }}" title="{{ _('Apri il flusso di cassa') }}">
     <div class="kpi-icon"><i class="bi bi-piggy-bank"></i></div>
-    <div class="kpi-label">{{ _('Risparmio del mese') }}</div>
-    <div class="kpi-value">{{ (ms.rate|number(0) ~ '%') if ms.rate is not none else '—' }}</div>
-    <div class="kpi-sub">{% if ms.average is not none %}{{ _('Media 12 mesi %(rate)s%%', rate=ms.average|number(0)) }} · {% endif %}{{ ms.saved|money }}</div>
+    <div class="kpi-label">{{ _('Risparmio dell’anno') }} {{ info(_('Entrate meno uscite dal 1° gennaio a oggi. Riconciliazioni e storni non contano.')) }}</div>
+    <div class="kpi-value" data-amount="{{ ys.saved }}">—</div>
+    <div class="kpi-sub">{% if ys.rate is not none %}{{ _('%(rate)s%% delle entrate', rate=ys.rate|number(0)) }} · {% endif %}{{ _('%(year)s fino a oggi', year=today.year) }}</div>
   </div>
 {% endcall %}
 {% elif k.id == 'liquidity' %}
@@ -102,6 +100,8 @@
     <div class="kpi-icon"><i class="bi bi-cash-coin"></i></div>
     <div class="kpi-label">{{ _('Liquidità') }} {{ info(_('Quanti mesi di spese copre la liquidità, senza stipendio, contro il tuo obiettivo (Impostazioni → Dashboard).')) }}</div>
     <div class="kpi-value">{{ _('%(n)s mesi', n=months|number(1)) if months is not none else '—' }}</div>
+    {# UI-87: the months big, the money under them #}
+    <div class="kpi-sub kpi-sub-amount" data-amount="{{ kpis.autonomy.liquid or 0 }}">—</div>
     {% if months is not none %}<div class="kpi-meter" role="img" aria-label="{{ _('%(n)s mesi su %(target)s', n=months|number(1), target=autonomy_target) }}"><span style="width: {{ [months / autonomy_target * 100, 100]|min }}%"></span></div>{% endif %}
     <div class="kpi-sub">{{ _('Obiettivo %(n)s mesi', n=autonomy_target) }}</div>
   </div>
@@ -111,9 +111,15 @@
   {% set fix_total = extra.to_fix|sum(attribute='count') %}
   <div class="kpi-card {{ 'kpi-warning' if fix_total else 'kpi-positive' }}">
     <div class="kpi-icon"><i class="bi bi-{{ 'list-check' if fix_total else 'check-circle' }}"></i></div>
-    <div class="kpi-label">{{ _('Da sistemare') }}</div>
-    <div class="kpi-value">{{ fix_total }}</div>
-    <div class="kpi-sub kpi-fix">{% for item in extra.to_fix %}<a href="{{ item.url }}" title="{{ item.label }}">{{ item.count }} · {{ item.label|lower }}</a>{% else %}{{ _('Tutto in ordine.') }}{% endfor %}</div>
+    <div class="kpi-label">{{ _('Da sistemare') }} {{ info(_('Le cose che chiedono un tuo sguardo: un clic apre la pagina dove si sistemano.')) }}</div>
+    {# UI-87: one line each — icon, what, how many on the right (the old block «Da sistemare») #}
+    {% if extra.to_fix %}
+    <ul class="fix-list kpi-fix-list">
+      {% for item in extra.to_fix %}
+      <li><a href="{{ item.url }}"><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span><strong>{{ item.count }}</strong></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="kpi-value">0</div><div class="kpi-sub">{{ _('Tutto in ordine.') }}</div>{% endif %}
   </div>
 {% endcall %}
 {% endif %}
@@ -175,13 +181,16 @@
 </div>
 {% endmacro %}
 
+{# UI-87: the charts added on 5 Dec 2026 say so in their title #}
+{% macro new_tag() %}<span class="badge badge-neutral badge-new">NEW</span>{% endmacro %}
+
 {# P1 (UI-71): a block with its data — the title with its «i», the lines under it (`sub`, `sub2`: markup from a
    {% set %} block), the button to its page; the body is the caller: the chart, or empty_state() with the real reason
    and the way to fill it. ghost() below is only for a block whose data really are missing. #}
-{% macro block_card(title, tip=None, sub=None, sub2=None, link=None, link_label=None) %}
+{% macro block_card(title, tip=None, sub=None, sub2=None, link=None, link_label=None, new=False) %}
 <div class="card">
   <div class="card-header"><div>
-    <div class="card-header-title">{{ title }}{% if tip %} {{ info(tip) }}{% endif %}</div>
+    <div class="card-header-title">{{ title }}{% if new %} {{ new_tag() }}{% endif %}{% if tip %} {{ info(tip) }}{% endif %}</div>
     {% if sub %}<div class="card-header-sub">{{ sub }}</div>{% endif %}
     {% if sub2 %}<div class="card-header-sub">{{ sub2 }}</div>{% endif %}
   </div>
@@ -217,24 +226,53 @@
 {% if then is not none and (now|round(0)) != (then|round(0)) %}<span class="sankey-versus" title="{{ sankey_previous_month }}: {{ whole(then) }}">{{ '▲' if now > then else '▼' }}<span class="sr-only"> {{ _('%(month)s: %(amount)s', month=sankey_previous_month, amount=whole(then)) }}</span></span>{% endif %}
 {%- endmacro %}
 
+{# UI-70: the flow of the money as a Sankey, with its totals in the header; `monthly`: a month, with the grey ▲▼
+   against the month before (UI-87: the year's flow has none) #}
+{% macro sankey_card(sk, title, tip, start, last, monthly=True, new=False) %}
+{% set b = sk.previous if monthly else {} %}
+<div class="card">
+  <div class="card-header"><div>
+    <div class="card-header-title">{{ title }}{% if new %} {{ new_tag() }}{% endif %} {{ info(tip) }}</div>
+    <div class="card-header-sub sankey-summary">
+      <span class="text-positive">{{ _('Entrate') }} <strong>{{ whole(sk.income) }}</strong>{{ versus(sk.income, b.get('income')) }}</span>
+      <span class="sankey-summary-sep" aria-hidden="true">·</span>
+      <span class="text-negative">{{ _('Uscite') }} <strong>{{ whole(sk.spent) }}</strong>{{ versus(sk.spent, b.get('spent')) }}</span>
+      {% if sk.invested %}<span class="sankey-summary-sep" aria-hidden="true">·</span>
+      <span class="sankey-summary-invest">{{ _('Investiti') if sk.invested > 0 else _('Vendite di titoli') }} <strong>{{ whole(sk.invested|abs) }}</strong>{{ versus(sk.invested, b.get('invested')) }}</span>{% endif %}
+      <span class="sankey-summary-sep" aria-hidden="true">·</span>
+      {% if sk.saved >= 0 %}<span class="sankey-summary-saving">{{ _('Risparmio') }} <strong>{{ whole(sk.saved) }}</strong>{% if sk.rate is not none %} · {{ sk.rate|number(0) }} %{% endif %}{{ versus(sk.saved, b.get('saved')) }}</span>
+      {% else %}<span class="text-muted">{{ _('Dai risparmi') }} <strong>{{ whole(-sk.saved) }}</strong></span>{% endif %}
+    </div>
+  </div></div>
+  <div class="card-body sankey-body">
+    {# UI-33: drawn by static/js/sankey.js on the block's real size, again when it changes #}
+    <div class="sankey-box" data-label="{{ _('Entrate %(income)s, uscite %(expenses)s', income=sk.total_in|money, expenses=sk.total_out|money) }}"
+         {% if tx_ok %}data-tx="{{ url_for('transactions.index') }}" data-invest-url="{{ url_for('transactions.investments_page') }}"{% endif %}
+         {% if allowed('reports') %}data-report-income="{{ url_for('reports.income', period='custom', start=start.isoformat(), end=last.isoformat()) }}"
+         data-report-expense="{{ url_for('reports.spending', period='custom', start=start.isoformat(), end=last.isoformat()) }}"{% endif %}
+         data-start="{{ start.isoformat() }}" data-end="{{ last.isoformat() }}"
+         data-texts='{{ {'incomes': _('Entrate'), 'expenses': _('Uscite e risparmio'), 'expenses_short': _('Uscite'),
+                        'of_income': _('%(share)s delle entrate', share='{share}'), 'of_expenses': _('%(share)s delle uscite', share='{share}'),
+                        'open_tx': _('Clic: apri le transazioni'),
+                        'open_report': _('Clic: apri il report del mese') if monthly else _('Clic: apri il report del periodo'),
+                        'open_invest': _('Clic: apri gli investimenti'), 'more': _('e altre %(n)s', n='{n}'),
+                        'aria_open': _('apri le transazioni'),
+                        'aria_report': _('apri il report del mese') if monthly else _('apri il report del periodo'),
+                        'aria_invest': _('apri gli investimenti')}|tojson }}'>
+      <script type="application/json">{{ sk|tojson }}</script>
+    </div>
+    {# the names and figures as a list: read aloud on a wide block, shown under the drawing on a phone #}
+    <ul class="sankey-legend sr-only"></ul>
+  </div>
+</div>
+{% endmacro %}
+
 {% set shock_names = {'car': _('Auto da riparare o sostituire'), 'appliance': _('Elettrodomestico (lavatrice, frigo)'), 'house': _('Casa (tetto, caldaia)'), 'health': _('Spese mediche')} %}
 
-{# UI-18: the blocks in bands, from the most urgent to the slowest; every band starts open (UI-25), and the browser
-   remembers one the user closes. A block stays in its band; Modifica moves it inside the band. #}
-{% set ns = namespace(band=None) %}
+{# UI-87: every page one grid, read in rows of 2/3 + 1/3; in «Panoramica» each block has the link to its tab #}
+<div class="fc-grid dash-grid" id="fc-grid-now">
 {# P2: a block of a section the user may not use (dashboard_prefs.BLOCK_SECTION) is left out — by the route already #}
 {% for w in layout if not (block_sections.get(w.id) and not allowed(block_sections[w.id])) %}
-{% if band_of[w.id] != ns.band %}
-{% if ns.band %}</div>{% if ns.band != 'now' %}</details>{% endif %}{% endif %}
-{% set ns.band = band_of[w.id] %}
-{% if ns.band != 'now' %}
-<details class="dash-band" data-band="{{ ns.band }}"{{ ' open' if bands[ns.band][2] }}>
-  <summary class="dash-band-head"><i class="bi bi-chevron-right dash-band-chevron" aria-hidden="true"></i> {{ _('Questo mese · %(month)s', month=month_title) if ns.band == 'month' else bands[ns.band][0] }}
-    {% if view == 'overview' and band_views.get(ns.band) %}{# UI-69: every chart is here too; the tab is the band's view, with its own Modifica #}
-    <a href="{{ url_for('dashboard.dashboard', view=band_views[ns.band]) }}" class="dash-band-more">{{ _('Apri la scheda') }} <i class="bi bi-arrow-right"></i></a>{% endif %}</summary>
-{% endif %}
-<div class="fc-grid dash-grid" id="fc-grid-{{ ns.band }}">
-{% endif %}
 <section class="fc-widget" data-widget="{{ w.id }}" data-span="{{ w.span }}" data-height="{{ w.height }}" data-title="{{ widgets[w.id][0] }}"{{ ' hidden' if not w.visible else '' }}>
   {% call blocks.tools() %}{{ widgets[w.id][0] }}{% endcall %}
 
@@ -323,45 +361,22 @@
   </div>
 
   {% elif w.id == 'sankey' %}
-  {# UI-70: the title with the month, the month's totals under it (they took the place of «Entrate e uscite del mese»
-     in «Panoramica»), the long sentence in the «i»; an empty month is a grey sketch (UI-19) #}
+  {# UI-70: the title with the month, the month's totals under it, the long sentence in the «i»; an empty month is a
+     grey sketch (UI-19) #}
   {% if sankey %}
-  {% set sk = sankey %}{% set sk_before = sk.previous %}
-  <div class="card">
-    <div class="card-header"><div>
-      <div class="card-header-title">{{ _('Flusso del denaro — %(month)s', month=sankey_month) }} {{ info(_('Dalle categorie di entrata alle categorie di uscita; la differenza è il risparmio. Sempre il mese in corso, aggiornato a oggi, qualunque sia il periodo in alto. Le frecce grigie confrontano con il mese prima. Clic su una categoria per le sue transazioni.')) }}</div>
-      <div class="card-header-sub sankey-summary">
-        <span class="text-positive">{{ _('Entrate') }} <strong>{{ whole(sk.income) }}</strong>{{ versus(sk.income, sk_before.income) }}</span>
-        <span class="sankey-summary-sep" aria-hidden="true">·</span>
-        <span class="text-negative">{{ _('Uscite') }} <strong>{{ whole(sk.spent) }}</strong>{{ versus(sk.spent, sk_before.spent) }}</span>
-        {% if sk.invested %}<span class="sankey-summary-sep" aria-hidden="true">·</span>
-        <span class="sankey-summary-invest">{{ _('Investiti') if sk.invested > 0 else _('Vendite di titoli') }} <strong>{{ whole(sk.invested|abs) }}</strong>{{ versus(sk.invested, sk_before.invested) }}</span>{% endif %}
-        <span class="sankey-summary-sep" aria-hidden="true">·</span>
-        {% if sk.saved >= 0 %}<span class="sankey-summary-saving">{{ _('Risparmio') }} <strong>{{ whole(sk.saved) }}</strong>{% if sk.rate is not none %} · {{ sk.rate|number(0) }} %{% endif %}{{ versus(sk.saved, sk_before.saved) }}</span>
-        {% else %}<span class="text-muted">{{ _('Dai risparmi') }} <strong>{{ whole(-sk.saved) }}</strong></span>{% endif %}
-      </div>
-    </div></div>
-    <div class="card-body sankey-body">
-      {# UI-33: drawn by static/js/sankey.js on the block's real size, again when it changes #}
-      <div class="sankey-box" data-label="{{ _('Entrate %(income)s, uscite %(expenses)s', income=sk.total_in|money, expenses=sk.total_out|money) }}"
-           {% if tx_ok %}data-tx="{{ url_for('transactions.index') }}" data-invest-url="{{ url_for('transactions.investments_page') }}"{% endif %}
-           {% if allowed('reports') %}data-report-income="{{ url_for('reports.income', period='custom', start=sankey_start.isoformat(), end=sankey_last.isoformat()) }}"
-           data-report-expense="{{ url_for('reports.spending', period='custom', start=sankey_start.isoformat(), end=sankey_last.isoformat()) }}"{% endif %}
-           data-start="{{ sankey_start.isoformat() }}" data-end="{{ sankey_last.isoformat() }}"
-           data-texts='{{ {'incomes': _('Entrate'), 'expenses': _('Uscite e risparmio'), 'expenses_short': _('Uscite'),
-                          'of_income': _('%(share)s delle entrate', share='{share}'), 'of_expenses': _('%(share)s delle uscite', share='{share}'),
-                          'open_tx': _('Clic: apri le transazioni'), 'open_report': _('Clic: apri il report del mese'),
-                          'open_invest': _('Clic: apri gli investimenti'), 'more': _('e altre %(n)s', n='{n}'),
-                          'aria_open': _('apri le transazioni'),
-                          'aria_report': _('apri il report del mese'), 'aria_invest': _('apri gli investimenti')}|tojson }}'>
-        <script type="application/json">{{ sk|tojson }}</script>
-      </div>
-      {# the names and figures as a list: read aloud on a wide block, shown under the drawing on a phone #}
-      <ul class="sankey-legend sr-only"></ul>
-    </div>
-  </div>
+  {{ sankey_card(sankey, _('Flusso del denaro — %(month)s', month=sankey_month), _('Dalle categorie di entrata alle categorie di uscita; la differenza è il risparmio. Sempre il mese in corso, aggiornato a oggi, qualunque sia il periodo in alto. Le frecce grigie confrontano con il mese prima. Clic su una categoria per le sue transazioni.'), sankey_start, sankey_last) }}
   {% else %}
   {{ ghost(_('Flusso del denaro — %(month)s', month=sankey_month), _('Il flusso si disegna appena il mese ha entrate o uscite.'), 'sankey',
+           url_for('export.import_page') if allowed('export') else None, _('Importa')) }}
+  {% endif %}
+
+  {% elif w.id == 'sankey_year' %}
+  {# UI-87: the same flow over the year of the period bar (to today for the one under way), in «Panoramica» #}
+  {% set sy_title = _('Flusso del denaro — %(period)s', period=window_label) %}
+  {% if sankey_year %}
+  {{ sankey_card(sankey_year, sy_title, _('Dalle categorie di entrata alle categorie di uscita dell’anno scelto in alto, fino a oggi per quello in corso; la differenza è il risparmio. Clic su una categoria per le sue transazioni.'), win_start, sankey_year_last, monthly=False, new=True) }}
+  {% else %}
+  {{ ghost(sy_title, _('Il flusso si disegna appena il periodo ha entrate o uscite.'), 'sankey',
            url_for('export.import_page') if allowed('export') else None, _('Importa')) }}
   {% endif %}
 
@@ -443,19 +458,19 @@
   {# UI-81: «Confronta» sits where it acts; the link comes back to this card, so the lines it adds are in sight #}
   {% set compare_args = {} if view == 'overview' else {'view': view} %}
   <div class="card" id="period-totals">
-    <div class="card-header"><div class="card-header-title">{{ _('Entrate e uscite — %(period)s', period=period_label) }} {{ info(_('Il periodo della barra in alto; sotto ogni cifra la previsione e, con «Confronta», la stessa cifra nel periodo della stessa durata appena prima.')) }}</div>
+    <div class="card-header"><div class="card-header-title">{{ _('Entrate e uscite — %(period)s', period=period_label) }}{% if to_date %} · {{ _('fino a oggi') }}{% endif %} {{ info(_('Il periodo della barra in alto, fino a oggi se è in corso; sotto ogni cifra la previsione e, con «Confronta», la stessa cifra nel periodo della stessa durata appena prima, fino allo stesso giorno.')) }}</div>
       {{ period_switches([(url_for('dashboard.dashboard', compare='0' if compare else '1', _anchor='period-totals', **compare_args),
                            _('Confronta con %(period)s', period=before_label), 'arrow-left-right', compare,
                            _('Mostra sotto Entrate, Uscite e Tasso di risparmio le cifre di %(period)s', period=before_label))]) }}</div>
     <div class="card-body"><div class="kpi-grid kpi-strip">
       {% if settings.dashboard_income %}{# Settings → Dashboard: the figure can be switched off #}
       {{ window_card('income', 'arrow-down-circle', _('Entrate'), 'kpi-positive',
-                     url_for('reports.income', period='custom', start=pie_start.isoformat(), end=pie_last.isoformat()),
+                     url_for('reports.income', period='custom', start=pie_start.isoformat(), end=totals_last.isoformat()),
                      amount=cards.income.totals.income, forecast=fc, forecast_value=(fc.income|money if fc else ''), before=(before_totals.income|money if before_totals else none)) }}
       {% endif %}
       {% if settings.dashboard_expenses %}{# Settings → Dashboard: the figure can be switched off #}
       {{ window_card('expenses', 'arrow-up-circle', _('Uscite'), 'kpi-negative',
-                     url_for('reports.spending', period='custom', start=pie_start.isoformat(), end=pie_last.isoformat()),
+                     url_for('reports.spending', period='custom', start=pie_start.isoformat(), end=totals_last.isoformat()),
                      amount=cards.expenses.totals.expenses, forecast=fc, forecast_value=(fc.expenses|money if fc else ''), before=(before_totals.expenses|money if before_totals else none)) }}
       {% endif %}
       {% if settings.dashboard_savings_rate %}{# Settings → Dashboard: the figure can be switched off #}
@@ -475,63 +490,29 @@
     </div></div>
   </div>
 
-  {% elif w.id == 'month_totals' and extra.month_totals %}
-  {# the month under way only: each figure against last month and the average of the 12 months before #}
-  {% set mt = extra.month_totals %}
-  <div class="card">
-    <div class="card-header"><div class="card-header-title">{{ _('Entrate e uscite — %(month)s', month=mt.label) }} {{ info(_('Il mese in corso, fino a oggi; sotto ogni cifra il mese scorso e la media mensile dei 12 mesi prima. Riconciliazioni e storni non contano.')) }}</div></div>
-    <div class="card-body"><div class="kpi-grid kpi-strip">
-      {% for key, icon, title, cls, href, now, before, average in [
-        ('income', 'arrow-down-circle', _('Entrate'), 'kpi-positive', url_for('reports.income', period='custom', start=mt.start.isoformat(), end=mt.last.isoformat()),
-         mt.now.income|money, mt.previous.income|money, mt.average.income|money),
-        ('expenses', 'arrow-up-circle', _('Uscite'), 'kpi-negative', url_for('reports.spending', period='custom', start=mt.start.isoformat(), end=mt.last.isoformat()),
-         mt.now.expenses|money, mt.previous.expenses|money, mt.average.expenses|money),
-        ('savings_rate', 'piggy-bank', _('Tasso di risparmio'), 'kpi-negative' if mt.now.savings_rate < 0 else 'kpi-neutral', url_for('accounting.cash_flow', year=mt.start.year),
-         mt.now.savings_rate|number(1) ~ '%', mt.previous.savings_rate|number(1) ~ '%', mt.average.savings_rate|number(1) ~ '%'),
-      ] %}
-      <div class="kpi-card kpi-click {{ cls }}" data-href="{{ href }}" title="{{ _('Apri il dettaglio') }}">
-        <div class="kpi-icon"><i class="bi bi-{{ icon }}"></i></div>
-        <div class="kpi-label">{{ title }}</div>
-        <div class="kpi-value">{{ now }}</div>
-        <div class="kpi-sub"><i class="bi bi-calendar3"></i> {{ mt.label }}</div>
-        <div class="kpi-sub kpi-before"><i class="bi bi-arrow-left-right"></i> {{ mt.previous_label }}: {{ before }}</div>
-        <div class="kpi-sub kpi-before"><i class="bi bi-bar-chart-line"></i> {{ _('Media 12 mesi: %(value)s', value=average) }}</div>
-      </div>
-      {% endfor %}
-    </div></div>
-  </div>
-
-  {% elif w.id == 'debt_summary' %}
-  <div class="card">
-    <div class="card-header"><div class="card-header-title">{{ _('Debiti') }}</div>
-      {% if allowed('debt') %}<a href="{{ url_for('debt.index') }}" class="btn btn-ghost btn-sm">{{ _('Debiti') }} <i class="bi bi-arrow-right"></i></a>{% endif %}</div>
-    <div class="card-body">
-      <div class="kpi-card kpi-purple">
-        <div class="kpi-icon"><i class="bi bi-credit-card"></i></div>
-        <div class="kpi-label">{{ _('Debito totale') }}</div>
-        <div class="kpi-value" data-amount="{{ period_end.total_debt }}">—</div>
-        <div class="kpi-sub" title="{{ _('Tasso annuo nominale (TAN) medio, pesato sul debito residuo') }}">
-          {% if rates.debt_rate is not none %}{{ _('TAN medio %(rate)s%%', rate=rates.debt_rate|number(2)) }}{% else %}{{ _('Nessun debito in corso') }}{% endif %}
-        </div>
-      </div>
+  {% elif w.id == 'month_savings' %}
+  {# UI-87: the share of this month's income left so far (a card on top before), in «Questo mese» #}
+  {% set ms = extra.month_savings %}
+  {% call block_card(_('Risparmio del mese'), tip=_('La parte delle entrate del mese che resta, fino a oggi, contro la stessa parte negli ultimi 12 mesi. Riconciliazioni e storni non contano.'),
+                     link=url_for('accounting.cash_flow', year=today.year), link_label=_('Flusso di cassa')) %}
+    <div class="kpi-card {{ 'kpi-negative' if ms.rate is not none and ms.rate < 0 else 'kpi-positive' }}">
+      <div class="kpi-icon"><i class="bi bi-piggy-bank"></i></div>
+      <div class="kpi-label">{{ month_title }}</div>
+      <div class="kpi-value">{{ (ms.rate|number(0) ~ '%') if ms.rate is not none else '—' }}</div>
+      <div class="kpi-sub">{{ _('%(amount)s risparmiati finora', amount=ms.saved|money) }}</div>
+      {% if ms.average is not none %}<div class="kpi-sub">{{ _('Media 12 mesi %(rate)s%%', rate=ms.average|number(0)) }}</div>{% endif %}
     </div>
-  </div>
+  {% endcall %}
 
-  {% elif w.id == 'to_fix' %}
-  <div class="card">
-    <div class="card-header"><div class="card-header-title">{{ _('Da sistemare') }} {{ info(_('Le cose che chiedono un tuo sguardo: un clic apre la pagina dove si sistemano.')) }}</div></div>
-    <div class="card-body">
-      {% if extra.to_fix %}
-      <ul class="fix-list">
-        {% for item in extra.to_fix %}
-        <li><a href="{{ item.url }}"><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span><strong>{{ item.count }}</strong></a></li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="fix-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> {{ _('Tutto in ordine.') }}</p>
-      {% endif %}
-    </div>
-  </div>
+  {% elif w.id == 'month_vs_average' %}
+  {# UI-87: each category of this month, so far, against its monthly average of the 12 months before #}
+  {% set mv = extra.month_vs_average %}
+  {% set mv_sub %}{{ _('Speso finora') }} <strong>{{ mv.now|money }}</strong> · {{ _('media mensile %(amount)s', amount=mv.average|money) }}{% endset %}
+  {% call block_card(_('Il mese contro la media — %(month)s', month=mv.month), new=True, sub=mv_sub if mv.rows else None,
+                     tip=_('Le uscite di ogni categoria nel mese in corso, fino a oggi (rosso), contro la sua media mensile dei 12 mesi prima (grigio). Il mese non è finito: a metà mese è normale essere sotto. Clic su una categoria per le sue transazioni del mese.')) %}
+    {% if mv.rows %}<div class="chart-container chart-h-md"><canvas id="monthVsAverageChart" class="clickable-chart" role="img" aria-label="{{ _('Speso finora %(now)s contro una media mensile di %(average)s', now=mv.now|money, average=mv.average|money) }}"></canvas></div>
+    {% else %}{{ empty_state(text=_('Nessuna spesa questo mese né nei 12 mesi prima.'), compact=True) }}{% endif %}
+  {% endcall %}
 
   {% elif w.id == 'pace' %}
   {% set p = extra.pace %}
@@ -558,19 +539,6 @@
     </div>
   </div>
 
-  {% elif w.id == 'next_days' %}
-  {% set n = extra.next_days %}
-  <div class="card">
-    <div class="card-header"><div>
-      <div class="card-header-title">{{ _('Prossimi 30 giorni') }} {{ info(_('La liquidità di oggi con le scadenze dello Scadenzario: ricorrenti, rate, polizze, promemoria con importo.')) }}</div>
-      <div class="card-header-sub">{{ _('Oggi %(start)s → fra 30 giorni %(end)s · punto più basso %(low)s', start=n.start|money, end=n.end|money, low=n.lowest|money) }}</div>
-    </div>
-    <a href="{{ url_for('deadlines.index') }}" class="btn btn-ghost btn-sm">{{ _('Scadenzario') }} <i class="bi bi-arrow-right"></i></a></div>
-    <div class="card-body"><div class="chart-container chart-h-sm"><canvas id="nextDaysChart"></canvas></div>
-      {% if n.marks %}<ul class="big-exp-list text-xs">{% for m in n.marks %}<li><span>{{ m.day[8:10] }}/{{ m.day[5:7] }} · {{ m.title }}</span><strong class="{{ 'text-positive' if m.amount > 0 else 'text-negative' }}">{{ m.amount|money }}</strong></li>{% endfor %}</ul>{% endif %}
-    </div>
-  </div>
-
   {% elif w.id == 'budget_top' %}
   <div class="card">
     <div class="card-header"><div class="card-header-title">{{ _('Budget più vicini al limite') }} {{ info(_('La tacca dice dove dovresti essere oggi, a questo punto del mese.')) }}</div>
@@ -588,7 +556,7 @@
   {# UI-90: the honest forecast — from today's liquid money, the one-offs not projected, the band where the balance
      stays 8 months out of 10; with too little history or movements that stop, the reason instead of numbers #}
   {% set fb = extra.future_balance %}
-  {% set fb_tip = _('Parte dalla liquidità di oggi (come «Prossimi 30 giorni») e aggiunge le ricorrenti programmate e le entrate e uscite variabili stimate, senza le una tantum. La banda è dove il saldo resta 8 mesi su 10, da quanto è variato il netto mensile negli ultimi 12 mesi.') %}
+  {% set fb_tip = _('Parte dalla liquidità di oggi e aggiunge le ricorrenti programmate e le entrate e uscite variabili stimate, senza le una tantum. La banda è dove il saldo resta 8 mesi su 10, da quanto è variato il netto mensile negli ultimi 12 mesi.') %}
   {% if fb and fb.labels %}
   <div class="card">
     <div class="card-header"><div>
@@ -612,40 +580,6 @@
   </div>
   {% else %}{{ ghost(_('Saldo dei prossimi 12 mesi'), _('Servono almeno 6 mesi completi di movimenti: poi la previsione si disegna da sola.'), 'fan') }}{% endif %}
 
-  {% elif w.id == 'big_expenses' %}
-  {% set be = extra.big_expenses %}
-  <div class="card">
-    <div class="card-header"><div>
-      <div class="card-header-title">{{ _('Uscite grosse dei prossimi 12 mesi') }} {{ info(_('Le scadenze da almeno 300 € dello Scadenzario che non tornano ogni mese: bollo, polizze, tasse, rate annuali. Le rate e le spese mensili sono spese normali, non grosse; una ricorrente che ripete una rata o una polizza già nota conta una volta sola.')) }}</div>
-      <div class="card-header-sub">{{ _('In tutto %(amount)s', amount=be.total|money) }}</div>
-    </div></div>
-    <div class="card-body">
-      {% if be.total %}
-      <div class="chart-container chart-h-sm"><canvas id="bigExpensesChart"></canvas></div>
-      {% call cl.amount_list() %}{% for item in be.top %}{{ cl.amount_item(item.day|it_date ~ ' · ' ~ item.title, item.amount|money) }}{% endfor %}{% endcall %}
-      {% else %}{{ empty_state(text=_('Nessuna scadenza grossa nei prossimi 12 mesi.'), compact=True) }}{% endif %}
-    </div>
-  </div>
-
-  {% elif w.id == 'net_worth_bridge' %}
-  {# UI-77: why the net worth changed over the period — horizontal bars of the changes only, from zero, green when
-     they add and red when they take (the user's choice B); the net worth at the start and at the end in the
-     header. The same function as Contabilità → Crescita and the year in review #}
-  {% set nb = extra.net_worth_bridge %}
-  {% set nb_title = _('Variazione del patrimonio — %(period)s', period=window_label) %}
-  {% set nb_tip = _('Le barre spiegano la variazione del patrimonio netto nel periodo: risparmio, rendite, mercati, costi, debiti e beni. Acquisti, vendite e giroconti non la cambiano. Verde se aggiunge, rosso se toglie; un clic apre la pagina della voce. Il patrimonio è quello della card, con le quote che i titoli avevano a ogni data.') %}
-  {% if nb and not nb.empty %}
-  {% set nb_sub2 = _('in corso fino a oggi') if nb.partial else _('dal %(first)s al %(last)s', first=nb.first, last=nb.last) %}
-  {% call block_card(nb_title, tip=nb_tip, sub=nwb.bridge_sub(nb), sub2=nb_sub2, link=url_for('accounting.growth'), link_label=_('Crescita')) %}
-    <div class="chart-container chart-h-md"><canvas id="netWorthBridgeChart" class="clickable-chart" role="img" aria-label="{{ _('Variazione del patrimonio: %(amount)s', amount=nb.change|money) }}"></canvas></div>
-  {% endcall %}
-  {% else %}
-  {% set nb_reason = {'future': _('Il periodo scelto deve ancora arrivare: scegli quello in corso o uno passato.')}.get(nb.empty if nb else '',
-                     _('Nessun patrimonio e nessun movimento nel periodo: la cascata si disegna dal primo movimento.')) %}
-  {% call block_card(nb_title, tip=nb_tip, link=url_for('accounting.growth'), link_label=_('Crescita')) %}
-    {{ empty_state(text=nb_reason, compact=True) }}
-  {% endcall %}
-  {% endif %}
   {% elif w.id == 'drawdown' %}
   {# UI-73: how far the holdings are below their highest point, month by month; red under zero (the colour of the
      sign, the user's choice B); the peak from the start of the history, the months of the period (36 in a view
@@ -688,26 +622,6 @@
     {{ empty_state(text=_('Nessun patrimonio e nessun risparmio da proiettare.'), compact=True) }}
   {% endcall %}
   {% else %}{{ ghost(_('Patrimonio tra 10 anni'), _('Servono almeno 3 mesi completi di movimenti: poi la proiezione si disegna da sola.'), 'line') }}{% endif %}
-  {% elif w.id == 'fire' %}
-  {# UI-72: the plan saved on the Pensione page as the fan of its simulations; the probability of success is the
-     figure in evidence; without a saved plan, the way to set it (its figures would be invented, UI-19) #}
-  {% set rf = extra.fire %}
-  {% set fire_tip = (_('Mille simulazioni del piano salvato il %(date)s in Previsioni → Pensione, in euro di oggi.', date=rf.saved_on) if rf and rf.saved_on else _('Mille simulazioni del piano salvato in Previsioni → Pensione, in euro di oggi.'))
-                    ~ ' ' ~ _('Le bande vanno dal 10%% peggiore al 10%% migliore e dal 25%% al 75%%; il tratteggio grigio è quanto serve. Parte da oggi: non segue il periodo in alto.') %}
-  {% if rf and rf.state == 'ok' %}
-  {% set fire_sub %}<strong class="{{ 'text-positive' if rf.success >= 85 else ('text-warning' if rf.success >= 60 else 'text-negative') }}">{{ _('%(pct)s%% di successo', pct=rf.success|number(0)) }}</strong>
-    · {% if not rf.gap %}{{ _('la pensione copre le spese') }}{% elif rf.fire_age %}{{ _('indipendenza a %(age)s anni', age=rf.fire_age) }}{% else %}{{ _('indipendenza non raggiunta entro i %(age)s anni', age=rf.horizon) }}{% endif %}{% endset %}
-  {% set fire_sub2 = _('A %(age)s anni mediana %(amount)s', age=rf.retire_at, amount=whole(rf.median_at_retirement)) %}
-  {% call block_card(_('Pensione e indipendenza finanziaria'), tip=fire_tip, sub=fire_sub, sub2=fire_sub2, link=url_for('forecast.retirement'), link_label=_('Pensione')) %}
-    <div class="chart-container chart-h-md"><canvas id="fireChart" role="img" aria-label="{{ _('Patrimonio mediano a %(age)s anni: %(amount)s; probabilità di successo %(pct)s%%', age=rf.retire_at, amount=rf.median_at_retirement|money, pct=rf.success|number(0)) }}"></canvas></div>
-  {% endcall %}
-  {% else %}
-  {% set fire_reason = {'invalid': _('Il piano salvato in Pensione non è valido: correggi le età o gli importi.'),
-                        'empty': _('Il piano salvato non ha patrimonio, risparmio né spese: non c’è niente da simulare.')}.get(rf.state if rf else '', _('Il ventaglio si disegna dal tuo piano: imposta in Pensione età, spese e pensione, e salva.')) %}
-  {% call block_card(_('Pensione e indipendenza finanziaria'), tip=fire_tip) %}
-    {% call empty_state(text=fire_reason, compact=True) %}<a href="{{ url_for('forecast.retirement') }}" class="btn btn-ghost btn-sm">{{ _('Imposta il piano') }}</a>{% endcall %}
-  {% endcall %}
-  {% endif %}
   {% elif w.id == 'goals_eta' %}
   {# UI-75: when each goal gets there at today's pace, the same list as on top of the Obiettivi page #}
   {% set ge = extra.goals_eta %}
@@ -717,75 +631,46 @@
     {% if ge %}{{ goals_eta.eta_list(ge) }}{% endif %}
   {% endcall %}
 
-  {% elif w.id == 'debt_payoff' %}
-  {# UI-74: from what is owed today down to zero, the same chart as Debiti → Panoramica; purple, the colour of the
-     debts; the contract grey and dashed when it differs #}
-  {% set dp = extra.debt_payoff %}
-  {% set dp_tip = _('Dal debito di oggi a zero, mese per mese, con la rata e il tasso fisso dei piani; il tratteggio grigio è il contratto, quando è diverso. I debiti senza rata non hanno una fine e restano fuori dalla curva. Parte da oggi: non segue il periodo in alto.') %}
-  {% set dp_drawn = dp and dp.residual|length >= 2 %}
-  {% if dp_drawn %}
-  {% set dp_sub %}{{ _('Finisci a') }} <strong>{{ dp.end_label }}</strong>{% endset %}
-  {% set dp_sub2 = _('Ancora %(amount)s · interessi da pagare %(interest)s', amount=dp.total_today|money, interest=dp.interest_left|money) %}
-  {% else %}{% set dp_sub, dp_sub2 = None, None %}{% endif %}
-  {% call block_card(_('Debiti: quando finisco'), tip=dp_tip, sub=dp_sub, sub2=dp_sub2, link=url_for('debt.index'), link_label=_('Debiti')) %}
-    {% if dp_drawn %}
-    <div class="chart-container chart-h-sm"><canvas id="debtPayoffChart" class="clickable-chart" role="img" aria-label="{{ _('Debito residuo da %(amount)s a zero a %(month)s', amount=dp.residual[0]|money, month=dp.end_label) }}"></canvas></div>
-    {% elif dp and dp.count %}
-    {{ empty_state(text=_('Nessun debito con un piano: aggiungi la rata o la durata per vedere quando finisce.'), compact=True) }}
-    {% endif %}
-    {% if dp and dp.count %}
-    {% call cl.amount_list() %}{% for d in dp.debts %}{{ cl.amount_item(d.name, d.balance|money, href=url_for('debt.detail', debt_id=d.id),
-        note=_('fine %(month)s', month=d.end) if d.state == 'ok' else None,
-        badge=_('mai') if d.state == 'never' else (_('senza piano') if d.state == 'no_plan' else None),
-        badge_cls='badge-negative' if d.state == 'never' else 'badge-neutral') }}{% endfor %}{% endcall %}
-    {% if dp.more %}<p class="text-xs text-muted mt-6">{{ ngettext('e un altro debito', 'e altri %(num)d debiti', dp.more) }}</p>{% endif %}
-    {% endif %}
-    {% if dp and dp.other_debts %}<p class="text-xs text-muted mt-6">{{ _('+ %(amount)s di altri debiti senza piano (Debiti vari, prestiti tra persone)', amount=dp.other_debts|money) }}</p>{% endif %}
-    {% if not dp or not (dp.count or dp.other_debts) %}
-    {% call empty_state(text=_('Nessun debito in corso: una buona notizia.'), icon='bi-check2-circle', compact=True) %}<a href="{{ url_for('debt.new') }}" class="btn btn-ghost btn-sm">{{ _('Aggiungi un debito') }}</a>{% endcall %}
-    {% endif %}
+  {% elif w.id == 'net_worth_mix' %}
+  {# UI-87: what the net worth is made of today — cash green, investments blue, the other goods grey, the debts purple #}
+  {% set nm = extra.net_worth_mix %}
+  {% call block_card(_('Composizione del patrimonio'), new=True, link=url_for('accounting.balance_sheet', date=today.isoformat()), link_label=_('Stato patrimoniale'),
+                     tip=_('Di cosa è fatto il patrimonio oggi: le voci dell’attivo dello stato patrimoniale e i debiti che lo riducono. Non segue il periodo in alto.')) %}
+    {% if nm and nm.assets %}
+    <div class="chart-container h-180"><canvas id="netWorthMixChart" role="img" aria-label="{{ _('Patrimonio netto %(amount)s', amount=nm.net_worth|money) }}"></canvas></div>
+    <ul class="big-exp-list nw-mix-list text-xs">
+      {# the other goods in three greys, in turn, as the slices #}
+      {% set grey = namespace(n=0) %}
+      {% for a in nm.assets %}<li><span><span class="category-legend-dot nw-mix-{{ a.kind }}{% if a.kind == 'other' %}-{{ grey.n % 3 }}{% set grey.n = grey.n + 1 %}{% endif %}"></span> {{ a.name|tr }}</span><strong>{{ a.amount|money }}</strong></li>{% endfor %}
+      {% if nm.debts %}<li><span><span class="category-legend-dot nw-mix-debt"></span> {{ _('Debiti') }}</span><strong class="acc-debt">−{{ nm.debts|money }}</strong></li>{% endif %}
+      <li class="nw-mix-total"><span>{{ _('Patrimonio netto') }}</span><strong>{{ nm.net_worth|money }}</strong></li>
+    </ul>
+    {% else %}{{ empty_state(text=_('Nessun bene registrato: aggiungi i conti, gli investimenti o gli altri beni.'), compact=True) }}{% endif %}
   {% endcall %}
 
-  {% elif w.id == 'future_income' %}
-  {# UI-76: what the holdings should pay in the next 12 months — the coupons certain (full blue), the dividends and
-     the interest estimated (lighter blue, green); the same figure as Portafoglio → Rendite #}
-  {% set fi = extra.future_income %}
-  {% set fi_tip = _('Le cedole delle obbligazioni dal loro calendario, nette (il lordo nel dettaglio); i dividendi stimati ripetendo quelli degli ultimi 12 mesi sulle quote di oggi, e gli interessi dei conti. I rimborsi a scadenza non sono rendite. Parte da oggi: non segue il periodo in alto.') %}
-  {% if fi and fi.state == 'ok' and fi.total %}
-  {% set fi_sub %}{{ _('In tutto') }} <strong>{{ fi.total|money }}</strong> {{ _('netti') }} · {{ _('%(amount)s al mese', amount=fi.monthly|money) }}{% endset %}
-  {% set fi_sub2 = _('certe %(certain)s · stimate %(estimated)s', certain=fi.certain|money, estimated=fi.estimated|money) %}
-  {% call block_card(_('Rendite dei prossimi 12 mesi'), tip=fi_tip, sub=fi_sub, sub2=fi_sub2, link=url_for('portfolio.income'), link_label=_('Rendite')) %}
-    <div class="chart-container chart-h-sm"><canvas id="futureIncomeChart" class="clickable-chart" role="img" aria-label="{{ _('Rendite dei prossimi 12 mesi: %(amount)s, di cui certe %(certain)s', amount=fi.total|money, certain=fi.certain|money) }}"></canvas></div>
-    {% call cl.amount_list() %}{% for n in fi.next %}{{ cl.amount_item(n.day ~ ' · ' ~ n.label, n.amount|money, note=_('stima') if n.kind != 'coupon' else None) }}{% endfor %}{% endcall %}
-    {% if fi.redemptions %}<p class="text-xs text-muted mt-6">{{ _('Rimborsi a scadenza, fuori dalle barre: %(amount)s', amount=fi.redemption_total|money) }} ({{ fi.redemptions|map(attribute='label')|join(', ') }})</p>{% endif %}
-    {% if fi.missing %}<p class="text-xs text-muted mt-6">{{ _('Fuori dalla stima: %(names)s', names=fi.missing|join(', ')) }}</p>{% endif %}
-  {% endcall %}
-  {% else %}
-  {% set fi_reason = {'none': _('Nessun investimento: aggiungi le posizioni nel Portafoglio.'),
-                      'acc_only': _('I tuoi fondi sono ad accumulazione: reinvestono cedole e dividendi, non pagano rendite.')}.get(fi.state if fi else 'none',
-                      _('Nessuna cedola o dividendo atteso nei prossimi 12 mesi: le cedole vengono dalle obbligazioni con la scadenza, i dividendi da quelli arrivati negli ultimi 12 mesi.')) %}
-  {% call block_card(_('Rendite dei prossimi 12 mesi'), tip=fi_tip, link=url_for('portfolio.income'), link_label=_('Rendite')) %}
-    {% call empty_state(text=fi_reason, compact=True) %}{% if not fi or fi.state == 'none' %}<a href="{{ url_for('portfolio.index') }}" class="btn btn-ghost btn-sm">{{ _('Apri il Portafoglio') }}</a>{% endif %}{% endcall %}
-    {# a BOT only: no income, but its redemption is still said (decision M: a line apart) #}
-    {% if fi and fi.redemptions %}<p class="text-xs text-muted mt-6">{{ _('Rimborsi a scadenza, fuori dalle barre: %(amount)s', amount=fi.redemption_total|money) }} ({{ fi.redemptions|map(attribute='label')|join(', ') }})</p>{% endif %}
-    {% if fi and fi.missing %}<p class="text-xs text-muted mt-6">{{ _('Fuori dalla stima: %(names)s', names=fi.missing|join(', ')) }}</p>{% endif %}
+  {% elif w.id == 'cashflow_cum' %}
+  {# UI-87: income, expenses and savings added up month after month over the year (to date for the one under way) #}
+  {% set cum_sub %}{% if savings_flow.saved_cumulative %}{{ _('Entrate') }} <strong class="text-positive">{{ savings_flow.income_cumulative[-1]|money }}</strong> · {{ _('Uscite') }} <strong class="text-negative">{{ savings_flow.expenses_cumulative[-1]|money }}</strong> · {{ _('Risparmio') }} <strong>{{ savings_flow.saved_cumulative[-1]|money }}</strong>{% endif %}{% endset %}
+  {% call block_card(_('Flusso cumulato — %(period)s', period=window_label), new=True, sub=cum_sub if savings_flow.saved_cumulative else None,
+                     tip=_('Entrate, uscite e risparmio sommati mese dopo mese dall’inizio dell’anno scelto in alto, fino a oggi per quello in corso.')) %}
+    {% if cash_flow.labels %}<div class="chart-container chart-h-md"><canvas id="cashFlowCumChart"></canvas></div>
+    {% else %}{{ empty_state(text=_('Nessun movimento in questo periodo.'), compact=True) }}{% endif %}
   {% endcall %}
   {% endif %}
+  {% if view == 'overview' and overview_tab.get(w.id) %}
+  <a href="{{ url_for('dashboard.dashboard', view=overview_tab[w.id]) }}" class="dash-block-more" title="{{ view_titles[overview_tab[w.id]] }}">{{ _('Apri la scheda') }} <i class="bi bi-arrow-right"></i></a>
   {% endif %}
 </section>
 {% endfor %}
-{% if ns.band %}</div>{% if ns.band != 'now' %}</details>{% endif %}{% endif %}
+</div>
 
-{# UI-69: the arrangement saved before was put back to the new default (every chart in «Panoramica»), once — said at
-   the bottom like the other messages (UI-61), with the way back #}
+{# UI-87: the arrangement saved before was put back to the new «Panoramica», once — said at the bottom like the other
+   messages (UI-61); no way back: most of the old blocks are in the tabs now #}
 {% if layout_notice %}
 <div class="flash-stack" id="layout-notice-stack" role="status">
   <div class="alert alert-info layout-notice" id="layout-notice">
     <i class="bi bi-info-circle"></i>
-    <span class="layout-notice-text">{{ _('La Panoramica ora va dal quadro al dettaglio: fasce e schede nuove, con gli stessi nomi.') }}</span>
-    <form method="POST" action="{{ url_for('dashboard.restore_layout') }}" class="layout-notice-form">
-      <button type="submit" class="btn btn-ghost btn-sm">{{ _('Ripristina la disposizione di prima') }}</button>
-    </form>
+    <span class="layout-notice-text">{{ _('La Panoramica è nuova: le card di oggi, «Entrate e uscite» e tre righe di grafici, ognuno con il link alla sua scheda. Gli altri grafici sono nelle schede in alto.') }}</span>
     <button type="button" class="layout-notice-close" aria-label="{{ _('Chiudi') }}" title="{{ _('Chiudi') }}"
             onclick="this.closest('.alert').remove()"><i class="bi bi-x-lg"></i></button>
   </div>
@@ -927,6 +812,9 @@ if (shown('savings_trend')) (function () {
 
 /* ── UI-18: the new blocks ── */
 const extra = {{ extra|tojson }};
+// a category's transactions of this month
+const txUrlMonth = {{ (not tx_ok)|tojson }} ? null : (category) => {{ tx_url|tojson }} + '?' + new URLSearchParams(
+  { category, type: 'expense', start: {{ month_first.isoformat()|tojson }}, end: {{ month_last.isoformat()|tojson }} });
 // the spending of the month day by day: red, against the month before (grey, dashed) and the budgets' line
 if (extra.pace && shown('pace')) {
   const p = extra.pace;
@@ -944,13 +832,6 @@ if (extra.bridge && shown('bridge') && document.getElementById('bridgeChart')) {
       colors: steps.map(s => ({ income: 'income', expense: 'expense', saving: 'blue', left: 'positive', drawn: 'textMuted' })[s.kind]) },
   ], { legend: false });
 }
-// the next 30 days: the liquid money with the deadlines
-if (extra.next_days && shown('next_days')) {
-  const n = extra.next_days;
-  makeLineChart('nextDaysChart', n.labels, [
-    { label: {{ _('Liquidità prevista')|tojson }}, data: n.balance, color: 'positive', tension: 0, pointRadius: 0, fillAlpha: 0.08 },
-  ], { money: true, legend: false });
-}
 // the next 12 months: the forecast balance inside the band where it stays 8 months out of 10 (UI-90); no band when
 // the months are too irregular (only the scheduled part is drawn)
 if (extra.future_balance && extra.future_balance.labels && shown('future_balance')) {
@@ -963,10 +844,6 @@ if (extra.future_balance && extra.future_balance.labels && shown('future_balance
     { label: {{ _('Saldo previsto')|tojson }}, data: f.balance, color: 'positive', fill: false, dash: [6, 4] },
   ], { money: true, legend: false });
 }
-// UI-72: the retirement plan's fan, the same as on the Pensione page
-if (extra.fire && extra.fire.state === 'ok' && shown('fire')) {
-  {{ fan_chart('fireChart', 'extra.fire') }}
-}
 // UI-73: below the highest point, month by month — red under the grey zero line, a dot on the worst month
 if (extra.drawdown && extra.drawdown.dd && shown('drawdown') && document.getElementById('drawdownChart')) {
   const u = extra.drawdown;
@@ -975,28 +852,6 @@ if (extra.drawdown && extra.drawdown.dd && shown('drawdown') && document.getElem
       pointRadius: u.dd.map((_v, i) => i === u.worst.index && u.worst.value < 0 ? 4 : 0) },
     { label: '0', data: u.dd.map(() => 0), color: 'textMuted', fill: false, borderWidth: 1, pointRadius: 0, pointHoverRadius: 0, noTooltip: true },
   ], { percent: true, legend: false });
-}
-// UI-74: the debts down to zero, the same chart as Debiti → Panoramica
-if (extra.debt_payoff && extra.debt_payoff.residual.length >= 2 && shown('debt_payoff')) {
-  {{ payoff_chart('debtPayoffChart', 'extra.debt_payoff', url_for('debt.index', tab='amortization')) }}
-}
-// UI-76: the income of the next 12 months — coupons certain (full blue), dividends estimated (lighter), interest green
-if (extra.future_income && extra.future_income.total && shown('future_income') && document.getElementById('futureIncomeChart')) {
-  const fi = extra.future_income;
-  makeBarChart('futureIncomeChart', fi.labels, [
-    { label: {{ _('Cedole')|tojson }}, data: fi.coupons, color: 'blue', stack: 'r' },
-    { label: {{ _('Dividendi stimati')|tojson }}, data: fi.dividends, color: 'blue', alpha: 0.4, stack: 'r' },
-    ...(fi.interest.some(v => v) ? [{ label: {{ _('Interessi stimati')|tojson }}, data: fi.interest, color: 'positive', alpha: 0.6, stack: 'r' }] : []),
-  ], { stacked: true, legend: true, money: true, byIndex: true, skipZero: true,
-       title: i => fi.ranges[i],
-       footer: i => {{ _('Totale')|tojson }} + ' ' + formatMoney(fi.coupons[i] + fi.dividends[i] + fi.interest[i])
-         + (fi.coupons_gross[i] ? ' · ' + {{ _('cedole lorde')|tojson }} + ' ' + formatMoney(fi.coupons_gross[i]) : ''),
-       {# P2: the link only for a user who may open the Portfolio #}
-       {% if allowed('portfolio') %}onClickIndex: () => { window.location.href = {{ url_for('portfolio.income', _anchor='bond-coupons')|tojson }}; }{% endif %} });
-}
-// UI-77: why the net worth changed over the period, the same bars as Contabilità → Crescita
-if (extra.net_worth_bridge && !extra.net_worth_bridge.empty && shown('net_worth_bridge')) {
-  {{ nwb.bridge_chart('netWorthBridgeChart', 'extra.net_worth_bridge') }}
 }
 // UI-78: the net worth in 10 years — the past full green, the future dashed, the band of the return ±2 points grey
 if (extra.future_net_worth && !extra.future_net_worth.empty && shown('future_net_worth')) {
@@ -1012,21 +867,33 @@ if (extra.future_net_worth && !extra.future_net_worth.empty && shown('future_net
       pointRadius: 0, noTooltipAt: [now] },
   ], { money: true, legend: false, skipNull: true });
 }
-if (extra.big_expenses && extra.big_expenses.total && shown('big_expenses')) {
-  makeBarChart('bigExpensesChart', extra.big_expenses.labels, [
-    { label: {{ _('Uscite grosse')|tojson }}, data: extra.big_expenses.amounts, color: 'expense' },
-  ], { legend: false });
+// UI-87: this month's categories against their monthly average of the 12 months before; a bar opens the category's
+// transactions of the month
+if (extra.month_vs_average && extra.month_vs_average.rows.length && shown('month_vs_average')) {
+  const mv = extra.month_vs_average;
+  makeBarChart('monthVsAverageChart', {{ (extra.month_vs_average.rows|map(attribute='category')|map('tr')|list if extra.month_vs_average else [])|tojson }}, [
+    { label: {{ _('Questo mese')|tojson }}, data: mv.rows.map(r => r.now), color: 'expense' },
+    { label: {{ _('Media 12 mesi')|tojson }}, data: mv.rows.map(r => r.average), color: 'textMuted', alpha: 0.5 },
+  ], { horizontal: true, legend: true, money: true, byIndex: true,
+       onClickIndex: txUrlMonth ? (i) => { if (!mv.rows[i].other) window.location.href = txUrlMonth(mv.rows[i].category); } : undefined });
 }
-// the bands «Nel tempo» and «Futuro»: open or closed as this browser left them; the charts redrawn when opened
-document.querySelectorAll('.dash-band').forEach(band => {
-  // v2 (22 Nov 2026, UI-25): the bands now start open; a choice remembered before that (often «closed») is not read
-  const key = 'mfp-dash-band-v2-' + band.dataset.band;
-  try { const saved = localStorage.getItem(key); if (saved !== null) band.open = saved === '1'; } catch (e) { /* private window */ }
-  band.addEventListener('toggle', () => {
-    try { localStorage.setItem(key, band.open ? '1' : '0'); } catch (e) { /* private window */ }
-    if (band.open) requestAnimationFrame(() => band.querySelectorAll('canvas').forEach(c => { const chart = Chart.getChart(c); chart?.resize(); chart?.update('none'); }));
-  });
-});
+// UI-87: what the net worth is made of — the colours of the finance (cash green, investments blue, other goods grey)
+if (extra.net_worth_mix && extra.net_worth_mix.assets.length && shown('net_worth_mix')) {
+  const nm = extra.net_worth_mix;
+  const greys = ['neutral', 'textMuted', 'border'];
+  let grey = 0;
+  makeDoughnutChart('netWorthMixChart', {{ (extra.net_worth_mix.assets|map(attribute='name')|map('tr')|list if extra.net_worth_mix else [])|tojson }},
+    nm.assets.map(a => a.amount),
+    { legend: false, colors: nm.assets.map(a => a.kind === 'cash' ? 'positive' : a.kind === 'investments' ? 'blue' : greys[grey++ % greys.length]) });
+}
+// UI-87: income, expenses and savings added up month after month
+if (shown('cashflow_cum') && document.getElementById('cashFlowCumChart')) {
+  makeLineChart('cashFlowCumChart', cashFlow.labels, [
+    { label: {{ _('Entrate cumulate')|tojson }}, data: flow.income_cumulative, color: 'income', fill: false, tension: 0 },
+    { label: {{ _('Uscite cumulate')|tojson }}, data: flow.expenses_cumulative, color: 'expense', fill: false, tension: 0 },
+    { label: {{ _('Risparmio cumulato')|tojson }}, data: flow.saved_cumulative, color: 'primary', fillAlpha: 0.08, tension: 0 },
+  ], { money: true });
+}
 
 /* ── Top cards: a click opens the detail ── */
 document.querySelectorAll('.kpi-click').forEach(card => card.addEventListener('click', e => {
@@ -1035,7 +902,7 @@ document.querySelectorAll('.kpi-click').forEach(card => card.addEventListener('c
 }));
 
 /* ── Modifica: the blocks (1–3 thirds wide, of a chosen height) and the cards on top (1–2 columns) ── */
-// each view keeps its own arrangement (?view=…); the cards on top are in the overview only
+// each view keeps its own arrangement (?view=…); the cards on top are in «Panoramica» only
 initBlockEditor({
   saveUrl: {{ url_for('dashboard.save_layout', view=None if view == 'overview' else view)|tojson }},
   grids: [...[...document.querySelectorAll('.dash-grid')].map(el => ({ el, key: 'widgets', spans: 3, heights: true })),

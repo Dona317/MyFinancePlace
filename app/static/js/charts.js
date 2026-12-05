@@ -376,7 +376,9 @@ function buildDoughnutChart(ctx, labels, data, opts) {
     type: opts.pie ? "pie" : "doughnut",
     data: {
       labels,
-      datasets: [{ data, backgroundColor: paletteOf(opts), borderWidth: 2, borderColor: Theme.card, hoverOffset: 6 }],
+      // opts.colors: one token or colour per slice (UI-87: the net worth's parts in the colours of the finance)
+      datasets: [{ data, backgroundColor: opts.colors ? opts.colors.map(c => themeColor(c, Theme.neutral)) : paletteOf(opts),
+                   borderWidth: 2, borderColor: Theme.card, hoverOffset: 6 }],
     },
     options: {
       responsive: true,

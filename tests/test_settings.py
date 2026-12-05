@@ -12,18 +12,19 @@ def checked(html: str, key: str) -> bool:
 
 def test_saved_choices_are_shown_and_applied(client, db):
     form = {key: "on" for key, value in DEFAULT_SETTINGS.items() if value is True}
-    del form["dashboard_debt"], form["module_portfolio"]
+    del form["dashboard_investments"], form["module_portfolio"]
     form.update(currency="USD", locale="it-IT", date_format="YYYY-MM-DD")
     client.post("/settings/save", data=form)
 
     html = client.get("/settings/").get_data(as_text=True)
-    assert not checked(html, "dashboard_debt") and not checked(html, "module_portfolio")
+    assert not checked(html, "dashboard_investments") and not checked(html, "module_portfolio")
+    assert 'name="dashboard_debt"' not in html  # UI-87: its block «Debiti» is gone
     assert checked(html, "dashboard_income")
     assert '<option value="USD" selected' in html
 
     # applied everywhere: the dashboard card and the sidebar link disappear
     dashboard = client.get("/dashboard").get_data(as_text=True)
-    assert "Debito totale" not in dashboard and 'href="/portfolio/"' not in dashboard
+    assert 'data-widget="investments"' not in dashboard and 'href="/portfolio/"' not in dashboard
 
 
 def test_choices_survive_a_new_browser(app, client, db):

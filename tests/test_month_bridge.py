@@ -39,10 +39,10 @@ def test_the_bridge_counts_only_real_income_and_spending(app, db):
 
 
 def test_the_dashboard_shows_the_month_under_way_whatever_the_period(client, db):
-    """UI-83: the bridge is in «Questo mese», always today's month."""
+    """UI-83: the bridge is in «Questo mese», always today's month (UI-87: its tab only)."""
     db.session.add(make_tx(date=date(2025, 3, 10), amount=40, category="Spese mediche"))
     db.session.commit()
     for part in ("year", "M03"):
-        page = client.get(f"/dashboard?year=2025&part={part}").get_data(as_text=True)
+        page = client.get(f"/dashboard?view=month&year=2025&part={part}").get_data(as_text=True)
         card = page[page.index("Bridge del mese"):][:1500]
         assert "il mese in corso, fino a oggi" in card and "Dic 25" not in card and "Mar 25" not in card
